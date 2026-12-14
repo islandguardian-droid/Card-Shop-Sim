@@ -22,6 +22,19 @@
   --gold: #eab308;
   --shadow: 0 2px 10px rgba(42,32,22,0.08);
   --nav-bg: rgba(255,253,248,0.96);
+  /* Theme-tuned Pokémon Type Colors (high legibility on light backgrounds) */
+  --t-G: #15803d;
+  --t-R: #dc2626;
+  --t-W: #1d4ed8;
+  --t-L: #a16207;
+  --t-P: #7e22ce;
+  --t-F: #c2410c;
+  --t-D: #1e293b;
+  --t-M: #475569;
+  --t-N: #92400e;
+  --t-C: #64748b;
+  --t-T: #0f766e;
+  --t-E: #4338ca;
 }
 [data-theme="cardshop"] {
   --bg: #ecf2f9;
@@ -40,6 +53,18 @@
   --gold: #f59e0b;
   --shadow: 0 2px 12px rgba(19,34,56,0.08);
   --nav-bg: rgba(255,255,255,0.96);
+  --t-G: #15803d;
+  --t-R: #dc2626;
+  --t-W: #1d4ed8;
+  --t-L: #a16207;
+  --t-P: #7e22ce;
+  --t-F: #c2410c;
+  --t-D: #1e293b;
+  --t-M: #475569;
+  --t-N: #92400e;
+  --t-C: #64748b;
+  --t-T: #0f766e;
+  --t-E: #4338ca;
 }
 [data-theme="tavern"] {
   --bg: #141821;
@@ -58,6 +83,19 @@
   --gold: #fbbf24;
   --shadow: 0 4px 14px rgba(0,0,0,0.35);
   --nav-bg: rgba(24,29,40,0.96);
+  /* Bright luminous Pokémon Type Colors for dark mode legibility */
+  --t-G: #4ade80;
+  --t-R: #f87171;
+  --t-W: #60a5fa;
+  --t-L: #facc15;
+  --t-P: #c084fc;
+  --t-F: #fb923c;
+  --t-D: #94a3b8;
+  --t-M: #cbd5e1;
+  --t-N: #f59e0b;
+  --t-C: #e2e8f0;
+  --t-T: #2dd4bf;
+  --t-E: #818cf8;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -77,6 +115,27 @@ body {
   margin: 0 auto;
   min-height: 100vh;
 }
+
+/* Type-Colored Card Names & Matching Type Dots */
+.t-name { font-weight: 800; }
+.t-G { color: var(--t-G); } .dot-G { background: var(--t-G); }
+.t-R { color: var(--t-R); } .dot-R { background: var(--t-R); }
+.t-W { color: var(--t-W); } .dot-W { background: var(--t-W); }
+.t-L { color: var(--t-L); } .dot-L { background: var(--t-L); }
+.t-P { color: var(--t-P); } .dot-P { background: var(--t-P); }
+.t-F { color: var(--t-F); } .dot-F { background: var(--t-F); }
+.t-D { color: var(--t-D); } .dot-D { background: var(--t-D); }
+.t-M { color: var(--t-M); } .dot-M { background: var(--t-M); }
+.t-N { color: var(--t-N); } .dot-N { background: var(--t-N); }
+.t-C { color: var(--t-C); } .dot-C { background: var(--t-C); }
+.t-T { color: var(--t-T); } .dot-T { background: var(--t-T); }
+.t-E { color: var(--t-E); } .dot-E { background: var(--t-E); }
+
+/* Trend Indicators */
+.trend-up { color: #16a34a; font-weight: 800; font-size: 10px; }
+.trend-dn { color: #dc2626; font-weight: 800; font-size: 10px; }
+[data-theme="tavern"] .trend-up { color: #4ade80; }
+[data-theme="tavern"] .trend-dn { color: #fb7185; }
 
 /* Sticky Top Header */
 .topbar {
@@ -118,13 +177,21 @@ body {
 }
 .badge {
   display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 8px; border-radius: 999px;
-  font-size: 11px; font-weight: 700;
+  padding: 2px 7px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 700;
   background: var(--card2); border: 1px solid var(--border); color: var(--ink);
 }
 .badge.green { background: var(--accent-light); color: var(--accent); border-color: transparent; }
 .badge.amber { background: var(--accent2-light); color: var(--accent2); border-color: transparent; }
 .badge.red { background: var(--danger-light); color: var(--danger); border-color: transparent; }
+.badge.rev {
+  background: linear-gradient(135deg, #e2e8f0, #cbd5e1, #f8fafc);
+  color: #1e293b; border: 1px solid #94a3b8;
+}
+.badge.holo {
+  background: linear-gradient(135deg, #dbeafe, #e9d5ff);
+  color: #4c1d95; border: 1px solid #a855f7;
+}
 
 /* Main Content */
 .main { padding: 12px 12px 20px; }
@@ -199,7 +266,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .nav-btn .ico { font-size: 19px; line-height: 1.1; }
 .nav-btn.active { background: var(--accent-light); color: var(--accent); }
 .nav-dot {
-  position: absolute; top: 4px; right: 16%;
+  position: absolute; top: 4px; right: 14%;
   min-width: 16px; height: 16px; padding: 0 4px;
   border-radius: 999px; background: var(--accent2); color: #fff;
   font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
@@ -252,18 +319,23 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.12);
 }
 
-/* Pokemon Cards & Holographic Effects */
+/* Pokemon Cards & Holographic / Reverse Holo Effects */
 .poke-card {
   position: relative; border-radius: 12px; padding: 8px;
   background: var(--card2); border: 2px solid var(--border);
   overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
-  min-height: 126px; transition: transform 0.15s ease;
+  min-height: 130px; transition: transform 0.15s ease;
 }
 .poke-card.owned { background: var(--card); }
-.poke-card.missing { opacity: 0.52; border-style: dashed; background: var(--bg2); }
+.poke-card.missing { opacity: 0.56; border-style: dashed; background: var(--bg2); }
+.poke-card.foil-REV {
+  border-color: #94a3b8;
+  background: linear-gradient(135deg, var(--card) 0%, rgba(148,163,184,0.22) 48%, rgba(226,232,240,0.34) 68%, var(--card) 100%);
+  box-shadow: inset 0 0 10px rgba(148,163,184,0.25);
+}
 .poke-card.foil-H, .poke-card.foil-RR, .poke-card.foil-V, .poke-card.foil-VMAX, .poke-card.foil-ACE {
   border-color: #60a5fa;
-  background: linear-gradient(135deg, var(--card) 0%, rgba(96,165,250,0.16) 50%, var(--card) 100%);
+  background: linear-gradient(135deg, var(--card) 0%, rgba(96,165,250,0.18) 50%, var(--card) 100%);
 }
 .poke-card.foil-IR, .poke-card.foil-UR, .poke-card.foil-FAV, .poke-card.foil-AAV {
   border-color: #a855f7;
@@ -295,12 +367,18 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 }
 .type-dot {
   display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  box-shadow: 0 0 0 1.5px rgba(0,0,0,0.08);
 }
 .rar-tag {
   display: inline-block; font-size: 9.5px; font-weight: 800; padding: 1px 5px;
   border-radius: 5px; background: rgba(0,0,0,0.08); letter-spacing: 0.3px;
 }
 [data-theme="tavern"] .rar-tag { background: rgba(255,255,255,0.12); }
+.rev-mini {
+  display: inline-block; font-size: 9px; font-weight: 800; padding: 1px 4px;
+  border-radius: 4px; background: linear-gradient(135deg, #cbd5e1, #f1f5f9);
+  color: #1e293b; border: 1px solid #94a3b8;
+}
 
 /* Graded Slab */
 .slab {
@@ -345,8 +423,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   box-shadow: 0 8px 22px rgba(0,0,0,0.22);
 }
 .big-reveal-card {
-  border-radius: 16px; padding: 16px; margin: 10px auto; max-width: 280px;
-  min-height: 195px; display: flex; flex-direction: column; justify-content: space-between;
+  border-radius: 16px; padding: 16px; margin: 10px auto; max-width: 285px;
+  min-height: 205px; display: flex; flex-direction: column; justify-content: space-between;
   text-align: left; animation: popIn 0.22s ease;
 }
 @keyframes popIn {
@@ -396,6 +474,14 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 8px 0;
 }
+.mover-strip {
+  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none;
+}
+.mover-strip::-webkit-scrollbar { display: none; }
+.mover-chip {
+  flex: 0 0 auto; min-width: 142px; padding: 8px 10px; border-radius: 12px;
+  background: var(--card2); border: 1px solid var(--border);
+}
 </style>
 </head>
 <body>
@@ -409,19 +495,20 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 
 <script>
 // =====================================================================
-// EMBEDDED DATA: ALL 6 FULL REAL POKEMON SETS (924 CARDS) + 3 OTHER DEPTS
+// EMBEDDED DATA: ALL 6 FULL REAL POKEMON SETS (924 CARDS) + REVERSE HOLO CHASES
 // =====================================================================
-const POKEMON_SETS = {"sv151":{"id":"sv151","name":"Scarlet & Violet—151","short":"SV 151","code":"MEW","year":2023,"era":"sv","oop":false,"oopRate":0.002,"accent":"#e84855","accent2":"#f4d35e","packPrice":5.5,"packCost":2.6,"desc":"All 151 original Kanto icons + 42 Illustration & SIR chases.","cards":[[1,"Bulbasaur","C","G",0.25],[2,"Ivysaur","U","G",0.45],[3,"Venusaur ex","RR","G",4.5],[4,"Charmander","C","R",0.25],[5,"Charmeleon","U","R",0.45],[6,"Charizard ex","RR","R",8.5],[7,"Squirtle","C","W",0.25],[8,"Wartortle","U","W",0.45],[9,"Blastoise ex","RR","W",4.5],[10,"Caterpie","C","G",0.25],[11,"Metapod","C","G",0.25],[12,"Butterfree","U","G",0.45],[13,"Weedle","C","G",0.25],[14,"Kakuna","C","G",0.25],[15,"Beedrill","H","G",1.1],[16,"Pidgey","C","C",0.25],[17,"Pidgeotto","U","C",0.45],[18,"Pidgeot","U","C",0.45],[19,"Rattata","C","C",0.25],[20,"Raticate","U","C",0.45],[21,"Spearow","C","C",0.25],[22,"Fearow","U","C",0.45],[23,"Ekans","C","D",0.25],[24,"Arbok ex","RR","D",2.5],[25,"Pikachu","C","L",0.25],[26,"Raichu","H","L",1.1],[27,"Sandshrew","C","F",0.25],[28,"Sandslash","U","F",0.45],[29,"Nidoran♀","C","D",0.25],[30,"Nidorina","U","D",0.45],[31,"Nidoqueen","U","D",0.45],[32,"Nidoran♂","C","D",0.25],[33,"Nidorino","U","D",0.45],[34,"Nidoking","H","D",1.1],[35,"Clefairy","C","P",0.25],[36,"Clefable","U","P",0.45],[37,"Vulpix","C","R",0.25],[38,"Ninetales ex","RR","R",3.0],[39,"Jigglypuff","C","C",0.25],[40,"Wigglytuff ex","RR","C",2.5],[41,"Zubat","C","D",0.25],[42,"Golbat","U","D",0.45],[43,"Oddish","C","G",0.25],[44,"Gloom","U","G",0.45],[45,"Vileplume","H","G",1.1],[46,"Paras","C","G",0.25],[47,"Parasect","U","G",0.45],[48,"Venonat","C","G",0.25],[49,"Venomoth","U","G",0.45],[50,"Diglett","C","F",0.25],[51,"Dugtrio","U","F",0.45],[52,"Meowth","C","C",0.25],[53,"Persian","U","C",0.45],[54,"Psyduck","C","W",0.25],[55,"Golduck","U","W",0.45],[56,"Mankey","C","F",0.25],[57,"Primeape","U","F",0.45],[58,"Growlithe","C","R",0.25],[59,"Arcanine","U","R",0.45],[60,"Poliwag","C","W",0.25],[61,"Poliwhirl","U","W",0.45],[62,"Poliwrath","U","W",0.45],[63,"Abra","C","P",0.25],[64,"Kadabra","U","P",0.45],[65,"Alakazam ex","RR","P",3.5],[66,"Machop","C","F",0.25],[67,"Machoke","U","F",0.45],[68,"Machamp","H","F",1.1],[69,"Bellsprout","C","G",0.25],[70,"Weepinbell","U","G",0.45],[71,"Victreebel","U","G",0.45],[72,"Tentacool","C","W",0.25],[73,"Tentacruel","U","W",0.45],[74,"Geodude","C","F",0.25],[75,"Graveler","U","F",0.45],[76,"Golem ex","RR","F",2.5],[77,"Ponyta","C","R",0.25],[78,"Rapidash","U","R",0.45],[79,"Slowpoke","C","W",0.25],[80,"Slowbro","U","W",0.45],[81,"Magnemite","C","L",0.25],[82,"Magneton","U","L",0.45],[83,"Farfetch'd","C","C",0.25],[84,"Doduo","C","C",0.25],[85,"Dodrio","H","C",1.1],[86,"Seel","C","W",0.25],[87,"Dewgong","U","W",0.45],[88,"Grimer","C","D",0.25],[89,"Muk","U","D",0.45],[90,"Shellder","C","W",0.25],[91,"Cloyster","U","W",0.45],[92,"Gastly","C","P",0.25],[93,"Haunter","U","P",0.45],[94,"Gengar","H","P",1.8],[95,"Onix","C","F",0.25],[96,"Drowzee","C","P",0.25],[97,"Hypno","U","P",0.45],[98,"Krabby","C","W",0.25],[99,"Kingler","U","W",0.45],[100,"Voltorb","C","L",0.25],[101,"Electrode","H","L",1.1],[102,"Exeggcute","C","G",0.25],[103,"Exeggutor","U","G",0.45],[104,"Cubone","C","F",0.25],[105,"Marowak","H","F",1.1],[106,"Hitmonlee","U","F",0.45],[107,"Hitmonchan","U","F",0.45],[108,"Lickitung","C","C",0.25],[109,"Koffing","C","D",0.25],[110,"Weezing","H","D",1.1],[111,"Rhyhorn","C","F",0.25],[112,"Rhydon","U","F",0.45],[113,"Chansey","H","C",1.1],[114,"Tangela","C","G",0.25],[115,"Kangaskhan ex","RR","C",2.5],[116,"Horsea","C","W",0.25],[117,"Seadra","U","W",0.45],[118,"Goldeen","C","W",0.25],[119,"Seaking","U","W",0.45],[120,"Staryu","C","W",0.25],[121,"Starmie","H","W",1.1],[122,"Mr. Mime","H","P",1.1],[123,"Scyther","C","G",0.25],[124,"Jynx ex","RR","W",2.5],[125,"Electabuzz","C","L",0.25],[126,"Magmar","C","R",0.25],[127,"Pinsir","U","G",0.45],[128,"Tauros","U","C",0.45],[129,"Magikarp","C","W",0.25],[130,"Gyarados","H","W",1.2],[131,"Lapras","U","W",0.45],[132,"Ditto","H","C",1.1],[133,"Eevee","C","C",0.25],[134,"Vaporeon","H","W",1.1],[135,"Jolteon","H","L",1.1],[136,"Flareon","H","R",1.1],[137,"Porygon","C","C",0.25],[138,"Omanyte","U","W",0.45],[139,"Omastar","H","W",1.1],[140,"Kabuto","U","F",0.45],[141,"Kabutops","H","F",1.1],[142,"Aerodactyl","H","F",1.1],[143,"Snorlax","H","C",1.4],[144,"Articuno","H","W",1.1],[145,"Zapdos ex","RR","L",4.0],[146,"Moltres","H","R",1.1],[147,"Dratini","C","N",0.25],[148,"Dragonair","U","N",0.45],[149,"Dragonite","H","N",1.6],[150,"Mewtwo","H","P",1.8],[151,"Mew ex","RR","P",9.5],[152,"Antique Dome Fossil","C","T",0.25],[153,"Antique Helix Fossil","C","T",0.25],[154,"Antique Old Amber","C","T",0.25],[155,"Big Air Balloon","U","T",0.45],[156,"Bill's Transfer","U","T",0.45],[157,"Cycling Road","U","T",0.45],[158,"Daisy's Help","U","T",0.45],[159,"Energy Sticker","U","T",0.45],[160,"Erika's Invitation","U","T",0.45],[161,"Giovanni's Charisma","U","T",0.45],[162,"Grabber","U","T",0.45],[163,"Leftovers","U","T",0.45],[164,"Protective Goggles","U","T",0.45],[165,"Rigid Band","U","T",0.45],[166,"Bulbasaur","IR","G",34],[167,"Ivysaur","IR","G",26],[168,"Charmander","IR","R",44],[169,"Charmeleon","IR","R",28],[170,"Squirtle","IR","W",40],[171,"Wartortle","IR","W",24],[172,"Caterpie","IR","G",11],[173,"Pikachu","IR","L",29],[174,"Nidoking","IR","D",12],[175,"Psyduck","IR","W",16],[176,"Poliwhirl","IR","W",17],[177,"Machoke","IR","F",11],[178,"Tangela","IR","G",10],[179,"Mr. Mime","IR","P",9],[180,"Omanyte","IR","W",10],[181,"Dragonair","IR","N",24],[182,"Venusaur ex","UR","G",18],[183,"Charizard ex","UR","R",42],[184,"Blastoise ex","UR","W",20],[185,"Arbok ex","UR","D",10],[186,"Ninetales ex","UR","R",14],[187,"Wigglytuff ex","UR","C",9],[188,"Alakazam ex","UR","P",13],[189,"Golem ex","UR","F",9],[190,"Kangaskhan ex","UR","C",9],[191,"Jynx ex","UR","W",9],[192,"Zapdos ex","UR","L",16],[193,"Mew ex","UR","P",24],[194,"Bill's Transfer","UR","T",7],[195,"Daisy's Help","UR","T",7],[196,"Erika's Invitation","UR","T",12],[197,"Giovanni's Charisma","UR","T",9],[198,"Venusaur ex","SIR","G",62],[199,"Charizard ex","SIR","R",195],[200,"Blastoise ex","SIR","W",68],[201,"Alakazam ex","SIR","P",44],[202,"Zapdos ex","SIR","L",54],[203,"Erika's Invitation","SIR","T",22],[204,"Giovanni's Charisma","SIR","T",16],[205,"Mew ex","HR","P",18],[206,"Switch","HR","T",8],[207,"Basic Psychic Energy","HR","E",9]]},"ssp":{"id":"ssp","name":"Surging Sparks","short":"Surging Sparks","code":"SSP","year":2024,"era":"sv","oop":false,"oopRate":0.002,"accent":"#f59e0b","accent2":"#3b82f6","packPrice":5.0,"packCost":2.4,"desc":"Tera Pikachu ex SIR, Latias ex SIR & ACE SPEC tech cards.","cards":[[1,"Exeggcute","C","G",0.2],[2,"Exeggcute","C","G",0.2],[3,"Exeggutor","U","G",0.4],[4,"Durant ex","RR","G",2.5],[5,"Scatterbug","C","G",0.2],[6,"Spewpa","U","G",0.4],[7,"Vivillon","U","G",0.4],[8,"Morelull","C","G",0.2],[9,"Shiinotic","U","G",0.4],[10,"Dhelmise","C","G",0.2],[11,"Zarude","H","G",1.0],[12,"Capsakid","C","G",0.2],[13,"Capsakid","C","G",0.2],[14,"Rellor","C","G",0.2],[15,"Rabsca","U","G",0.4],[16,"Wo-Chien","H","G",1.0],[17,"Vulpix","C","R",0.2],[18,"Ninetales","U","R",0.4],[19,"Paldean Tauros","U","R",0.4],[20,"Castform Sunny Form","C","R",0.2],[21,"Victini","U","R",0.4],[22,"Pansear","C","R",0.2],[23,"Simisear","U","R",0.4],[24,"Larvesta","C","R",0.2],[25,"Volcarona","U","R",0.4],[26,"Fletchinder","C","R",0.2],[27,"Talonflame","U","R",0.4],[28,"Oricorio","U","R",0.4],[29,"Turtonator","C","R",0.2],[30,"Sizzlipede","C","R",0.2],[31,"Centiskorch","U","R",0.4],[32,"Fuecoco","C","R",0.2],[33,"Crocalor","U","R",0.4],[34,"Skeledirge","H","R",1.0],[35,"Charcadet","C","R",0.2],[36,"Ceruledge ex","RR","R",5.5],[37,"Scovillain ex","RR","R",2.5],[38,"Gouging Fire","H","R",1.0],[39,"Paldean Tauros","U","W",0.4],[40,"Mantine","C","W",0.2],[41,"Feebas","C","W",0.2],[42,"Milotic ex","RR","W",4.5],[43,"Spheal","C","W",0.2],[44,"Sealeo","U","W",0.4],[45,"Walrein","U","W",0.4],[46,"Shellos","C","W",0.2],[47,"Cryogonal","C","W",0.2],[48,"Black Kyurem ex","RR","W",3.5],[49,"Bruxish","U","W",0.4],[50,"Quaxly","C","W",0.2],[51,"Quaxwell","U","W",0.4],[52,"Quaquaval","H","W",1.0],[53,"Cetoddle","C","W",0.2],[54,"Cetitan","U","W",0.4],[55,"Chien-Pao","H","W",1.0],[56,"Iron Bundle","U","W",0.4],[57,"Pikachu ex","RR","L",11.0],[58,"Magnemite","C","L",0.2],[59,"Magneton","U","L",0.4],[60,"Magnezone","U","L",0.4],[61,"Rotom","U","L",0.4],[62,"Blitzle","C","L",0.2],[63,"Zebstrika","U","L",0.4],[64,"Stunfisk","C","L",0.2],[65,"Helioptile","C","L",0.2],[66,"Heliolisk","U","L",0.4],[67,"Wattrel","C","L",0.2],[68,"Kilowattrel ex","RR","L",2.5],[69,"Tapu Koko","H","L",1.0],[70,"Miraidon","H","L",1.0],[71,"Togepi","C","P",0.2],[72,"Togetic","U","P",0.4],[73,"Togekiss","H","P",1.0],[74,"Smoochum","C","P",0.2],[75,"Ralts","C","P",0.2],[76,"Latias ex","RR","P",9.5],[77,"Latios","H","P",1.0],[78,"Uxie","U","P",0.4],[79,"Mesprit","U","P",0.4],[80,"Azelf","U","P",0.4],[81,"Yamask","C","P",0.2],[82,"Cofagrigus","H","P",1.0],[83,"Espurr","C","P",0.2],[84,"Meowstic","U","P",0.4],[85,"Dedenne","C","P",0.2],[86,"Sylveon ex","RR","P",6.5],[87,"Sandygast","C","P",0.2],[88,"Comfey","U","P",0.4],[89,"Indeedee","U","P",0.4],[90,"Flittle","C","P",0.2],[91,"Palossand ex","RR","P",2.5],[92,"Espathra","U","P",0.4],[93,"Gimmighoul","C","P",0.2],[94,"Gholdengo","H","P",1.0],[95,"Flutter Mane","U","P",0.4],[96,"Mankey","C","F",0.2],[97,"Primeape","U","F",0.4],[98,"Annihilape","H","F",1.0],[99,"Paldean Tauros","U","F",0.4],[100,"Phanpy","C","F",0.2],[101,"Donphan","U","F",0.4],[102,"Trapinch","C","F",0.2],[103,"Vibrava","U","F",0.4],[104,"Gastrodon","U","F",0.4],[105,"Drilbur","C","F",0.2],[106,"Flygon ex","RR","F",3.0],[107,"Landorus","H","F",1.0],[108,"Passimian","C","F",0.2],[109,"Clobbopus","C","F",0.2],[110,"Grapploct","U","F",0.4],[111,"Koraidon","H","F",1.0],[112,"Glimmet","C","F",0.2],[113,"Glimmora","U","F",0.4],[114,"Sneasel","C","D",0.2],[115,"Weavile","U","D",0.4],[116,"Deino","C","D",0.2],[117,"Zweilous","U","D",0.4],[118,"Shroodle","C","D",0.2],[119,"Hydreigon ex","RR","D",5.0],[120,"Grafaiai","U","D",0.4],[121,"Alolan Diglett","C","M",0.2],[122,"Alolan Dugtrio","U","M",0.4],[123,"Skarmory","C","M",0.2],[124,"Aron","C","M",0.2],[125,"Lairon","U","M",0.4],[126,"Aggron","H","M",1.0],[127,"Bronzor","C","M",0.2],[128,"Bronzong","U","M",0.4],[129,"Duraludon","C","M",0.2],[130,"Archaludon ex","RR","M",4.8],[131,"Gholdengo","U","M",0.4],[132,"Dialga","H","M",1.0],[133,"Alolan Exeggutor ex","RR","N",4.5],[134,"Altaria","U","N",0.4],[135,"Palkia","H","N",1.0],[136,"Applin","C","N",0.2],[137,"Flapple","U","N",0.4],[138,"Appletun","U","N",0.4],[139,"Eternatus","H","N",1.0],[140,"Regidrago","H","N",1.0],[141,"Koraidon","U","N",0.4],[142,"Tatsugiri ex","RR","N",3.0],[143,"Eevee","C","C",0.2],[144,"Slakoth","C","C",0.2],[145,"Vigoroth","U","C",0.4],[146,"Kecleon","C","C",0.2],[147,"Slaking ex","RR","C",3.2],[148,"Swablu","C","C",0.2],[149,"Rufflet","C","C",0.2],[150,"Braviary","U","C",0.4],[151,"Fletchling","C","C",0.2],[152,"Stufful","C","C",0.2],[153,"Bewear","U","C",0.4],[154,"Oranguru","U","C",0.4],[155,"Tandemaus","C","C",0.2],[156,"Maushold","U","C",0.4],[157,"Squawkabilly","U","C",0.4],[158,"Flamigo","U","C",0.4],[159,"Cyclizar ex","RR","C",2.8],[160,"Terapagos","H","C",1.0],[161,"Amulet of Hope","ACE","T",2.4],[162,"Babbling Brook","U","T",0.4],[163,"Brilliant Blender","ACE","T",4.5],[164,"Call Bell","U","T",0.4],[165,"Chill Teaser Toy","U","T",0.4],[166,"Clemont's Quick Wit","U","T",0.4],[167,"Counter Gain","U","T",0.4],[168,"Cyrano","U","T",0.4],[169,"Drayton","U","T",0.4],[170,"Drasna","U","T",0.4],[171,"Dusk Ball","U","T",0.4],[172,"Energy Search Pro","ACE","T",4.5],[173,"Exciting Stadium","U","T",0.4],[174,"Gravity Mountain","U","T",0.4],[175,"Helper Bell","U","T",0.4],[176,"Jasmine's Gaze","U","T",0.4],[177,"Lisia's Appeal","U","T",0.4],[178,"Lively Stadium","U","T",0.4],[179,"Megaton Blower","ACE","T",2.4],[180,"Miracle Headset","ACE","T",2.4],[181,"Night Stretcher","U","T",0.4],[182,"Perfect Mixer","U","T",0.4],[183,"Precious Trolley","ACE","T",4.5],[184,"Scramble Switch","ACE","T",2.4],[185,"Surfer","U","T",0.4],[186,"Tera Orb","U","T",0.4],[187,"Tyme","U","T",0.4],[188,"Enriching Energy","ACE","E",2.4],[189,"Jet Energy","U","E",0.4],[190,"Mist Energy","U","E",0.4],[191,"Neo Upper Energy","U","E",0.4],[192,"Exeggcute","IR","G",8],[193,"Vivillon","IR","G",7],[194,"Shiinotic","IR","G",7],[195,"Castform Sunny Form","IR","R",11],[196,"Larvesta","IR","R",9],[197,"Ceruledge","IR","R",28],[198,"Feebas","IR","W",12],[199,"Spheal","IR","W",11],[200,"Bruxish","IR","W",6],[201,"Cetitan","IR","W",7],[202,"Stunfisk","IR","L",6],[203,"Latios","IR","P",42],[204,"Mesprit","IR","P",14],[205,"Phanpy","IR","F",10],[206,"Vibrava","IR","F",8],[207,"Clobbopus","IR","F",8],[208,"Alolan Dugtrio","IR","M",13],[209,"Skarmory","IR","M",18],[210,"Flapple","IR","N",8],[211,"Appletun","IR","N",9],[212,"Kecleon","IR","C",10],[213,"Slakoth","IR","C",14],[214,"Braviary","IR","C",9],[215,"Durant ex","UR","G",5],[216,"Scovillain ex","UR","R",5],[217,"Milotic ex","UR","W",12],[218,"Black Kyurem ex","UR","W",8],[219,"Pikachu ex","UR","L",34],[220,"Latias ex","UR","P",18],[221,"Palossand ex","UR","P",5],[222,"Flygon ex","UR","F",8],[223,"Hydreigon ex","UR","D",11],[224,"Archaludon ex","UR","M",9],[225,"Alolan Exeggutor ex","UR","N",8],[226,"Tatsugiri ex","UR","N",6],[227,"Slaking ex","UR","C",7],[228,"Cyclizar ex","UR","C",6],[229,"Clemont's Quick Wit","UR","T",6],[230,"Cyrano","UR","T",5],[231,"Drasna","UR","T",5],[232,"Drayton","UR","T",6],[233,"Jasmine's Gaze","UR","T",11],[234,"Lisia's Appeal","UR","T",14],[235,"Surfer","UR","T",5],[236,"Ceruledge ex","UR","R",16],[237,"Milotic ex","SIR","W",128],[238,"Pikachu ex","SIR","L",365],[239,"Latias ex","SIR","P",215],[240,"Hydreigon ex","SIR","D",78],[241,"Archaludon ex","SIR","M",46],[242,"Alolan Exeggutor ex","SIR","N",58],[243,"Clemont's Quick Wit","SIR","T",24],[244,"Drayton","SIR","T",22],[245,"Jasmine's Gaze","SIR","T",38],[246,"Lisia's Appeal","SIR","T",64],[247,"Ceruledge ex","SIR","R",82],[248,"Pikachu ex","HR","L",92],[249,"Alolan Exeggutor ex","HR","N",19],[250,"Counter Gain","HR","T",11],[251,"Gravity Mountain","HR","T",12],[252,"Night Stretcher","HR","T",28]]},"evs":{"id":"evs","name":"Evolving Skies","short":"Evolving Skies","code":"EVS","year":2021,"era":"swsh","oop":true,"oopRate":0.012,"accent":"#6366f1","accent2":"#14b8a6","packPrice":16.0,"packCost":8.0,"desc":"Out-of-print modern grail set — home of Moonbreon & Rayquaza VMAX.","cards":[[1,"Pinsir","R","G",0.75],[2,"Hoppip","C","G",0.25],[3,"Skiploom","U","G",0.4],[4,"Jumpluff","H","G",1.4],[5,"Seedot","C","G",0.25],[6,"Tropius","C","G",0.25],[7,"Leafeon V","V","G",2.8],[8,"Leafeon VMAX","VMAX","G",11],[9,"Petilil","C","G",0.25],[10,"Lilligant","U","G",0.4],[11,"Dwebble","C","G",0.25],[12,"Crustle","U","G",0.4],[13,"Trevenant V","V","G",2.8],[14,"Trevenant VMAX","VMAX","G",6.5],[15,"Gossifleur","C","G",0.25],[16,"Eldegoss","H","G",1.4],[17,"Applin","C","G",0.25],[18,"Flareon V","V","R",2.8],[19,"Entei","H","R",1.4],[20,"Victini","H","R",1.4],[21,"Volcarona V","V","R",2.8],[22,"Litleo","C","R",0.25],[23,"Pyroar","U","R",0.4],[24,"Fletchinder","C","R",0.25],[25,"Talonflame","R","R",0.75],[26,"Psyduck","C","W",0.25],[27,"Golduck","U","W",0.4],[28,"Gyarados V","V","W",2.8],[29,"Gyarados VMAX","VMAX","W",6.5],[30,"Vaporeon V","V","W",2.8],[31,"Suicune V","V","W",2.8],[32,"Lotad","C","W",0.25],[33,"Lombre","U","W",0.4],[34,"Ludicolo","H","W",1.4],[35,"Carvanha","C","W",0.25],[36,"Feebas","C","W",0.25],[37,"Milotic","H","W",1.4],[38,"Luvdisc","C","W",0.25],[39,"Tympole","C","W",0.25],[40,"Glaceon V","V","W",2.8],[41,"Glaceon VMAX","VMAX","W",10],[42,"Cryogonal","C","W",0.25],[43,"Bergmite","C","W",0.25],[44,"Avalugg","U","W",0.4],[45,"Wishiwashi","R","W",0.75],[46,"Eiscue","U","W",0.4],[47,"Arctovish V","V","W",2.8],[48,"Pikachu","C","L",0.25],[49,"Raichu","H","L",1.4],[50,"Jolteon V","V","L",2.8],[51,"Jolteon VMAX","VMAX","L",6.5],[52,"Chinchou","C","L",0.25],[53,"Lanturn","U","L",0.4],[54,"Mareep","C","L",0.25],[55,"Flaaffy","U","L",0.4],[56,"Ampharos","R","L",0.75],[57,"Emolga","C","L",0.25],[58,"Dracozolt V","V","L",2.8],[59,"Dracozolt VMAX","VMAX","L",6.5],[60,"Regieleki","H","L",1.4],[61,"Drowzee","C","P",0.25],[62,"Hypno","U","P",0.4],[63,"Espeon V","V","P",2.8],[64,"Espeon VMAX","VMAX","P",10],[65,"Wobbuffet","C","P",0.25],[66,"Sableye","C","P",0.25],[67,"Woobat","C","P",0.25],[68,"Swoobat","U","P",0.4],[69,"Golurk V","V","P",2.8],[70,"Flabébé","C","P",0.25],[71,"Floette","U","P",0.4],[72,"Florges","H","P",1.4],[73,"Pumpkaboo","C","P",0.25],[74,"Sylveon V","V","P",2.8],[75,"Sylveon VMAX","VMAX","P",11],[76,"Cutiefly","C","P",0.25],[77,"Ribombee","U","P",0.4],[78,"Marshadow","H","P",1.4],[79,"Galarian Articuno","H","P",1.4],[80,"Hitmonchan","C","F",0.25],[81,"Gligar","C","F",0.25],[82,"Galarian Zapdos","H","F",1.4],[83,"Medicham V","V","F",2.8],[84,"Hippopotas","C","F",0.25],[85,"Hippowdon","R","F",0.75],[86,"Roggenrola","C","F",0.25],[87,"Boldore","U","F",0.4],[88,"Gigalith","R","F",0.75],[89,"Palpitoad","U","F",0.4],[90,"Seismitoad","R","F",0.75],[91,"Lycanroc V","V","F",2.8],[92,"Lycanroc VMAX","VMAX","F",6.5],[93,"Galarian Moltres","H","D",1.4],[94,"Umbreon V","V","D",8],[95,"Umbreon VMAX","VMAX","D",32],[96,"Nuzleaf","U","D",0.4],[97,"Shiftry","R","D",0.75],[98,"Sharpedo","U","D",0.4],[99,"Zorua","C","D",0.25],[100,"Zoroark","H","D",1.4],[101,"Garbodor V","V","D",2.8],[102,"Garbodor VMAX","VMAX","D",6.5],[103,"Scraggy","C","D",0.25],[104,"Scrafty","U","D",0.4],[105,"Nickit","C","D",0.25],[106,"Thievul","R","D",0.75],[107,"Impidimp","C","D",0.25],[108,"Morgrem","U","D",0.4],[109,"Grimmsnarl","R","D",0.75],[110,"Rayquaza V","V","N",6],[111,"Rayquaza VMAX","VMAX","N",14],[112,"Bagon","C","N",0.25],[113,"Shelgon","U","N",0.4],[114,"Salamence","H","N",1.4],[115,"Altaria","R","N",0.75],[116,"Dialga","H","N",1.4],[117,"Deino","C","N",0.25],[118,"Zweilous","U","N",0.4],[119,"Hydreigon","H","N",1.4],[120,"Kyurem","H","N",1.4],[121,"Zygarde","H","N",1.4],[122,"Duraludon V","V","N",2.8],[123,"Duraludon VMAX","VMAX","N",6.5],[124,"Regidrago","H","N",1.4],[125,"Eevee","C","C",0.25],[126,"Teddiursa","C","C",0.25],[127,"Ursaring","U","C",0.4],[128,"Smeargle","R","C",0.75],[129,"Slakoth","C","C",0.25],[130,"Vigoroth","U","C",0.4],[131,"Slaking","H","C",1.4],[132,"Swablu","C","C",0.25],[133,"Zangoose","C","C",0.25],[134,"Lillipup","C","C",0.25],[135,"Herdier","U","C",0.4],[136,"Stoutland","R","C",0.75],[137,"Rufflet","C","C",0.25],[138,"Braviary","U","C",0.4],[139,"Fletchling","C","C",0.25],[140,"Noivern V","V","N",2.8],[141,"Aroma Lady","U","T",0.4],[142,"Boost Shake","U","T",0.4],[143,"Copycat","U","T",0.4],[144,"Crystal Cave","U","T",0.4],[145,"Digging Gloves","U","T",0.4],[146,"Dream Ball","U","T",0.4],[147,"Elemental Badge","U","T",0.4],[148,"Full Face Guard","U","T",0.4],[149,"Gordie","U","T",0.4],[150,"Lucky Ice Pop","U","T",0.4],[151,"Moon & Sun Badge","U","T",0.4],[152,"Raihan","U","T",0.4],[153,"Rapid Strike Scroll of the Flying Dragon","U","T",0.4],[154,"Rescue Carrier","U","T",0.4],[155,"Ribbon Badge","U","T",0.4],[156,"Rubber Gloves","U","T",0.4],[157,"Shopping Center","U","T",0.4],[158,"Single Strike Scroll of the Fanged Dragon","U","T",0.4],[159,"Snow Leaf Badge","U","T",0.4],[160,"Spirit Mask","U","T",0.4],[161,"Stormy Mountains","U","T",0.4],[162,"Switching Cups","U","T",0.4],[163,"Toy Catcher","U","T",0.4],[164,"Zinnia's Resolve","U","T",0.4],[165,"Treasure Energy","U","E",0.4],[166,"Leafeon V","FAV","G",13],[167,"Leafeon V (Alt Art)","AAV","G",88],[168,"Trevenant V","FAV","G",8.5],[169,"Flareon V","FAV","R",12],[170,"Volcarona V","FAV","R",8.5],[171,"Gyarados V","FAV","W",8.5],[172,"Vaporeon V","FAV","W",14],[173,"Suicune V","FAV","W",8.5],[174,"Glaceon V","FAV","W",13],[175,"Glaceon V (Alt Art)","AAV","W",82],[176,"Arctovish V","FAV","W",8.5],[177,"Jolteon V","FAV","L",14],[178,"Dracozolt V","FAV","L",8.5],[179,"Espeon V","FAV","P",15],[180,"Espeon V (Alt Art)","AAV","P",95],[181,"Golurk V","FAV","P",8.5],[182,"Golurk V (Alt Art)","AAV","P",24],[183,"Sylveon V","FAV","P",16],[184,"Sylveon V (Alt Art)","AAV","P",86],[185,"Medicham V","FAV","F",8.5],[186,"Medicham V (Alt Art)","AAV","F",20],[187,"Lycanroc V","FAV","F",8.5],[188,"Umbreon V","FAV","D",28],[189,"Umbreon V (Alt Art)","AAV","D",185],[190,"Garbodor V","FAV","D",8.5],[191,"Dragonite V","FAV","N",16],[192,"Dragonite V (Alt Art)","AAV","N",165],[193,"Rayquaza V","FAV","N",22],[194,"Rayquaza V (Alt Art)","AAV","N",155],[195,"Noivern V","FAV","N",8.5],[196,"Noivern V (Alt Art)","AAV","N",38],[197,"Duraludon V","FAV","N",8.5],[198,"Duraludon V (Alt Art)","AAV","N",28],[199,"Aroma Lady","FAV","T",8.5],[200,"Copycat","FAV","T",8.5],[201,"Gordie","FAV","T",8.5],[202,"Raihan","FAV","T",8.5],[203,"Zinnia's Resolve","FAV","T",8.5],[204,"Leafeon VMAX (Rainbow)","RR_SWSH","G",26],[205,"Leafeon VMAX (Alt Art)","AAVMAX","G",295],[206,"Trevenant VMAX (Rainbow)","RR_SWSH","G",11],[207,"Gyarados VMAX (Rainbow)","RR_SWSH","W",24],[208,"Glaceon VMAX (Rainbow)","RR_SWSH","W",25],[209,"Glaceon VMAX (Alt Art)","AAVMAX","W",265],[210,"Dracozolt VMAX (Rainbow)","RR_SWSH","L",10],[211,"Sylveon VMAX (Rainbow)","RR_SWSH","P",28],[212,"Sylveon VMAX (Alt Art)","AAVMAX","P",275],[213,"Lycanroc VMAX (Rainbow)","RR_SWSH","F",11],[214,"Umbreon VMAX (Rainbow)","RR_SWSH","D",46],[215,"Umbreon VMAX (Alt Art) 'Moonbreon'","AAVMAX","D",1150],[216,"Garbodor VMAX (Rainbow)","RR_SWSH","D",10],[217,"Rayquaza VMAX (Rainbow)","RR_SWSH","N",38],[218,"Rayquaza VMAX (Alt Art)","AAVMAX","N",485],[219,"Duraludon VMAX (Rainbow)","RR_SWSH","N",12],[220,"Duraludon VMAX (Alt Art)","AAVMAX","N",34],[221,"Aroma Lady (Rainbow)","RR_SWSH","T",11],[222,"Copycat (Rainbow)","RR_SWSH","T",10],[223,"Gordie (Rainbow)","RR_SWSH","T",9],[224,"Raihan (Rainbow)","RR_SWSH","T",14],[225,"Zinnia's Resolve (Rainbow)","RR_SWSH","T",12],[226,"Froslass (Gold)","GOLD","W",16],[227,"Inteleon (Gold)","GOLD","W",18],[228,"Cresselia (Gold)","GOLD","P",19],[229,"Boost Shake (Gold)","GOLD","T",9],[230,"Crystal Cave (Gold)","GOLD","T",11],[231,"Full Face Guard (Gold)","GOLD","T",8],[232,"Stormy Mountains (Gold)","GOLD","T",12],[233,"Toy Catcher (Gold)","GOLD","T",8],[234,"Turffield Stadium (Gold)","GOLD","T",11],[235,"Darkness Energy (Gold)","GOLD","E",24],[236,"Lightning Energy (Gold)","GOLD","E",20],[237,"Metal Energy (Gold)","GOLD","E",16]]},"base1":{"id":"base1","name":"Base Set (1999)","short":"Base Set","code":"BS","year":1999,"era":"wotc","oop":true,"oopRate":0.018,"accent":"#dc2626","accent2":"#fbbf24","packPrice":120.0,"packCost":62.0,"desc":"The 1999 legend. 1-in-3 Holo odds featuring Charizard, Blastoise & Venusaur.","cards":[[1,"Alakazam","H","P",45],[2,"Blastoise","H","W",95],[3,"Chansey","H","C",28],[4,"Charizard","H","R",380],[5,"Clefairy","H","C",24],[6,"Gyarados","H","W",32],[7,"Hitmonchan","H","F",22],[8,"Machamp","H","F",26],[9,"Magneton","H","L",22],[10,"Mewtwo","H","P",42],[11,"Nidoking","H","G",28],[12,"Ninetales","H","R",26],[13,"Poliwrath","H","W",22],[14,"Raichu","H","L",36],[15,"Venusaur","H","G",90],[16,"Zapdos","H","L",38],[17,"Beedrill","R","G",4.5],[18,"Dragonair","R","C",8.5],[19,"Dugtrio","R","F",4],[20,"Electabuzz","R","L",5],[21,"Electrode","R","L",4],[22,"Pidgeotto","R","C",5.5],[23,"Arcanine","U","R",3.5],[24,"Charmeleon","U","R",4.5],[25,"Dewgong","U","W",1.8],[26,"Dratini","U","C",2.5],[27,"Farfetch'd","U","C",1.5],[28,"Growlithe","U","R",2.2],[29,"Haunter","U","P",2.8],[30,"Ivysaur","U","G",3.5],[31,"Jynx","U","P",1.5],[32,"Kadabra","U","P",2.2],[33,"Kakuna","U","G",1.2],[34,"Machoke","U","F",1.5],[35,"Magikarp","U","W",2.5],[36,"Magmar","U","R",1.8],[37,"Nidorino","U","G",1.5],[38,"Poliwhirl","U","W",1.5],[39,"Porygon","U","C",2.2],[40,"Raticate","U","C",1.4],[41,"Seel","U","W",1.2],[42,"Wartortle","U","W",3.8],[43,"Abra","C","P",1.0],[44,"Bulbasaur","C","G",3.5],[45,"Caterpie","C","G",0.8],[46,"Charmander","C","R",4.0],[47,"Diglett","C","F",0.8],[48,"Doduo","C","C",0.7],[49,"Drowzee","C","P",0.8],[50,"Gastly","C","P",1.2],[51,"Koffing","C","G",0.8],[52,"Machop","C","F",0.8],[53,"Magnemite","C","L",0.8],[54,"Metapod","C","G",0.8],[55,"Nidoran♂","C","G",0.8],[56,"Onix","C","F",1.0],[57,"Pidgey","C","C",0.9],[58,"Pikachu","C","L",5.0],[59,"Poliwag","C","W",0.8],[60,"Ponyta","C","R",0.9],[61,"Rattata","C","C",0.7],[62,"Sandshrew","C","F",0.8],[63,"Squirtle","C","W",3.8],[64,"Starmie","C","W",1.0],[65,"Staryu","C","W",0.8],[66,"Tangela","C","G",0.8],[67,"Voltorb","C","L",0.8],[68,"Vulpix","C","R",1.5],[69,"Weedle","C","G",0.7],[70,"Clefairy Doll","R","T",4.5],[71,"Computer Search","R","T",6.5],[72,"Devolution Spray","R","T",3.5],[73,"Imposter Professor Oak","R","T",4.0],[74,"Item Finder","R","T",7.0],[75,"Lass","R","T",4.5],[76,"Pokémon Breeder","R","T",6.0],[77,"Pokémon Trader","R","T",5.5],[78,"Scoop Up","R","T",5.0],[79,"Super Energy Removal","R","T",5.0],[80,"Defender","U","T",1.2],[81,"Energy Retrieval","U","T",1.2],[82,"Full Heal","U","T",1.0],[83,"Maintenance","U","T",1.0],[84,"PlusPower","U","T",1.5],[85,"Pokémon Center","U","T",1.5],[86,"Pokémon Flute","U","T",1.2],[87,"Pokédex","U","T",1.0],[88,"Professor Oak","U","T",2.5],[89,"Revive","U","T",1.0],[90,"Super Potion","U","T",1.0],[91,"Bill","C","T",1.2],[92,"Energy Removal","C","T",1.0],[93,"Gust of Wind","C","T",1.0],[94,"Potion","C","T",0.7],[95,"Switch","C","T",0.9],[96,"Double Colorless Energy","U","E",4.5],[97,"Fighting Energy","C","E",0.5],[98,"Fire Energy","C","E",0.7],[99,"Grass Energy","C","E",0.6],[100,"Lightning Energy","C","E",0.6],[101,"Psychic Energy","C","E",0.6],[102,"Water Energy","C","E",0.6]]},"jungle":{"id":"jungle","name":"Jungle (1999)","short":"Jungle","code":"JU","year":1999,"era":"wotc","oop":true,"oopRate":0.015,"accent":"#16a34a","accent2":"#84cc16","packPrice":78.0,"packCost":40.0,"desc":"Classic 64-card WotC expansion starring Snorlax, Scyther & the Eeveelutions.","cards":[[1,"Clefable","H","C",24],[2,"Electrode","H","L",18],[3,"Flareon","H","R",48],[4,"Jolteon","H","L",52],[5,"Kangaskhan","H","C",18],[6,"Mr. Mime","H","P",24],[7,"Nidoqueen","H","G",22],[8,"Pidgeot","H","C",26],[9,"Pinsir","H","G",20],[10,"Scyther","H","G",34],[11,"Snorlax","H","C",58],[12,"Vaporeon","H","W",38],[13,"Venomoth","H","G",16],[14,"Victreebel","H","G",22],[15,"Vileplume","H","G",20],[16,"Wigglytuff","H","C",22],[17,"Clefable","R","C",4.32],[18,"Electrode","R","L",3.24],[19,"Flareon","R","R",8.64],[20,"Jolteon","R","L",9.36],[21,"Kangaskhan","R","C",3.24],[22,"Mr. Mime","R","P",4.32],[23,"Nidoqueen","R","G",3.96],[24,"Pidgeot","R","C",4.68],[25,"Pinsir","R","G",3.6],[26,"Scyther","R","G",6.12],[27,"Snorlax","R","C",10.44],[28,"Vaporeon","R","W",6.84],[29,"Venomoth","R","G",3.0],[30,"Victreebel","R","G",3.96],[31,"Vileplume","R","G",3.6],[32,"Wigglytuff","R","C",3.96],[33,"Butterfree","U","G",1.8],[34,"Dodrio","U","C",1.2],[35,"Exeggutor","U","G",1.4],[36,"Fearow","U","C",1.2],[37,"Gloom","U","G",1.2],[38,"Lickitung","U","C",1.6],[39,"Marowak","U","F",1.5],[40,"Nidorina","U","G",1.2],[41,"Parasect","U","G",1.2],[42,"Persian","U","C",1.5],[43,"Primeape","U","F",1.5],[44,"Rapidash","U","R",1.8],[45,"Rhydon","U","F",1.6],[46,"Seaking","U","W",1.1],[47,"Tauros","U","C",1.5],[48,"Weepinbell","U","G",1.2],[49,"Bellsprout","C","G",0.6],[50,"Cubone","C","F",1.2],[51,"Eevee","C","C",3.2],[52,"Exeggcute","C","G",0.6],[53,"Goldeen","C","W",0.6],[54,"Jigglypuff","C","C",1.5],[55,"Mankey","C","F",0.7],[56,"Meowth","C","C",1.2],[57,"Nidoran♀","C","G",0.6],[58,"Oddish","C","G",0.7],[59,"Paras","C","G",0.6],[60,"Pikachu","C","L",3.8],[61,"Rhyhorn","C","F",0.7],[62,"Spearow","C","C",0.6],[63,"Venonat","C","G",0.6],[64,"Poké Ball","C","T",0.9]]},"fossil":{"id":"fossil","name":"Fossil (1999)","short":"Fossil","code":"FO","year":1999,"era":"wotc","oop":true,"oopRate":0.015,"accent":"#9333ea","accent2":"#d97706","packPrice":75.0,"packCost":38.0,"desc":"62-card WotC fan favorite with Dragonite, Gengar & the Legendary Birds.","cards":[[1,"Aerodactyl","H","F",26],[2,"Articuno","H","W",38],[3,"Ditto","H","C",24],[4,"Dragonite","H","C",78],[5,"Gengar","H","P",64],[6,"Haunter","H","P",24],[7,"Hitmonlee","H","F",24],[8,"Hypno","H","P",22],[9,"Kabutops","H","F",26],[10,"Lapras","H","W",28],[11,"Magneton","H","L",18],[12,"Moltres","H","R",36],[13,"Muk","H","G",14],[14,"Raichu","H","L",32],[15,"Zapdos","H","L",30],[16,"Aerodactyl","R","F",4.68],[17,"Articuno","R","W",6.84],[18,"Ditto","R","C",4.32],[19,"Dragonite","R","C",14.04],[20,"Gengar","R","P",11.52],[21,"Haunter","R","P",4.32],[22,"Hitmonlee","R","F",4.32],[23,"Hypno","R","P",3.96],[24,"Kabutops","R","F",4.68],[25,"Lapras","R","W",5.04],[26,"Magneton","R","L",3.24],[27,"Moltres","R","R",6.48],[28,"Muk","R","G",2.8],[29,"Raichu","R","L",5.76],[30,"Zapdos","R","L",5.4],[31,"Arbok","U","G",1.4],[32,"Cloyster","U","W",1.4],[33,"Gastly","U","P",1.5],[34,"Golbat","U","G",1.2],[35,"Golduck","U","W",1.4],[36,"Golem","U","F",1.8],[37,"Graveler","U","F",1.2],[38,"Kingler","U","W",1.3],[39,"Magmar","U","R",1.6],[40,"Omastar","U","W",1.6],[41,"Sandslash","U","F",1.4],[42,"Seadra","U","W",1.4],[43,"Slowbro","U","P",1.8],[44,"Tentacruel","U","W",1.3],[45,"Weezing","U","G",1.4],[46,"Ekans","C","G",0.6],[47,"Geodude","C","F",0.6],[48,"Grimer","C","G",0.6],[49,"Horsea","C","W",0.8],[50,"Kabuto","C","F",1.0],[51,"Krabby","C","W",0.6],[52,"Omanyte","C","W",0.9],[53,"Psyduck","C","W",1.6],[54,"Shellder","C","W",0.7],[55,"Slowpoke","C","P",1.2],[56,"Tentacool","C","W",0.6],[57,"Zubat","C","G",0.6],[58,"Mr. Fuji","U","T",1.2],[59,"Energy Search","C","T",0.7],[60,"Gambler","C","T",0.8],[61,"Recycle","C","T",0.8],[62,"Mysterious Fossil","C","T",1.0]]}};
+const POKEMON_SETS = {"sv151":{"id":"sv151","name":"Scarlet & Violet—151","short":"SV 151","code":"MEW","year":2023,"era":"sv","oop":false,"oopRate":0.002,"accent":"#e84855","accent2":"#f4d35e","packPrice":5.5,"packCost":2.6,"desc":"All 151 original Kanto icons + 42 Illustration & SIR chases.","cards":[[1,"Bulbasaur","C","G",0.54],[2,"Ivysaur","U","G",0.71],[3,"Venusaur ex","RR","G",4.5],[4,"Charmander","C","R",0.62],[5,"Charmeleon","U","R",0.5],[6,"Charizard ex","RR","R",11.48],[7,"Squirtle","C","W",0.58],[8,"Wartortle","U","W",0.72],[9,"Blastoise ex","RR","W",4.5],[10,"Caterpie","C","G",0.3],[11,"Metapod","C","G",0.31],[12,"Butterfree","U","G",0.42],[13,"Weedle","C","G",0.13],[14,"Kakuna","C","G",0.23],[15,"Beedrill","H","G",0.68],[16,"Pidgey","C","C",0.16],[17,"Pidgeotto","U","C",0.31],[18,"Pidgeot","U","C",0.47],[19,"Rattata","C","C",0.21],[20,"Raticate","U","C",0.28],[21,"Spearow","C","C",0.22],[22,"Fearow","U","C",0.48],[23,"Ekans","C","D",0.29],[24,"Arbok ex","RR","D",2.81],[25,"Pikachu","C","L",0.78],[26,"Raichu","H","L",1.45],[27,"Sandshrew","C","F",0.21],[28,"Sandslash","U","F",0.53],[29,"Nidoran♀","C","D",0.17],[30,"Nidorina","U","D",0.28],[31,"Nidoqueen","U","D",0.38],[32,"Nidoran♂","C","D",0.14],[33,"Nidorino","U","D",0.45],[34,"Nidoking","H","D",1.15],[35,"Clefairy","C","P",0.16],[36,"Clefable","U","P",0.42],[37,"Vulpix","C","R",0.4],[38,"Ninetales ex","RR","R",3.45],[39,"Jigglypuff","C","C",0.3],[40,"Wigglytuff ex","RR","C",2.2],[41,"Zubat","C","D",0.2],[42,"Golbat","U","D",0.34],[43,"Oddish","C","G",0.22],[44,"Gloom","U","G",0.35],[45,"Vileplume","H","G",0.74],[46,"Paras","C","G",0.28],[47,"Parasect","U","G",0.52],[48,"Venonat","C","G",0.26],[49,"Venomoth","U","G",0.41],[50,"Diglett","C","F",0.28],[51,"Dugtrio","U","F",0.46],[52,"Meowth","C","C",0.45],[53,"Persian","U","C",0.28],[54,"Psyduck","C","W",0.43],[55,"Golduck","U","W",0.52],[56,"Mankey","C","F",0.3],[57,"Primeape","U","F",0.35],[58,"Growlithe","C","R",0.33],[59,"Arcanine","U","R",0.43],[60,"Poliwag","C","W",0.22],[61,"Poliwhirl","U","W",0.44],[62,"Poliwrath","U","W",0.38],[63,"Abra","C","P",0.2],[64,"Kadabra","U","P",0.46],[65,"Alakazam ex","RR","P",3.5],[66,"Machop","C","F",0.16],[67,"Machoke","U","F",0.27],[68,"Machamp","H","F",1.05],[69,"Bellsprout","C","G",0.21],[70,"Weepinbell","U","G",0.35],[71,"Victreebel","U","G",0.34],[72,"Tentacool","C","W",0.18],[73,"Tentacruel","U","W",0.43],[74,"Geodude","C","F",0.27],[75,"Graveler","U","F",0.32],[76,"Golem ex","RR","F",2.45],[77,"Ponyta","C","R",0.21],[78,"Rapidash","U","R",0.36],[79,"Slowpoke","C","W",0.28],[80,"Slowbro","U","W",0.53],[81,"Magnemite","C","L",0.22],[82,"Magneton","U","L",0.28],[83,"Farfetch'd","C","C",0.3],[84,"Doduo","C","C",0.13],[85,"Dodrio","H","C",0.64],[86,"Seel","C","W",0.17],[87,"Dewgong","U","W",0.34],[88,"Grimer","C","D",0.21],[89,"Muk","U","D",0.3],[90,"Shellder","C","W",0.19],[91,"Cloyster","U","W",0.36],[92,"Gastly","C","P",0.44],[93,"Haunter","U","P",0.74],[94,"Gengar","H","P",3.95],[95,"Onix","C","F",0.19],[96,"Drowzee","C","P",0.21],[97,"Hypno","U","P",0.48],[98,"Krabby","C","W",0.14],[99,"Kingler","U","W",0.3],[100,"Voltorb","C","L",0.14],[101,"Electrode","H","L",0.62],[102,"Exeggcute","C","G",0.16],[103,"Exeggutor","U","G",0.41],[104,"Cubone","C","F",0.48],[105,"Marowak","H","F",0.78],[106,"Hitmonlee","U","F",0.31],[107,"Hitmonchan","U","F",0.45],[108,"Lickitung","C","C",0.23],[109,"Koffing","C","D",0.15],[110,"Weezing","H","D",0.72],[111,"Rhyhorn","C","F",0.24],[112,"Rhydon","U","F",0.31],[113,"Chansey","H","C",0.92],[114,"Tangela","C","G",0.22],[115,"Kangaskhan ex","RR","C",2.97],[116,"Horsea","C","W",0.25],[117,"Seadra","U","W",0.51],[118,"Goldeen","C","W",0.26],[119,"Seaking","U","W",0.48],[120,"Staryu","C","W",0.26],[121,"Starmie","H","W",1.2],[122,"Mr. Mime","H","P",0.76],[123,"Scyther","C","G",0.3],[124,"Jynx ex","RR","W",2.42],[125,"Electabuzz","C","L",0.17],[126,"Magmar","C","R",0.19],[127,"Pinsir","U","G",0.39],[128,"Tauros","U","C",0.45],[129,"Magikarp","C","W",0.48],[130,"Gyarados","H","W",1.65],[131,"Lapras","U","W",0.66],[132,"Ditto","H","C",1.75],[133,"Eevee","C","C",0.66],[134,"Vaporeon","H","W",1.55],[135,"Jolteon","H","L",1.6],[136,"Flareon","H","R",1.5],[137,"Porygon","C","C",0.29],[138,"Omanyte","U","W",0.31],[139,"Omastar","H","W",0.84],[140,"Kabuto","U","F",0.33],[141,"Kabutops","H","F",0.95],[142,"Aerodactyl","H","F",1.12],[143,"Snorlax","H","C",1.95],[144,"Articuno","H","W",1.35],[145,"Zapdos ex","RR","L",4.0],[146,"Moltres","H","R",1.4],[147,"Dratini","C","N",0.33],[148,"Dragonair","U","N",0.82],[149,"Dragonite","H","N",2.65],[150,"Mewtwo","H","P",2.8],[151,"Mew ex","RR","P",9.5],[152,"Antique Dome Fossil","C","T",0.42],[153,"Antique Helix Fossil","C","T",0.45],[154,"Antique Old Amber","C","T",0.44],[155,"Big Air Balloon","U","T",0.72],[156,"Bill's Transfer","U","T",0.64],[157,"Cycling Road","U","T",0.68],[158,"Daisy's Help","U","T",0.37],[159,"Energy Sticker","U","T",0.66],[160,"Erika's Invitation","U","T",0.82],[161,"Giovanni's Charisma","U","T",0.79],[162,"Grabber","U","T",0.72],[163,"Leftovers","U","T",0.78],[164,"Protective Goggles","U","T",0.5],[165,"Rigid Band","U","T",0.74],[166,"Bulbasaur","IR","G",34],[167,"Ivysaur","IR","G",26],[168,"Charmander","IR","R",44],[169,"Charmeleon","IR","R",28],[170,"Squirtle","IR","W",40],[171,"Wartortle","IR","W",24],[172,"Caterpie","IR","G",11],[173,"Pikachu","IR","L",29],[174,"Nidoking","IR","D",12],[175,"Psyduck","IR","W",16],[176,"Poliwhirl","IR","W",17],[177,"Machoke","IR","F",11],[178,"Tangela","IR","G",10],[179,"Mr. Mime","IR","P",9],[180,"Omanyte","IR","W",10],[181,"Dragonair","IR","N",24],[182,"Venusaur ex","UR","G",18],[183,"Charizard ex","UR","R",42],[184,"Blastoise ex","UR","W",20],[185,"Arbok ex","UR","D",10],[186,"Ninetales ex","UR","R",14],[187,"Wigglytuff ex","UR","C",9],[188,"Alakazam ex","UR","P",13],[189,"Golem ex","UR","F",9],[190,"Kangaskhan ex","UR","C",9],[191,"Jynx ex","UR","W",9],[192,"Zapdos ex","UR","L",16],[193,"Mew ex","UR","P",24],[194,"Bill's Transfer","UR","T",7],[195,"Daisy's Help","UR","T",7],[196,"Erika's Invitation","UR","T",12],[197,"Giovanni's Charisma","UR","T",9],[198,"Venusaur ex","SIR","G",62],[199,"Charizard ex","SIR","R",195],[200,"Blastoise ex","SIR","W",68],[201,"Alakazam ex","SIR","P",44],[202,"Zapdos ex","SIR","L",54],[203,"Erika's Invitation","SIR","T",22],[204,"Giovanni's Charisma","SIR","T",16],[205,"Mew ex","HR","P",18],[206,"Switch","HR","T",8],[207,"Basic Psychic Energy","HR","E",9]]},"ssp":{"id":"ssp","name":"Surging Sparks","short":"Surging Sparks","code":"SSP","year":2024,"era":"sv","oop":false,"oopRate":0.002,"accent":"#f59e0b","accent2":"#3b82f6","packPrice":5.0,"packCost":2.4,"desc":"Tera Pikachu ex SIR, Latias ex SIR & ACE SPEC tech cards.","cards":[[1,"Exeggcute","C","G",0.2],[2,"Exeggcute","C","G",0.23],[3,"Exeggutor","U","G",0.33],[4,"Durant ex","RR","G",2.35],[5,"Scatterbug","C","G",0.19],[6,"Spewpa","U","G",0.37],[7,"Vivillon","U","G",0.32],[8,"Morelull","C","G",0.24],[9,"Shiinotic","U","G",0.43],[10,"Dhelmise","C","G",0.12],[11,"Zarude","H","G",0.92],[12,"Capsakid","C","G",0.27],[13,"Capsakid","C","G",0.2],[14,"Rellor","C","G",0.26],[15,"Rabsca","U","G",0.44],[16,"Wo-Chien","H","G",0.92],[17,"Vulpix","C","R",0.38],[18,"Ninetales","U","R",0.62],[19,"Paldean Tauros","U","R",0.49],[20,"Castform Sunny Form","C","R",0.12],[21,"Victini","U","R",0.42],[22,"Pansear","C","R",0.2],[23,"Simisear","U","R",0.35],[24,"Larvesta","C","R",0.17],[25,"Volcarona","U","R",0.47],[26,"Fletchinder","C","R",0.2],[27,"Talonflame","U","R",0.46],[28,"Oricorio","U","R",0.35],[29,"Turtonator","C","R",0.26],[30,"Sizzlipede","C","R",0.25],[31,"Centiskorch","U","R",0.34],[32,"Fuecoco","C","R",0.37],[33,"Crocalor","U","R",0.27],[34,"Skeledirge","H","R",1.15],[35,"Charcadet","C","R",0.44],[36,"Ceruledge ex","RR","R",5.5],[37,"Scovillain ex","RR","R",2.38],[38,"Gouging Fire","H","R",1.35],[39,"Paldean Tauros","U","W",0.37],[40,"Mantine","C","W",0.22],[41,"Feebas","C","W",0.27],[42,"Milotic ex","RR","W",4.5],[43,"Spheal","C","W",0.42],[44,"Sealeo","U","W",0.47],[45,"Walrein","U","W",0.21],[46,"Shellos","C","W",0.12],[47,"Cryogonal","C","W",0.24],[48,"Black Kyurem ex","RR","W",3.5],[49,"Bruxish","U","W",0.32],[50,"Quaxly","C","W",0.32],[51,"Quaxwell","U","W",0.35],[52,"Quaquaval","H","W",0.61],[53,"Cetoddle","C","W",0.14],[54,"Cetitan","U","W",0.47],[55,"Chien-Pao","H","W",1.4],[56,"Iron Bundle","U","W",0.35],[57,"Pikachu ex","RR","L",11.0],[58,"Magnemite","C","L",0.2],[59,"Magneton","U","L",0.35],[60,"Magnezone","U","L",0.27],[61,"Rotom","U","L",0.21],[62,"Blitzle","C","L",0.18],[63,"Zebstrika","U","L",0.22],[64,"Stunfisk","C","L",0.2],[65,"Helioptile","C","L",0.22],[66,"Heliolisk","U","L",0.3],[67,"Wattrel","C","L",0.22],[68,"Kilowattrel ex","RR","L",2.36],[69,"Tapu Koko","H","L",0.99],[70,"Miraidon","H","L",1.55],[71,"Togepi","C","P",0.35],[72,"Togetic","U","P",0.38],[73,"Togekiss","H","P",1.22],[74,"Smoochum","C","P",0.2],[75,"Ralts","C","P",0.32],[76,"Latias ex","RR","P",9.5],[77,"Latios","H","P",2.15],[78,"Uxie","U","P",0.38],[79,"Mesprit","U","P",0.37],[80,"Azelf","U","P",0.46],[81,"Yamask","C","P",0.21],[82,"Cofagrigus","H","P",1.03],[83,"Espurr","C","P",0.26],[84,"Meowstic","U","P",0.23],[85,"Dedenne","C","P",0.17],[86,"Sylveon ex","RR","P",8.78],[87,"Sandygast","C","P",0.15],[88,"Comfey","U","P",0.25],[89,"Indeedee","U","P",0.35],[90,"Flittle","C","P",0.28],[91,"Palossand ex","RR","P",2.64],[92,"Espathra","U","P",0.36],[93,"Gimmighoul","C","P",0.27],[94,"Gholdengo","H","P",1.85],[95,"Flutter Mane","U","P",0.58],[96,"Mankey","C","F",0.25],[97,"Primeape","U","F",0.45],[98,"Annihilape","H","F",1.08],[99,"Paldean Tauros","U","F",0.32],[100,"Phanpy","C","F",0.15],[101,"Donphan","U","F",0.44],[102,"Trapinch","C","F",0.17],[103,"Vibrava","U","F",0.47],[104,"Gastrodon","U","F",0.36],[105,"Drilbur","C","F",0.25],[106,"Flygon ex","RR","F",3.45],[107,"Landorus","H","F",0.8],[108,"Passimian","C","F",0.15],[109,"Clobbopus","C","F",0.24],[110,"Grapploct","U","F",0.35],[111,"Koraidon","H","F",1.45],[112,"Glimmet","C","F",0.2],[113,"Glimmora","U","F",0.37],[114,"Sneasel","C","D",0.41],[115,"Weavile","U","D",0.47],[116,"Deino","C","D",0.27],[117,"Zweilous","U","D",0.29],[118,"Shroodle","C","D",0.16],[119,"Hydreigon ex","RR","D",5.0],[120,"Grafaiai","U","D",0.33],[121,"Alolan Diglett","C","M",0.23],[122,"Alolan Dugtrio","U","M",0.28],[123,"Skarmory","C","M",0.34],[124,"Aron","C","M",0.11],[125,"Lairon","U","M",0.44],[126,"Aggron","H","M",1.56],[127,"Bronzor","C","M",0.17],[128,"Bronzong","U","M",0.45],[129,"Duraludon","C","M",0.19],[130,"Archaludon ex","RR","M",4.8],[131,"Gholdengo","U","M",0.48],[132,"Dialga","H","M",1.3],[133,"Alolan Exeggutor ex","RR","N",4.5],[134,"Altaria","U","N",0.46],[135,"Palkia","H","N",1.28],[136,"Applin","C","N",0.11],[137,"Flapple","U","N",0.27],[138,"Appletun","U","N",0.33],[139,"Eternatus","H","N",1.07],[140,"Regidrago","H","N",1.5],[141,"Koraidon","U","N",0.67],[142,"Tatsugiri ex","RR","N",2.65],[143,"Eevee","C","C",0.58],[144,"Slakoth","C","C",0.22],[145,"Vigoroth","U","C",0.23],[146,"Kecleon","C","C",0.23],[147,"Slaking ex","RR","C",3.2],[148,"Swablu","C","C",0.18],[149,"Rufflet","C","C",0.25],[150,"Braviary","U","C",0.28],[151,"Fletchling","C","C",0.26],[152,"Stufful","C","C",0.19],[153,"Bewear","U","C",0.4],[154,"Oranguru","U","C",0.43],[155,"Tandemaus","C","C",0.16],[156,"Maushold","U","C",0.42],[157,"Squawkabilly","U","C",0.31],[158,"Flamigo","U","C",0.41],[159,"Cyclizar ex","RR","C",2.48],[160,"Terapagos","H","C",1.75],[161,"Amulet of Hope","ACE","T",2.4],[162,"Babbling Brook","U","T",0.24],[163,"Brilliant Blender","ACE","T",4.5],[164,"Call Bell","U","T",0.43],[165,"Chill Teaser Toy","U","T",0.34],[166,"Clemont's Quick Wit","U","T",0.58],[167,"Counter Gain","U","T",1.35],[168,"Cyrano","U","T",0.4],[169,"Drayton","U","T",0.62],[170,"Drasna","U","T",0.27],[171,"Dusk Ball","U","T",0.72],[172,"Energy Search Pro","ACE","T",4.5],[173,"Exciting Stadium","U","T",0.68],[174,"Gravity Mountain","U","T",0.9],[175,"Helper Bell","U","T",0.27],[176,"Jasmine's Gaze","U","T",0.68],[177,"Lisia's Appeal","U","T",0.78],[178,"Lively Stadium","U","T",0.65],[179,"Megaton Blower","ACE","T",2.4],[180,"Miracle Headset","ACE","T",2.4],[181,"Night Stretcher","U","T",2.45],[182,"Perfect Mixer","U","T",0.31],[183,"Precious Trolley","ACE","T",4.5],[184,"Scramble Switch","ACE","T",2.4],[185,"Surfer","U","T",0.22],[186,"Tera Orb","U","T",0.85],[187,"Tyme","U","T",0.29],[188,"Enriching Energy","ACE","E",2.4],[189,"Jet Energy","U","E",1.45],[190,"Mist Energy","U","E",0.95],[191,"Neo Upper Energy","U","E",1.65],[192,"Exeggcute","IR","G",8],[193,"Vivillon","IR","G",7],[194,"Shiinotic","IR","G",7],[195,"Castform Sunny Form","IR","R",11],[196,"Larvesta","IR","R",9],[197,"Ceruledge","IR","R",28],[198,"Feebas","IR","W",12],[199,"Spheal","IR","W",11],[200,"Bruxish","IR","W",6],[201,"Cetitan","IR","W",7],[202,"Stunfisk","IR","L",6],[203,"Latios","IR","P",42],[204,"Mesprit","IR","P",14],[205,"Phanpy","IR","F",10],[206,"Vibrava","IR","F",8],[207,"Clobbopus","IR","F",8],[208,"Alolan Dugtrio","IR","M",13],[209,"Skarmory","IR","M",18],[210,"Flapple","IR","N",8],[211,"Appletun","IR","N",9],[212,"Kecleon","IR","C",10],[213,"Slakoth","IR","C",14],[214,"Braviary","IR","C",9],[215,"Durant ex","UR","G",5],[216,"Scovillain ex","UR","R",5],[217,"Milotic ex","UR","W",12],[218,"Black Kyurem ex","UR","W",8],[219,"Pikachu ex","UR","L",34],[220,"Latias ex","UR","P",18],[221,"Palossand ex","UR","P",5],[222,"Flygon ex","UR","F",8],[223,"Hydreigon ex","UR","D",11],[224,"Archaludon ex","UR","M",9],[225,"Alolan Exeggutor ex","UR","N",8],[226,"Tatsugiri ex","UR","N",6],[227,"Slaking ex","UR","C",7],[228,"Cyclizar ex","UR","C",6],[229,"Clemont's Quick Wit","UR","T",6],[230,"Cyrano","UR","T",5],[231,"Drasna","UR","T",5],[232,"Drayton","UR","T",6],[233,"Jasmine's Gaze","UR","T",11],[234,"Lisia's Appeal","UR","T",14],[235,"Surfer","UR","T",5],[236,"Ceruledge ex","UR","R",16],[237,"Milotic ex","SIR","W",128],[238,"Pikachu ex","SIR","L",365],[239,"Latias ex","SIR","P",215],[240,"Hydreigon ex","SIR","D",78],[241,"Archaludon ex","SIR","M",46],[242,"Alolan Exeggutor ex","SIR","N",58],[243,"Clemont's Quick Wit","SIR","T",24],[244,"Drayton","SIR","T",22],[245,"Jasmine's Gaze","SIR","T",38],[246,"Lisia's Appeal","SIR","T",64],[247,"Ceruledge ex","SIR","R",82],[248,"Pikachu ex","HR","L",92],[249,"Alolan Exeggutor ex","HR","N",19],[250,"Counter Gain","HR","T",11],[251,"Gravity Mountain","HR","T",12],[252,"Night Stretcher","HR","T",28]]},"evs":{"id":"evs","name":"Evolving Skies","short":"Evolving Skies","code":"EVS","year":2021,"era":"swsh","oop":true,"oopRate":0.012,"accent":"#6366f1","accent2":"#14b8a6","packPrice":16.0,"packCost":8.0,"desc":"Out-of-print modern grail set — home of Moonbreon & Rayquaza VMAX.","cards":[[1,"Pinsir","R","G",0.64],[2,"Hoppip","C","G",0.15],[3,"Skiploom","U","G",0.42],[4,"Jumpluff","H","G",0.88],[5,"Seedot","C","G",0.24],[6,"Tropius","C","G",0.3],[7,"Leafeon V","V","G",3.22],[8,"Leafeon VMAX","VMAX","G",11],[9,"Petilil","C","G",0.13],[10,"Lilligant","U","G",0.34],[11,"Dwebble","C","G",0.14],[12,"Crustle","U","G",0.54],[13,"Trevenant V","V","G",2.82],[14,"Trevenant VMAX","VMAX","G",6.41],[15,"Gossifleur","C","G",0.27],[16,"Eldegoss","H","G",1.3],[17,"Applin","C","G",0.23],[18,"Flareon V","V","R",3.22],[19,"Entei","H","R",2.45],[20,"Victini","H","R",0.75],[21,"Volcarona V","V","R",3.0],[22,"Litleo","C","R",0.26],[23,"Pyroar","U","R",0.33],[24,"Fletchinder","C","R",0.21],[25,"Talonflame","R","R",0.48],[26,"Psyduck","C","W",0.51],[27,"Golduck","U","W",0.49],[28,"Gyarados V","V","W",3.78],[29,"Gyarados VMAX","VMAX","W",8.78],[30,"Vaporeon V","V","W",3.22],[31,"Suicune V","V","W",3.22],[32,"Lotad","C","W",0.3],[33,"Lombre","U","W",0.32],[34,"Ludicolo","H","W",1.18],[35,"Carvanha","C","W",0.31],[36,"Feebas","C","W",0.47],[37,"Milotic","H","W",2.1],[38,"Luvdisc","C","W",0.26],[39,"Tympole","C","W",0.3],[40,"Glaceon V","V","W",3.22],[41,"Glaceon VMAX","VMAX","W",10],[42,"Cryogonal","C","W",0.27],[43,"Bergmite","C","W",0.16],[44,"Avalugg","U","W",0.36],[45,"Wishiwashi","R","W",0.55],[46,"Eiscue","U","W",0.28],[47,"Arctovish V","V","W",2.79],[48,"Pikachu","C","L",0.85],[49,"Raichu","H","L",2.25],[50,"Jolteon V","V","L",3.22],[51,"Jolteon VMAX","VMAX","L",7.47],[52,"Chinchou","C","L",0.32],[53,"Lanturn","U","L",0.57],[54,"Mareep","C","L",0.17],[55,"Flaaffy","U","L",0.35],[56,"Ampharos","R","L",0.68],[57,"Emolga","C","L",0.27],[58,"Dracozolt V","V","L",2.65],[59,"Dracozolt VMAX","VMAX","L",6.5],[60,"Regieleki","H","L",0.76],[61,"Drowzee","C","P",0.21],[62,"Hypno","U","P",0.5],[63,"Espeon V","V","P",3.78],[64,"Espeon VMAX","VMAX","P",10],[65,"Wobbuffet","C","P",0.15],[66,"Sableye","C","P",0.3],[67,"Woobat","C","P",0.2],[68,"Swoobat","U","P",0.55],[69,"Golurk V","V","P",2.79],[70,"Flabébé","C","P",0.14],[71,"Floette","U","P",0.5],[72,"Florges","H","P",1.15],[73,"Pumpkaboo","C","P",0.32],[74,"Sylveon V","V","P",3.78],[75,"Sylveon VMAX","VMAX","P",11],[76,"Cutiefly","C","P",0.32],[77,"Ribombee","U","P",0.48],[78,"Marshadow","H","P",1.25],[79,"Galarian Articuno","H","P",2.05],[80,"Hitmonchan","C","F",0.21],[81,"Gligar","C","F",0.13],[82,"Galarian Zapdos","H","F",1.9],[83,"Medicham V","V","F",2.67],[84,"Hippopotas","C","F",0.19],[85,"Hippowdon","R","F",0.49],[86,"Roggenrola","C","F",0.22],[87,"Boldore","U","F",0.45],[88,"Gigalith","R","F",0.81],[89,"Palpitoad","U","F",0.46],[90,"Seismitoad","R","F",0.46],[91,"Lycanroc V","V","F",2.57],[92,"Lycanroc VMAX","VMAX","F",6.61],[93,"Galarian Moltres","H","D",2.35],[94,"Umbreon V","V","D",8],[95,"Umbreon VMAX","VMAX","D",32],[96,"Nuzleaf","U","D",0.53],[97,"Shiftry","R","D",0.87],[98,"Sharpedo","U","D",0.44],[99,"Zorua","C","D",0.17],[100,"Zoroark","H","D",1.75],[101,"Garbodor V","V","D",2.46],[102,"Garbodor VMAX","VMAX","D",6.57],[103,"Scraggy","C","D",0.18],[104,"Scrafty","U","D",0.3],[105,"Nickit","C","D",0.28],[106,"Thievul","R","D",0.79],[107,"Impidimp","C","D",0.16],[108,"Morgrem","U","D",0.25],[109,"Grimmsnarl","R","D",0.93],[110,"Rayquaza V","V","N",6],[111,"Rayquaza VMAX","VMAX","N",14],[112,"Bagon","C","N",0.45],[113,"Shelgon","U","N",0.31],[114,"Salamence","H","N",1.95],[115,"Altaria","R","N",0.92],[116,"Dialga","H","N",1.85],[117,"Deino","C","N",0.29],[118,"Zweilous","U","N",0.27],[119,"Hydreigon","H","N",1.42],[120,"Kyurem","H","N",1.76],[121,"Zygarde","H","N",0.8],[122,"Duraludon V","V","N",2.67],[123,"Duraludon VMAX","VMAX","N",6.75],[124,"Regidrago","H","N",1.86],[125,"Eevee","C","C",0.92],[126,"Teddiursa","C","C",0.22],[127,"Ursaring","U","C",0.43],[128,"Smeargle","R","C",0.58],[129,"Slakoth","C","C",0.18],[130,"Vigoroth","U","C",0.4],[131,"Slaking","H","C",1.25],[132,"Swablu","C","C",0.18],[133,"Zangoose","C","C",0.27],[134,"Lillipup","C","C",0.28],[135,"Herdier","U","C",0.47],[136,"Stoutland","R","C",0.66],[137,"Rufflet","C","C",0.14],[138,"Braviary","U","C",0.56],[139,"Fletchling","C","C",0.18],[140,"Noivern V","V","N",3.3],[141,"Aroma Lady","U","T",0.68],[142,"Boost Shake","U","T",0.62],[143,"Copycat","U","T",0.65],[144,"Crystal Cave","U","T",0.86],[145,"Digging Gloves","U","T",0.54],[146,"Dream Ball","U","T",0.58],[147,"Elemental Badge","U","T",0.27],[148,"Full Face Guard","U","T",0.46],[149,"Gordie","U","T",0.55],[150,"Lucky Ice Pop","U","T",0.53],[151,"Moon & Sun Badge","U","T",0.53],[152,"Raihan","U","T",1.15],[153,"Rapid Strike Scroll of the Flying Dragon","U","T",0.5],[154,"Rescue Carrier","U","T",0.88],[155,"Ribbon Badge","U","T",0.27],[156,"Rubber Gloves","U","T",0.38],[157,"Shopping Center","U","T",0.52],[158,"Single Strike Scroll of the Fanged Dragon","U","T",0.37],[159,"Snow Leaf Badge","U","T",0.27],[160,"Spirit Mask","U","T",0.52],[161,"Stormy Mountains","U","T",0.92],[162,"Switching Cups","U","T",0.25],[163,"Toy Catcher","U","T",0.26],[164,"Zinnia's Resolve","U","T",0.74],[165,"Treasure Energy","U","E",0.76],[166,"Leafeon V","FAV","G",13],[167,"Leafeon V (Alt Art)","AAV","G",88],[168,"Trevenant V","FAV","G",8.55],[169,"Flareon V","FAV","R",12],[170,"Volcarona V","FAV","R",8.28],[171,"Gyarados V","FAV","W",11.48],[172,"Vaporeon V","FAV","W",14],[173,"Suicune V","FAV","W",9.77],[174,"Glaceon V","FAV","W",13],[175,"Glaceon V (Alt Art)","AAV","W",82],[176,"Arctovish V","FAV","W",8.68],[177,"Jolteon V","FAV","L",14],[178,"Dracozolt V","FAV","L",8.81],[179,"Espeon V","FAV","P",15],[180,"Espeon V (Alt Art)","AAV","P",95],[181,"Golurk V","FAV","P",8.55],[182,"Golurk V (Alt Art)","AAV","P",24],[183,"Sylveon V","FAV","P",16],[184,"Sylveon V (Alt Art)","AAV","P",86],[185,"Medicham V","FAV","F",8.22],[186,"Medicham V (Alt Art)","AAV","F",20],[187,"Lycanroc V","FAV","F",7.79],[188,"Umbreon V","FAV","D",28],[189,"Umbreon V (Alt Art)","AAV","D",185],[190,"Garbodor V","FAV","D",9.65],[191,"Dragonite V","FAV","N",16],[192,"Dragonite V (Alt Art)","AAV","N",165],[193,"Rayquaza V","FAV","N",22],[194,"Rayquaza V (Alt Art)","AAV","N",155],[195,"Noivern V","FAV","N",8.61],[196,"Noivern V (Alt Art)","AAV","N",38],[197,"Duraludon V","FAV","N",9.02],[198,"Duraludon V (Alt Art)","AAV","N",28],[199,"Aroma Lady","FAV","T",8.59],[200,"Copycat","FAV","T",8.0],[201,"Gordie","FAV","T",8.48],[202,"Raihan","FAV","T",8.81],[203,"Zinnia's Resolve","FAV","T",10.19],[204,"Leafeon VMAX (Rainbow)","RR_SWSH","G",26],[205,"Leafeon VMAX (Alt Art)","AAVMAX","G",295],[206,"Trevenant VMAX (Rainbow)","RR_SWSH","G",11],[207,"Gyarados VMAX (Rainbow)","RR_SWSH","W",24],[208,"Glaceon VMAX (Rainbow)","RR_SWSH","W",25],[209,"Glaceon VMAX (Alt Art)","AAVMAX","W",265],[210,"Dracozolt VMAX (Rainbow)","RR_SWSH","L",10],[211,"Sylveon VMAX (Rainbow)","RR_SWSH","P",28],[212,"Sylveon VMAX (Alt Art)","AAVMAX","P",275],[213,"Lycanroc VMAX (Rainbow)","RR_SWSH","F",11],[214,"Umbreon VMAX (Rainbow)","RR_SWSH","D",46],[215,"Umbreon VMAX (Alt Art) 'Moonbreon'","AAVMAX","D",1150],[216,"Garbodor VMAX (Rainbow)","RR_SWSH","D",10],[217,"Rayquaza VMAX (Rainbow)","RR_SWSH","N",38],[218,"Rayquaza VMAX (Alt Art)","AAVMAX","N",485],[219,"Duraludon VMAX (Rainbow)","RR_SWSH","N",12],[220,"Duraludon VMAX (Alt Art)","AAVMAX","N",34],[221,"Aroma Lady (Rainbow)","RR_SWSH","T",11],[222,"Copycat (Rainbow)","RR_SWSH","T",10],[223,"Gordie (Rainbow)","RR_SWSH","T",9],[224,"Raihan (Rainbow)","RR_SWSH","T",14],[225,"Zinnia's Resolve (Rainbow)","RR_SWSH","T",12],[226,"Froslass (Gold)","GOLD","W",16],[227,"Inteleon (Gold)","GOLD","W",18],[228,"Cresselia (Gold)","GOLD","P",19],[229,"Boost Shake (Gold)","GOLD","T",9],[230,"Crystal Cave (Gold)","GOLD","T",11],[231,"Full Face Guard (Gold)","GOLD","T",8],[232,"Stormy Mountains (Gold)","GOLD","T",12],[233,"Toy Catcher (Gold)","GOLD","T",8],[234,"Turffield Stadium (Gold)","GOLD","T",11],[235,"Darkness Energy (Gold)","GOLD","E",24],[236,"Lightning Energy (Gold)","GOLD","E",20],[237,"Metal Energy (Gold)","GOLD","E",16]]},"base1":{"id":"base1","name":"Base Set (1999)","short":"Base Set","code":"BS","year":1999,"era":"wotc","oop":true,"oopRate":0.018,"accent":"#dc2626","accent2":"#fbbf24","packPrice":120.0,"packCost":62.0,"desc":"The 1999 legend. 1-in-3 Holo odds featuring Charizard, Blastoise & Venusaur.","cards":[[1,"Alakazam","H","P",45],[2,"Blastoise","H","W",95],[3,"Chansey","H","C",28],[4,"Charizard","H","R",380],[5,"Clefairy","H","C",24],[6,"Gyarados","H","W",32],[7,"Hitmonchan","H","F",22],[8,"Machamp","H","F",26],[9,"Magneton","H","L",22],[10,"Mewtwo","H","P",42],[11,"Nidoking","H","G",28],[12,"Ninetales","H","R",26],[13,"Poliwrath","H","W",22],[14,"Raichu","H","L",36],[15,"Venusaur","H","G",90],[16,"Zapdos","H","L",38],[17,"Beedrill","R","G",4.5],[18,"Dragonair","R","C",8.5],[19,"Dugtrio","R","F",4],[20,"Electabuzz","R","L",5],[21,"Electrode","R","L",4],[22,"Pidgeotto","R","C",5.5],[23,"Arcanine","U","R",3.79],[24,"Charmeleon","U","R",4.0],[25,"Dewgong","U","W",2.02],[26,"Dratini","U","C",2.18],[27,"Farfetch'd","U","C",1.42],[28,"Growlithe","U","R",2.27],[29,"Haunter","U","P",3.03],[30,"Ivysaur","U","G",4.01],[31,"Jynx","U","P",1.48],[32,"Kadabra","U","P",2.27],[33,"Kakuna","U","G",1.19],[34,"Machoke","U","F",1.64],[35,"Magikarp","U","W",2.7],[36,"Magmar","U","R",1.95],[37,"Nidorino","U","G",1.61],[38,"Poliwhirl","U","W",1.61],[39,"Porygon","U","C",2.25],[40,"Raticate","U","C",1.43],[41,"Seel","U","W",1.34],[42,"Wartortle","U","W",4.19],[43,"Abra","C","P",0.87],[44,"Bulbasaur","C","G",3.98],[45,"Caterpie","C","G",0.91],[46,"Charmander","C","R",3.52],[47,"Diglett","C","F",0.81],[48,"Doduo","C","C",0.62],[49,"Drowzee","C","P",0.7],[50,"Gastly","C","P",1.07],[51,"Koffing","C","G",0.79],[52,"Machop","C","F",0.9],[53,"Magnemite","C","L",0.88],[54,"Metapod","C","G",0.92],[55,"Nidoran♂","C","G",0.85],[56,"Onix","C","F",1.07],[57,"Pidgey","C","C",1.04],[58,"Pikachu","C","L",4.67],[59,"Poliwag","C","W",0.73],[60,"Ponyta","C","R",1.04],[61,"Rattata","C","C",0.74],[62,"Sandshrew","C","F",0.76],[63,"Squirtle","C","W",3.35],[64,"Starmie","C","W",0.92],[65,"Staryu","C","W",0.84],[66,"Tangela","C","G",0.89],[67,"Voltorb","C","L",0.81],[68,"Vulpix","C","R",1.72],[69,"Weedle","C","G",0.64],[70,"Clefairy Doll","R","T",4.5],[71,"Computer Search","R","T",6.5],[72,"Devolution Spray","R","T",3.5],[73,"Imposter Professor Oak","R","T",4.0],[74,"Item Finder","R","T",7.0],[75,"Lass","R","T",4.5],[76,"Pokémon Breeder","R","T",6.0],[77,"Pokémon Trader","R","T",5.5],[78,"Scoop Up","R","T",5.0],[79,"Super Energy Removal","R","T",5.0],[80,"Defender","U","T",1.09],[81,"Energy Retrieval","U","T",1.21],[82,"Full Heal","U","T",0.89],[83,"Maintenance","U","T",0.88],[84,"PlusPower","U","T",1.52],[85,"Pokémon Center","U","T",1.64],[86,"Pokémon Flute","U","T",1.36],[87,"Pokédex","U","T",0.9],[88,"Professor Oak","U","T",2.4],[89,"Revive","U","T",1.03],[90,"Super Potion","U","T",0.93],[91,"Bill","C","T",1.11],[92,"Energy Removal","C","T",0.89],[93,"Gust of Wind","C","T",1.13],[94,"Potion","C","T",0.63],[95,"Switch","C","T",0.99],[96,"Double Colorless Energy","U","E",4.56],[97,"Fighting Energy","C","E",0.49],[98,"Fire Energy","C","E",0.66],[99,"Grass Energy","C","E",0.61],[100,"Lightning Energy","C","E",0.58],[101,"Psychic Energy","C","E",0.58],[102,"Water Energy","C","E",0.53]]},"jungle":{"id":"jungle","name":"Jungle (1999)","short":"Jungle","code":"JU","year":1999,"era":"wotc","oop":true,"oopRate":0.015,"accent":"#16a34a","accent2":"#84cc16","packPrice":78.0,"packCost":40.0,"desc":"Classic 64-card WotC expansion starring Snorlax, Scyther & the Eeveelutions.","cards":[[1,"Clefable","H","C",24],[2,"Electrode","H","L",18],[3,"Flareon","H","R",48],[4,"Jolteon","H","L",52],[5,"Kangaskhan","H","C",18],[6,"Mr. Mime","H","P",24],[7,"Nidoqueen","H","G",22],[8,"Pidgeot","H","C",26],[9,"Pinsir","H","G",20],[10,"Scyther","H","G",34],[11,"Snorlax","H","C",58],[12,"Vaporeon","H","W",38],[13,"Venomoth","H","G",16],[14,"Victreebel","H","G",22],[15,"Vileplume","H","G",20],[16,"Wigglytuff","H","C",22],[17,"Clefable","R","C",4.32],[18,"Electrode","R","L",3.24],[19,"Flareon","R","R",8.64],[20,"Jolteon","R","L",9.36],[21,"Kangaskhan","R","C",3.24],[22,"Mr. Mime","R","P",4.32],[23,"Nidoqueen","R","G",3.96],[24,"Pidgeot","R","C",4.68],[25,"Pinsir","R","G",3.6],[26,"Scyther","R","G",6.12],[27,"Snorlax","R","C",10.44],[28,"Vaporeon","R","W",6.84],[29,"Venomoth","R","G",3.0],[30,"Victreebel","R","G",3.96],[31,"Vileplume","R","G",3.6],[32,"Wigglytuff","R","C",3.96],[33,"Butterfree","U","G",1.79],[34,"Dodrio","U","C",1.26],[35,"Exeggutor","U","G",1.58],[36,"Fearow","U","C",1.08],[37,"Gloom","U","G",1.21],[38,"Lickitung","U","C",1.41],[39,"Marowak","U","F",1.55],[40,"Nidorina","U","G",1.37],[41,"Parasect","U","G",1.29],[42,"Persian","U","C",1.6],[43,"Primeape","U","F",1.43],[44,"Rapidash","U","R",1.78],[45,"Rhydon","U","F",1.56],[46,"Seaking","U","W",1.13],[47,"Tauros","U","C",1.52],[48,"Weepinbell","U","G",1.04],[49,"Bellsprout","C","G",0.6],[50,"Cubone","C","F",1.37],[51,"Eevee","C","C",3.55],[52,"Exeggcute","C","G",0.55],[53,"Goldeen","C","W",0.68],[54,"Jigglypuff","C","C",1.58],[55,"Mankey","C","F",0.62],[56,"Meowth","C","C",1.38],[57,"Nidoran♀","C","G",0.54],[58,"Oddish","C","G",0.64],[59,"Paras","C","G",0.69],[60,"Pikachu","C","L",3.48],[61,"Rhyhorn","C","F",0.68],[62,"Spearow","C","C",0.52],[63,"Venonat","C","G",0.56],[64,"Poké Ball","C","T",0.8]]},"fossil":{"id":"fossil","name":"Fossil (1999)","short":"Fossil","code":"FO","year":1999,"era":"wotc","oop":true,"oopRate":0.015,"accent":"#9333ea","accent2":"#d97706","packPrice":75.0,"packCost":38.0,"desc":"62-card WotC fan favorite with Dragonite, Gengar & the Legendary Birds.","cards":[[1,"Aerodactyl","H","F",26],[2,"Articuno","H","W",38],[3,"Ditto","H","C",24],[4,"Dragonite","H","C",78],[5,"Gengar","H","P",64],[6,"Haunter","H","P",24],[7,"Hitmonlee","H","F",24],[8,"Hypno","H","P",22],[9,"Kabutops","H","F",26],[10,"Lapras","H","W",28],[11,"Magneton","H","L",18],[12,"Moltres","H","R",36],[13,"Muk","H","G",14],[14,"Raichu","H","L",32],[15,"Zapdos","H","L",30],[16,"Aerodactyl","R","F",4.68],[17,"Articuno","R","W",6.84],[18,"Ditto","R","C",4.32],[19,"Dragonite","R","C",14.04],[20,"Gengar","R","P",11.52],[21,"Haunter","R","P",4.32],[22,"Hitmonlee","R","F",4.32],[23,"Hypno","R","P",3.96],[24,"Kabutops","R","F",4.68],[25,"Lapras","R","W",5.04],[26,"Magneton","R","L",3.24],[27,"Moltres","R","R",6.48],[28,"Muk","R","G",2.8],[29,"Raichu","R","L",5.76],[30,"Zapdos","R","L",5.4],[31,"Arbok","U","G",1.28],[32,"Cloyster","U","W",1.32],[33,"Gastly","U","P",1.64],[34,"Golbat","U","G",1.36],[35,"Golduck","U","W",1.37],[36,"Golem","U","F",1.89],[37,"Graveler","U","F",1.31],[38,"Kingler","U","W",1.38],[39,"Magmar","U","R",1.67],[40,"Omastar","U","W",1.84],[41,"Sandslash","U","F",1.28],[42,"Seadra","U","W",1.33],[43,"Slowbro","U","P",2.05],[44,"Tentacruel","U","W",1.38],[45,"Weezing","U","G",1.5],[46,"Ekans","C","G",0.52],[47,"Geodude","C","F",0.67],[48,"Grimer","C","G",0.68],[49,"Horsea","C","W",0.88],[50,"Kabuto","C","F",1.04],[51,"Krabby","C","W",0.6],[52,"Omanyte","C","W",0.87],[53,"Psyduck","C","W",1.63],[54,"Shellder","C","W",0.74],[55,"Slowpoke","C","P",1.33],[56,"Tentacool","C","W",0.56],[57,"Zubat","C","G",0.61],[58,"Mr. Fuji","U","T",1.08],[59,"Energy Search","C","T",0.72],[60,"Gambler","C","T",0.84],[61,"Recycle","C","T",0.79],[62,"Mysterious Fossil","C","T",0.88]]}};
+const REV_HOLO_CHASES = {"sv151":{"94":8.95,"149":4.85,"150":4.4,"143":3.75,"11":2.65,"14":2.05,"17":2.15,"148":2.75,"130":2.8,"25":2.95,"26":2.45,"133":2.55,"134":2.7,"135":2.65,"136":2.5,"4":2.25,"7":2.15,"1":2.1,"132":2.6,"152":1.95,"153":2.1,"154":1.95,"159":2.15,"162":2.2,"165":2.1,"160":2.35,"161":2.25},"ssp":{"181":3.65,"167":2.45,"189":2.2,"186":2.1,"191":2.35,"77":3.1,"94":2.85,"143":1.95,"160":2.4,"70":2.25,"111":2.15},"evs":{"125":3.1,"48":2.85,"152":2.75,"19":3.4,"93":3.25,"79":2.95,"37":2.85,"49":3.15,"161":2.3,"144":2.15,"154":2.1}};
 const CATALOG = {"boardgames":[{"id":"bg_flip7","name":"Flip 7","cost":7.5,"msrp":15,"tier":"Gateway","tag":"Party Push-Your-Luck","color":"#f59e0b"},{"id":"bg_coup","name":"Coup","cost":7.5,"msrp":15,"tier":"Gateway","tag":"Bluffing Filler","color":"#ef4444"},{"id":"bg_scout","name":"Scout","cost":10,"msrp":20,"tier":"Gateway","tag":"Climbing Card Game","color":"#ec4899"},{"id":"bg_carcassonne","name":"Carcassonne","cost":17,"msrp":35,"tier":"Gateway","tag":"Tile Placement Classic","color":"#3b82f6"},{"id":"bg_azul","name":"Azul","cost":19,"msrp":40,"tier":"Gateway","tag":"Pattern Drafting","color":"#06b6d4"},{"id":"bg_cascadia","name":"Cascadia","cost":20,"msrp":42,"tier":"Favorite","tag":"Nature Tile Puzzle","color":"#10b981"},{"id":"bg_dominion","name":"Dominion (2nd Ed.)","cost":22,"msrp":46,"tier":"Favorite","tag":"Deckbuilding Pioneer","color":"#6366f1"},{"id":"bg_catan","name":"Catan","cost":24,"msrp":50,"tier":"Favorite","tag":"Trade & Build Icon","color":"#ea580c"},{"id":"bg_ttr","name":"Ticket to Ride","cost":25,"msrp":52,"tier":"Favorite","tag":"Route Building","color":"#dc2626"},{"id":"bg_wingspan","name":"Wingspan","cost":31,"msrp":65,"tier":"Favorite","tag":"Engine Building Birds","color":"#0d9488"},{"id":"bg_root","name":"Root","cost":31,"msrp":65,"tier":"Heavy","tag":"Asymmetric Woodland War","color":"#65a30d"},{"id":"bg_arkham","name":"Arkham Horror (3rd Ed.)","cost":36,"msrp":75,"tier":"Heavy","tag":"Cosmic Horror Co-op","color":"#4c1d95"},{"id":"bg_spirit","name":"Spirit Island","cost":42,"msrp":88,"tier":"Heavy","tag":"Brainy Co-op Strategy","color":"#0f766e"},{"id":"bg_sts","name":"Slay the Spire: The Board Game","cost":56,"msrp":115,"tier":"Heavy","tag":"Roguelike Co-op Deckbuilder","color":"#7c2d12"}],"rpgs":[{"id":"rpg_dnd_start","name":"D&D 5e Starter Set","cost":9.5,"msrp":20,"system":"D&D 5e","color":"#b91c1c"},{"id":"rpg_dnd_phb","name":"D&D 5e Player's Handbook","cost":24,"msrp":50,"system":"D&D 5e","color":"#991b1b"},{"id":"rpg_dnd_dmg","name":"D&D 5e Dungeon Master's Guide","cost":24,"msrp":50,"system":"D&D 5e","color":"#7f1d1d"},{"id":"rpg_pf2","name":"Pathfinder 2e Player Core","cost":27,"msrp":58,"system":"Pathfinder 2e","color":"#1d4ed8"},{"id":"rpg_coc","name":"Call of Cthulhu 7e Keeper Book","cost":27,"msrp":58,"system":"BRP Horror","color":"#14532d"},{"id":"rpg_dg_agent","name":"Delta Green: Agent's Handbook","cost":23,"msrp":50,"system":"Delta Green","color":"#166534"},{"id":"rpg_dg_handler","name":"Delta Green: Handler's Guide","cost":24,"msrp":52,"system":"Delta Green","color":"#064e3b"},{"id":"rpg_mothership","name":"Mothership Core Box Set","cost":28,"msrp":60,"system":"Sci-Fi Horror","color":"#334155"},{"id":"rpg_blades","name":"Blades in the Dark","cost":16,"msrp":34,"system":"Forged in the Dark","color":"#1e293b"},{"id":"rpg_masks","name":"Masks of Nyarlathotep Slipcase","cost":58,"msrp":125,"system":"CoC Campaign","color":"#581c87"}],"accessories":[{"id":"acc_penny","name":"Penny Sleeves (100ct)","cost":0.85,"msrp":2.5,"pairsWith":"pokemon","icon":"🛡️"},{"id":"acc_matte","name":"Matte Dragon Sleeves","cost":5.2,"msrp":12,"pairsWith":"pokemon","icon":"🐉"},{"id":"acc_topload","name":"Rigid Top Loaders (25ct)","cost":2.2,"msrp":5.5,"pairsWith":"pokemon","icon":"💎"},{"id":"acc_binder","name":"Zip 9-Pocket Binder","cost":13.5,"msrp":30,"pairsWith":"pokemon","icon":"📘"},{"id":"acc_playmat","name":"Stitched Playmat","cost":10.5,"msrp":24,"pairsWith":"pokemon","icon":"🗺️"},{"id":"acc_dice","name":"Polyhedral Dice Set","cost":3.8,"msrp":11,"pairsWith":"rpgs","icon":"🎲"},{"id":"acc_tray","name":"Felt Dice Tray","cost":7.5,"msrp":18,"pairsWith":"rpgs","icon":"🪵"},{"id":"acc_bgsleeve","name":"Board Game Sleeve Pack","cost":4.2,"msrp":11,"pairsWith":"boardgames","icon":"🃏"}]};
 const SEALED_FORMATS = {"modern":[{"fmt":"pack","label":"Booster Pack","packs":1,"disc":1.0},{"fmt":"bundle","label":"Booster Bundle (6)","packs":6,"disc":0.95},{"fmt":"etb","label":"Elite Trainer Box (9)","packs":9,"disc":1.04},{"fmt":"box","label":"Booster Box (36)","packs":36,"disc":0.9}],"vintage":[{"fmt":"pack","label":"Vintage Pack","packs":1,"disc":1.0},{"fmt":"bundle","label":"3-Pack Blister","packs":3,"disc":0.96},{"fmt":"etb","label":"Collector Lot (12)","packs":12,"disc":0.93},{"fmt":"box","label":"Vintage Box (36)","packs":36,"disc":0.88}]};
 
 const TYPE_INFO = {
-  G: { name:"Grass", color:"#22c55e" }, R: { name:"Fire", color:"#ef4444" },
-  W: { name:"Water", color:"#3b82f6" }, L: { name:"Lightning", color:"#eab308" },
-  P: { name:"Psychic", color:"#a855f7" }, F: { name:"Fighting", color:"#ea580c" },
-  D: { name:"Darkness", color:"#334155" }, M: { name:"Metal", color:"#64748b" },
-  N: { name:"Dragon", color:"#b45309" }, C: { name:"Colorless", color:"#94a3b8" },
-  T: { name:"Trainer", color:"#0d9488" }, E: { name:"Energy", color:"#6366f1" }
+  G: { name:"Grass", icon:"🌿" }, R: { name:"Fire", icon:"🔥" },
+  W: { name:"Water", icon:"💧" }, L: { name:"Lightning", icon:"⚡" },
+  P: { name:"Psychic", icon:"🔮" }, F: { name:"Fighting", icon:"🥊" },
+  D: { name:"Darkness", icon:"🌙" }, M: { name:"Metal", icon:"⚙️" },
+  N: { name:"Dragon", icon:"🐉" }, C: { name:"Colorless", icon:"⭐" },
+  T: { name:"Trainer", icon:"🎒" }, E: { name:"Energy", icon:"✨" }
 };
 
 const RARITY_INFO = {
@@ -510,7 +597,7 @@ const TROPHIES = [
 ];
 
 // =====================================================================
-// STATE MANAGEMENT & HELPERS
+// STATE MANAGEMENT, HELPERS & TYPE-COLORED CARD RENDERING
 // =====================================================================
 const SAVE_KEY = "cozy_flgs_sim_v1";
 
@@ -523,6 +610,27 @@ function buildCardLookup() {
   return map;
 }
 const CARD_MAP = buildCardLookup();
+
+function setSupportsRev(setId) {
+  return POKEMON_SETS[setId] && POKEMON_SETS[setId].era !== "wotc";
+}
+
+function cardCanBeRev(setId, rarity) {
+  return setSupportsRev(setId) && ["C","U","R","H"].includes(rarity);
+}
+
+function cardNameHtml(card, extra = "") {
+  return `<span class="t-name t-${card.type} ${extra}">${esc(card.name)}</span>`;
+}
+
+function finishBadgeHtml(card, isRev = false) {
+  if (isRev) return `<span class="badge rev">✨ REV HOLO</span>`;
+  if (card.rarity === "H") return `<span class="badge holo">✨ HOLO</span>`;
+  if (["IR","UR","SIR","HR","AAV","AAVMAX","RR_SWSH","GOLD","ACE"].includes(card.rarity)) {
+    return `<span class="badge amber">✦ ${RARITY_INFO[card.rarity].label}</span>`;
+  }
+  return "";
+}
 
 function getSealedSku(setId, fmt) { return `pk_${setId}_${fmt}`; }
 
@@ -557,14 +665,18 @@ const ITEM_MAP = getAllItemsMap();
 
 function defaultState() {
   const binder = {};
-  for (const sid of Object.keys(POKEMON_SETS)) binder[sid] = {};
+  const binderRev = {};
+  for (const sid of Object.keys(POKEMON_SETS)) {
+    binder[sid] = {};
+    binderRev[sid] = {};
+  }
   return {
     named: false,
     shopName: "Meeple & Mint",
     shopIcon: "🐉",
     theme: "cozy",
     day: 1,
-    phase: "morning", // morning | open | after
+    phase: "morning",
     cash: 2000,
     rep: 0,
     repLevel: 1,
@@ -585,11 +697,12 @@ function defaultState() {
       "pk_sv151_pack": 4,
       "pk_ssp_pack": 2
     },
-    vault: [], // { uid, sku, setId, fmt, qty, boughtPrice, valueMult, dayAdded }
+    vault: [],
     demoGame: "bg_azul",
-    binder, // binder[setId][cardNum] = count
-    singles: [], // { uid, setId, num, grade:null|7..10, cert:null|str, loc:'tray'|'case'|'online'|'auction'|'showcase', mult:1.0 }
-    gradingQueue: [], // { uid, setId, num, daysLeft, tier, done:false, grade:null, cert:null }
+    binder,
+    binderRev,
+    singles: [],
+    gradingQueue: [],
     bulkCount: 0,
     settings: {
       autoBinder: true,
@@ -599,6 +712,9 @@ function defaultState() {
     upgrades: { shelves: 0, singlesCase: 0, tables: 0, online: 0, vaultClimate: 0 },
     staff: { clerk: false, stocker: false, singles: false, host: false },
     news: [],
+    marketSeed: 101,
+    typeSurge: null, // { type:"R", mult:1.24 }
+    hotSingles: [],  // [{ setId, num, mult }]
     setMults: { sv151:1, ssp:1, evs:1, base1:1, jungle:1, fossil:1 },
     deptMults: { pokemon:1, boardgames:1, rpgs:1, accessories:1, singles:1 },
     oopMults: { sv151:1, ssp:1, evs:1, base1:1, jungle:1, fossil:1 },
@@ -625,7 +741,7 @@ let UI = {
   binderPage: 1,
   simSpeed: 1,
   simTimer: null,
-  simHour: 10, // 10..19
+  simHour: 10,
   shiftStats: null,
   ripSession: null,
   auctionSession: null
@@ -643,14 +759,21 @@ function loadState() {
     const def = defaultState();
     const merged = { ...def, ...parsed };
     merged.binder = { ...def.binder, ...(parsed.binder || {}) };
+    merged.binderRev = { ...def.binderRev, ...(parsed.binderRev || {}) };
+    for (const sid of Object.keys(POKEMON_SETS)) {
+      if (!merged.binder[sid]) merged.binder[sid] = {};
+      if (!merged.binderRev[sid]) merged.binderRev[sid] = {};
+    }
     merged.upgrades = { ...def.upgrades, ...(parsed.upgrades || {}) };
     merged.staff = { ...def.staff, ...(parsed.staff || {}) };
     merged.settings = { ...def.settings, ...(parsed.settings || {}) };
     merged.stats = { ...def.stats, ...(parsed.stats || {}) };
     merged.pricing = { ...def.pricing, ...(parsed.pricing || {}) };
     merged.oopMults = { ...def.oopMults, ...(parsed.oopMults || {}) };
-    if (!merged.news || !merged.news.length) rollMorningNews(merged);
-    if (merged.phase === "open") merged.phase = "morning"; // safety on reload
+    if (!merged.news || !merged.news.length || !merged.hotSingles || !merged.hotSingles.length) {
+      rollMorningNews(merged);
+    }
+    if (merged.phase === "open") merged.phase = "morning";
     return merged;
   } catch (e) {
     const st = defaultState();
@@ -673,25 +796,85 @@ function fmtShort(n) {
 function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
 function randChoice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function weekdayInfo(day = S.day) { return WEEKDAYS[(day - 1) % 7]; }
+
 function countUniqueBinder(st = S) {
   let n = 0;
   for (const sid of Object.keys(POKEMON_SETS)) {
     const b = st.binder[sid] || {};
-    for (const k of Object.keys(b)) if (b[k] > 0) n++;
+    const br = st.binderRev?.[sid] || {};
+    const keys = new Set([...Object.keys(b), ...Object.keys(br)]);
+    for (const k of keys) if ((b[k] || 0) > 0 || (br[k] || 0) > 0) n++;
   }
   return n;
 }
+function countUniqueRevSet(sid, st = S) {
+  const br = st.binderRev?.[sid] || {};
+  let n = 0;
+  for (const k of Object.keys(br)) if (br[k] > 0) n++;
+  return n;
+}
+
 function getShelfCap() { return 65 + S.upgrades.shelves * 25; }
 function getShelfUsed() { return Object.values(S.shelf).reduce((a,b)=>a+(b||0), 0); }
 function getCaseCap() { return 12 + S.upgrades.singlesCase * 12; }
 function getOnlineCap() { return S.upgrades.online * 10; }
 function getTablesCount() { return 1 + S.upgrades.tables; }
 
-function getCardLiveValue(setId, num, grade = null) {
+// =====================================================================
+// LIVING CARD-BY-CARD MARKET + REVERSE HOLO PRICING ENGINE
+// =====================================================================
+function getCardDailyDrift(setId, num) {
+  // Deterministic daily micro-volatility (-11% to +14%) per individual card
+  let h = (S.marketSeed || 101) * 2654435761;
+  for (let i = 0; i < setId.length; i++) h = Math.imul(h ^ setId.charCodeAt(i), 2246822519);
+  h = Math.imul(h ^ (num * 374761393), 668265263);
+  h = ((h ^ (h >>> 13)) >>> 0) / 4294967295; // 0..1
+  return 0.89 + h * 0.25; // 0.89 .. 1.14
+}
+
+function getCardMarketMod(setId, num) {
   const card = CARD_MAP[setId]?.[num];
   if (!card) return 1;
-  const setM = (S.setMults[setId] || 1) * (S.oopMults[setId] || 1);
-  let val = card.basePrice * setM * 1.10; // cozy +10% local shop premium
+  let m = getCardDailyDrift(setId, num);
+  m *= (S.setMults[setId] || 1) * (S.oopMults[setId] || 1);
+  if (S.typeSurge && S.typeSurge.type === card.type) {
+    m *= S.typeSurge.mult;
+  }
+  const hot = (S.hotSingles || []).find(x => x.setId === setId && x.num === num);
+  if (hot) m *= hot.mult;
+  return m;
+}
+
+function getCardTrendPct(setId, num) {
+  const mod = getCardMarketMod(setId, num);
+  return Math.round((mod - 1) * 100);
+}
+
+function trendBadgeHtml(setId, num) {
+  const pct = getCardTrendPct(setId, num);
+  if (pct >= 12) return `<span class="trend-up">▲${pct}%</span>`;
+  if (pct <= -8) return `<span class="trend-dn">▼${Math.abs(pct)}%</span>`;
+  return "";
+}
+
+function getCardBaseForFinish(setId, num, isRev = false) {
+  const card = CARD_MAP[setId]?.[num];
+  if (!card) return 1;
+  if (isRev && cardCanBeRev(setId, card.rarity)) {
+    const chase = REV_HOLO_CHASES[setId]?.[num];
+    if (chase) return chase;
+    // Realistic Reverse Holo premium over matte copy
+    const mult = card.rarity === "C" ? 2.45 : card.rarity === "U" ? 2.15 : card.rarity === "R" ? 1.95 : 1.75;
+    return Math.max(0.45, +(card.basePrice * mult).toFixed(2));
+  }
+  return card.basePrice;
+}
+
+function getCardLiveValue(setId, num, grade = null, isRev = false) {
+  const card = CARD_MAP[setId]?.[num];
+  if (!card) return 1;
+  const base = getCardBaseForFinish(setId, num, isRev);
+  let val = base * getCardMarketMod(setId, num) * 1.10; // cozy +10% local shop premium
   if (grade) {
     const isVintage = POKEMON_SETS[setId].era === "wotc";
     const gMult = grade === 10 ? (isVintage ? 3.5 : 2.65) :
@@ -748,6 +931,8 @@ function addRep(amount) {
 function rollMorningNews(st = S) {
   st.setMults = { sv151:1, ssp:1, evs:1, base1:1, jungle:1, fossil:1 };
   st.deptMults = { pokemon:1, boardgames:1, rpgs:1, accessories:1, singles:1 };
+  st.marketSeed = Math.floor(100 + Math.random() * 900000);
+
   const shuffled = [...NEWS_POOL].sort(() => Math.random() - 0.5);
   const picks = shuffled.slice(0, 2);
   st.news = picks;
@@ -759,10 +944,32 @@ function rollMorningNews(st = S) {
       n.setBoost.forEach(sid => { st.setMults[sid] = +(st.setMults[sid] * n.mult).toFixed(2); });
     }
   });
+
+  // Roll 1 Daily Pokémon Type Surge (+20% to +30%)
+  const surgeTypes = ["G","R","W","L","P","F","D","N","T"];
+  const sType = randChoice(surgeTypes);
+  st.typeSurge = { type: sType, mult: +(1.20 + Math.random() * 0.10).toFixed(2) };
+
+  // Roll 3 Daily Hot Singles ("Movers & Shakers", +28% to +48%)
+  const setIds = Object.keys(POKEMON_SETS);
+  const chosen = [];
+  const usedKeys = new Set();
+  for (let i = 0; i < 3; i++) {
+    const sid = randChoice(setIds);
+    // Favor notable cards (Holos, Hits, or higher-value main cards >= $0.80) so movers feel exciting
+    const pool = POKEMON_SETS[sid].cards.filter(c => c[4] >= 0.80 || RARITY_INFO[c[2]]?.hit);
+    const pick = randChoice(pool.length ? pool : POKEMON_SETS[sid].cards);
+    const key = `${sid}_${pick[0]}`;
+    if (!usedKeys.has(key)) {
+      usedKeys.add(key);
+      chosen.push({ setId: sid, num: pick[0], mult: +(1.28 + Math.random() * 0.20).toFixed(2) });
+    }
+  }
+  st.hotSingles = chosen;
 }
 
 // =====================================================================
-// REALISTIC POKEMON PACK PULL RATES ENGINE
+// REALISTIC POKEMON PACK PULL RATES ENGINE (WITH AUTHENTIC REVERSE HOLOS)
 // =====================================================================
 function getSetPools(setId) {
   const cards = POKEMON_SETS[setId].cards;
@@ -789,81 +996,83 @@ function rollOnePack(setId) {
 
   if (set.era === "sv") {
     // Realistic Scarlet & Violet 10-card slot architecture
-    for (let i = 0; i < 4; i++) pushCard(pick("C"), "Common");
-    for (let i = 0; i < 3; i++) pushCard(pick("U"), "Uncommon");
+    for (let i = 0; i < 4; i++) pushCard(pick("C"), "Common", false);
+    for (let i = 0; i < 3; i++) pushCard(pick("U"), "Uncommon", false);
+
+    // Authentic SV Reverse Holo Pool includes Commons, Uncommons, AND Holo Rares (e.g., Gengar / Dragonite RH!)
+    const svRevPool = [...(pools.C||[]), ...(pools.U||[]), ...(pools.H||[])];
 
     // Slot 8: Reverse Holo 1 (or 5% ACE SPEC in Surging Sparks)
     if (setId === "ssp" && Math.random() < 0.05) {
-      pushCard(pick("ACE"), "ACE SPEC Slot");
+      pushCard(pick("ACE"), "ACE SPEC Slot", false);
     } else {
-      const rhPool = [...(pools.C||[]), ...(pools.U||[])];
-      pushCard(randChoice(rhPool), "Reverse Holo", true);
+      pushCard(randChoice(svRevPool), "Reverse Holo", true);
     }
 
-    // Slot 9: Reverse Holo 2 (Chase Slot — IR / SIR / HR)
+    // Slot 9: Reverse Holo 2 (Chase Slot — IR / SIR / HR, otherwise Reverse Holo)
     const r9 = Math.random();
     if (setId === "sv151") {
-      if (r9 < 0.019) pushCard(pick("HR"), "Hyper Rare!");
-      else if (r9 < 0.019 + 0.031) pushCard(pick("SIR"), "Special Illustration Rare!");
-      else if (r9 < 0.019 + 0.031 + 0.085) pushCard(pick("IR"), "Illustration Rare!");
-      else pushCard(randChoice([...(pools.C||[]), ...(pools.U||[])]), "Reverse Holo", true);
+      if (r9 < 0.019) pushCard(pick("HR"), "Hyper Rare!", false);
+      else if (r9 < 0.019 + 0.031) pushCard(pick("SIR"), "Special Illustration Rare!", false);
+      else if (r9 < 0.019 + 0.031 + 0.085) pushCard(pick("IR"), "Illustration Rare!", false);
+      else pushCard(randChoice(svRevPool), "Reverse Holo", true);
     } else {
-      // Surging Sparks realistic pull rates
-      if (r9 < 0.0053) pushCard(pick("HR"), "Hyper Rare!");
-      else if (r9 < 0.0053 + 0.0115) pushCard(pick("SIR"), "Special Illustration Rare!");
-      else if (r9 < 0.0053 + 0.0115 + 0.077) pushCard(pick("IR"), "Illustration Rare!");
-      else pushCard(randChoice([...(pools.C||[]), ...(pools.U||[])]), "Reverse Holo", true);
+      if (r9 < 0.0053) pushCard(pick("HR"), "Hyper Rare!", false);
+      else if (r9 < 0.0053 + 0.0115) pushCard(pick("SIR"), "Special Illustration Rare!", false);
+      else if (r9 < 0.0053 + 0.0115 + 0.077) pushCard(pick("IR"), "Illustration Rare!", false);
+      else pushCard(randChoice(svRevPool), "Reverse Holo", true);
     }
 
     // Slot 10: Rare Slot (Double Rare ex / Ultra Rare FA / Holo Rare)
     const r10 = Math.random();
     if (setId === "sv151") {
-      if (r10 < 0.064) pushCard(pick("UR"), "Ultra Rare Full Art!");
-      else if (r10 < 0.064 + 0.133) pushCard(pick("RR"), "Double Rare ex!");
-      else pushCard(pick("H"), "Holo Rare");
+      if (r10 < 0.064) pushCard(pick("UR"), "Ultra Rare Full Art!", false);
+      else if (r10 < 0.064 + 0.133) pushCard(pick("RR"), "Double Rare ex!", false);
+      else pushCard(pick("H"), "Holo Rare", false);
     } else {
-      if (r10 < 0.067) pushCard(pick("UR"), "Ultra Rare Full Art!");
-      else if (r10 < 0.067 + 0.169) pushCard(pick("RR"), "Double Rare ex!");
-      else pushCard(pick("H"), "Holo Rare");
+      if (r10 < 0.067) pushCard(pick("UR"), "Ultra Rare Full Art!", false);
+      else if (r10 < 0.067 + 0.169) pushCard(pick("RR"), "Double Rare ex!", false);
+      else pushCard(pick("H"), "Holo Rare", false);
     }
   } else if (set.era === "swsh") {
     // Evolving Skies realistic 10-card pack
-    for (let i = 0; i < 5; i++) pushCard(pick("C"), "Common");
-    for (let i = 0; i < 3; i++) pushCard(pick("U"), "Uncommon");
-    pushCard(randChoice([...(pools.C||[]), ...(pools.U||[]), ...(pools.R||[])]), "Reverse Holo", true);
+    for (let i = 0; i < 5; i++) pushCard(pick("C"), "Common", false);
+    for (let i = 0; i < 3; i++) pushCard(pick("U"), "Uncommon", false);
+    const swshRevPool = [...(pools.C||[]), ...(pools.U||[]), ...(pools.R||[]), ...(pools.H||[])];
+    pushCard(randChoice(swshRevPool), "Reverse Holo", true);
 
-    // Slot 10: Rare Slot (Realistic Evolving Skies odds — Alt Art VMAX 0.30%, Rainbow 0.84%, Gold 0.91%, Alt Art V 1.1%, Full Art 2.8%, VMAX 5.6%, V 10.6%)
+    // Slot 10: Rare Slot (Realistic Evolving Skies odds)
     const r = Math.random();
-    if (r < 0.0030) pushCard(pick("AAVMAX"), "ALT ART VMAX GRAIL!");
-    else if (r < 0.0030 + 0.0084) pushCard(pick("RR_SWSH"), "Rainbow Secret Rare!");
-    else if (r < 0.0030 + 0.0084 + 0.0091) pushCard(pick("GOLD"), "Gold Secret Rare!");
-    else if (r < 0.0030 + 0.0084 + 0.0091 + 0.0110) pushCard(pick("AAV"), "Alt Art V!");
-    else if (r < 0.0030 + 0.0084 + 0.0091 + 0.0110 + 0.0280) pushCard(pick("FAV"), "Full Art!");
-    else if (r < 0.0030 + 0.0084 + 0.0091 + 0.0110 + 0.0280 + 0.0560) pushCard(pick("VMAX"), "Pokémon VMAX!");
-    else if (r < 0.0030 + 0.0084 + 0.0091 + 0.0110 + 0.0280 + 0.0560 + 0.1060) pushCard(pick("V"), "Pokémon V!");
-    else if (Math.random() < 0.25) pushCard(pick("H"), "Holo Rare");
-    else pushCard(pick("R"), "Rare");
+    if (r < 0.0030) pushCard(pick("AAVMAX"), "ALT ART VMAX GRAIL!", false);
+    else if (r < 0.0030 + 0.0084) pushCard(pick("RR_SWSH"), "Rainbow Secret Rare!", false);
+    else if (r < 0.0030 + 0.0084 + 0.0091) pushCard(pick("GOLD"), "Gold Secret Rare!", false);
+    else if (r < 0.0030 + 0.0084 + 0.0091 + 0.0110) pushCard(pick("AAV"), "Alt Art V!", false);
+    else if (r < 0.0030 + 0.0084 + 0.0091 + 0.0110 + 0.0280) pushCard(pick("FAV"), "Full Art!", false);
+    else if (r < 0.0030 + 0.0084 + 0.0091 + 0.0110 + 0.0280 + 0.0560) pushCard(pick("VMAX"), "Pokémon VMAX!", false);
+    else if (r < 0.0030 + 0.0084 + 0.0091 + 0.0110 + 0.0280 + 0.0560 + 0.1060) pushCard(pick("V"), "Pokémon V!", false);
+    else if (Math.random() < 0.25) pushCard(pick("H"), "Holo Rare", false);
+    else pushCard(pick("R"), "Non-Holo Rare", false);
   } else {
     // WotC Vintage (Base Set, Jungle, Fossil): 11-card pack with authentic 1-in-3 (33.33%) Holo Rare odds!
     const energyCards = set.cards.filter(c => c[3] === "E");
     const nonEnergyCommons = (pools.C || []).filter(c => c[3] !== "E");
     if (setId === "base1") {
-      for (let i = 0; i < 5; i++) pushCard(randChoice(nonEnergyCommons), "Common");
-      for (let i = 0; i < 2; i++) pushCard(randChoice(energyCards), "Energy");
+      for (let i = 0; i < 5; i++) pushCard(randChoice(nonEnergyCommons), "Common", false);
+      for (let i = 0; i < 2; i++) pushCard(randChoice(energyCards), "Energy", false);
     } else {
-      for (let i = 0; i < 7; i++) pushCard(pick("C"), "Common");
+      for (let i = 0; i < 7; i++) pushCard(pick("C"), "Common", false);
     }
-    for (let i = 0; i < 3; i++) pushCard(pick("U"), "Uncommon");
-    // Slot 11: Rare Slot — 33.33% Holo!
-    if (Math.random() < 0.3333) pushCard(pick("H"), "VINTAGE HOLO RARE!");
-    else pushCard(pick("R"), "Vintage Rare");
+    for (let i = 0; i < 3; i++) pushCard(pick("U"), "Uncommon", false);
+    if (Math.random() < 0.3333) pushCard(pick("H"), "VINTAGE HOLO RARE!", false);
+    else pushCard(pick("R"), "Vintage Non-Holo Rare", false);
   }
   return pulls;
 }
 
 function processPulledCard(c) {
   const b = S.binder[c.setId];
-  const val = getCardLiveValue(c.setId, c.num, null);
+  const br = S.binderRev[c.setId];
+  const val = getCardLiveValue(c.setId, c.num, null, !!c.isRev);
   const isBigHit = ["IR","UR","SIR","HR","AAV","AAVMAX","RR_SWSH","GOLD"].includes(c.rarity) ||
                    (POKEMON_SETS[c.setId].era === "wotc" && c.rarity === "H");
   if (isBigHit) S.stats.bigHits++;
@@ -873,19 +1082,25 @@ function processPulledCard(c) {
 
   let dest = "bulk";
   let isNew = false;
-  if (!b[c.num] && S.settings.autoBinder) {
+  let isNewRev = false;
+
+  if (c.isRev && !br[c.num] && S.settings.autoBinder) {
+    br[c.num] = 1;
+    dest = "binder";
+    isNewRev = true;
+    if (!b[c.num]) isNew = true;
+  } else if (!c.isRev && !b[c.num] && S.settings.autoBinder) {
     b[c.num] = 1;
     dest = "binder";
     isNew = true;
   } else if (val >= S.settings.minSinglesVal || isBigHit) {
-    // Add to Singles Tray (or auto-place in Glass Case if empty slot & high value)
-    S.singles.push({ uid: uid(), setId: c.setId, num: c.num, grade: null, cert: null, loc: "tray" });
+    S.singles.push({ uid: uid(), setId: c.setId, num: c.num, rev: !!c.isRev, grade: null, cert: null, loc: "tray" });
     dest = "singles";
   } else {
     S.bulkCount++;
     dest = "bulk";
   }
-  return { ...c, val, dest, isNew, isBigHit };
+  return { ...c, val, dest, isNew, isNewRev, isBigHit };
 }
 
 function startRip(setId, fmt, source, vaultUid = null, multiAll = false) {
@@ -924,7 +1139,6 @@ function startRip(setId, fmt, source, vaultUid = null, multiAll = false) {
       flippedAll: false
     };
   } else {
-    // Rip entire Bundle / ETB / Booster Box with snappy summary!
     const allPulled = [];
     for (let p = 0; p < info.packs; p++) {
       const raw = rollOnePack(setId);
@@ -933,12 +1147,12 @@ function startRip(setId, fmt, source, vaultUid = null, multiAll = false) {
     S.stats.packsRipped += info.packs;
     addRep(Math.min(40, info.packs * 2));
     const totalVal = allPulled.reduce((a,c)=>a+c.val, 0);
-    const newCount = allPulled.filter(c=>c.isNew).length;
+    const newCount = allPulled.filter(c=>c.isNew || c.isNewRev).length;
     const bulkAdded = allPulled.filter(c=>c.dest==="bulk").length;
     const topHits = [...allPulled]
-      .filter(c => RARITY_INFO[c.rarity]?.hit || c.val >= S.settings.minSinglesVal)
+      .filter(c => RARITY_INFO[c.rarity]?.hit || c.isRev || c.val >= S.settings.minSinglesVal)
       .sort((a,b) => b.val - a.val)
-      .slice(0, 12);
+      .slice(0, 14);
     UI.ripSession = {
       mode: "box",
       setId,
@@ -976,7 +1190,6 @@ function autoFillShelves(silent = false) {
 }
 
 function runAutoStaffMorning() {
-  // Stock Manager refills shelves & optionally reorders low staples
   if (S.staff.stocker) {
     if (S.settings.autoReorder) {
       const staples = ["pk_sv151_pack","pk_ssp_pack","bg_flip7","bg_azul","rpg_dnd_start","acc_penny","acc_matte","acc_dice"];
@@ -997,7 +1210,6 @@ function runAutoStaffMorning() {
     }
     autoFillShelves(true);
   }
-  // Singles Specialist fills Glass Case & Online Storefront with highest-value tray items
   if (S.staff.singles) {
     autoFillSinglesCase(true);
   }
@@ -1010,7 +1222,7 @@ function autoFillSinglesCase(silent = false) {
   let onlineFree = getOnlineCap() - onlineUsed;
   const tray = S.singles
     .filter(s => s.loc === "tray")
-    .sort((a,b) => getCardLiveValue(b.setId,b.num,b.grade) - getCardLiveValue(a.setId,a.num,a.grade));
+    .sort((a,b) => getCardLiveValue(b.setId,b.num,b.grade,b.rev) - getCardLiveValue(a.setId,a.num,a.grade,a.rev));
   let moved = 0;
   for (const s of tray) {
     if (caseFree > 0) { s.loc = "case"; caseFree--; moved++; }
@@ -1129,8 +1341,6 @@ function simulateOneHour() {
                        (S.news.some(n => n.target === "traffic") ? 1.25 : 1.0) *
                        (1 + (S.repLevel - 1) * 0.08);
   const arrivals = Math.max(1, Math.round((1.6 + Math.random() * 1.9) * trafficBoost));
-
-  // Shelf items currently in stock
   const shelfSkus = Object.keys(S.shelf).filter(k => S.shelf[k] > 0 && ITEM_MAP[k]);
 
   for (let i = 0; i < arrivals; i++) {
@@ -1142,7 +1352,7 @@ function simulateOneHour() {
     const singlesChance = (wd.dept === "singles" || wd.dept === "pokemon" || wd.dept === "auctions") ? 0.24 : 0.14;
     if (caseItems.length > 0 && Math.random() < singlesChance) {
       const pick = randChoice(caseItems);
-      const val = +(getCardLiveValue(pick.setId, pick.num, pick.grade) * (S.pricing.singles || 1)).toFixed(2);
+      const val = +(getCardLiveValue(pick.setId, pick.num, pick.grade, pick.rev) * (S.pricing.singles || 1)).toFixed(2);
       const preset = S.pricing.singles || 1;
       const buyProb = preset <= 0.96 ? 0.92 : preset <= 1.02 ? 0.78 : 0.62;
       if (Math.random() < buyProb) {
@@ -1152,15 +1362,19 @@ function simulateOneHour() {
         UI.shiftStats.singles += val;
         S.stats.singlesSold++;
         S.stats.totalRev += val;
+        const revLbl = pick.rev ? " [Rev Holo]" : "";
         const gLabel = pick.grade ? ` [Grade ${pick.grade}]` : "";
-        S.dailyLog.unshift({ msg:`💎 ${cust} bought ${card.name}${gLabel}`, amt:`+${fmtMoney(val)}`, hit: val >= 25 });
+        S.dailyLog.unshift({
+          msg: `💎 ${esc(cust)} bought ${cardNameHtml(card)}${revLbl}${gLabel}`,
+          isHtml: true, amt:`+${fmtMoney(val)}`, hit: val >= 25
+        });
         addRep(val >= 50 ? 6 : 2);
         tryCrossSell(cust, "pokemon");
         continue;
       }
     }
 
-    // 2. Buy a Shelf Item (weighted by weekday event + demo game)
+    // 2. Buy a Shelf Item
     if (shelfSkus.length === 0) continue;
     const weighted = [];
     shelfSkus.forEach(sku => {
@@ -1169,7 +1383,7 @@ function simulateOneHour() {
       let w = it.dept === "pokemon" ? 2.4 : it.dept === "accessories" ? 1.0 : 1.5;
       if (wd.dept === it.dept) w *= wd.mult;
       if (sku === S.demoGame) w *= (S.staff.host ? 1.75 : 1.40);
-      if (it.msrp > 120) w *= 0.45; // high ticket vintage boxes move naturally slower
+      if (it.msrp > 120) w *= 0.45;
       else if (it.msrp > 55) w *= 0.75;
       weighted.push({ sku, w });
     });
@@ -1181,10 +1395,8 @@ function simulateOneHour() {
 
     const it = ITEM_MAP[chosenSku];
     const preset = S.pricing[it.dept] || 1;
-    // Forgiving buy chance!
     const buyChance = preset <= 0.96 ? 0.95 : preset <= 1.02 ? 0.84 : 0.68;
     if (Math.random() <= buyChance && S.shelf[chosenSku] > 0) {
-      // Sometimes Pokémon pack buyers grab 2 packs at once
       const qty = (it.dept === "pokemon" && it.fmt === "pack" && it.msrp < 15 && S.shelf[chosenSku] >= 2 && Math.random() < 0.38) ? 2 : 1;
       const price = +(getItemLivePrice(chosenSku, true) * qty).toFixed(2);
       S.shelf[chosenSku] -= qty;
@@ -1212,14 +1424,18 @@ function simulateOneHour() {
     const onlineItems = S.singles.filter(s => s.loc === "online");
     if (onlineItems.length > 0 && Math.random() < 0.14 * S.upgrades.online) {
       const pick = randChoice(onlineItems);
-      const val = +(getCardLiveValue(pick.setId, pick.num, pick.grade) * 1.04).toFixed(2);
+      const val = +(getCardLiveValue(pick.setId, pick.num, pick.grade, pick.rev) * 1.04).toFixed(2);
       const card = CARD_MAP[pick.setId][pick.num];
       S.singles = S.singles.filter(x => x.uid !== pick.uid);
       S.cash = +(S.cash + val).toFixed(2);
       UI.shiftStats.online += val;
       S.stats.singlesSold++;
       S.stats.totalRev += val;
-      S.dailyLog.unshift({ msg:`🌐 Online order: ${card.name}${pick.grade ? ` [Grade ${pick.grade}]`:""}`, amt:`+${fmtMoney(val)}`, hit: val >= 25 });
+      const revLbl = pick.rev ? " [Rev Holo]" : "";
+      S.dailyLog.unshift({
+        msg:`🌐 Online order: ${cardNameHtml(card)}${revLbl}${pick.grade ? ` [Grade ${pick.grade}]`:""}`,
+        isHtml: true, amt:`+${fmtMoney(val)}`, hit: val >= 25
+      });
     }
   }
 
@@ -1247,7 +1463,6 @@ function closeShopDay() {
   clearInterval(UI.simTimer);
   S.phase = "after";
   S.stats.daysWorked++;
-  // Gentle daily utilities + staff wages (never drops cash below $0!)
   const utilities = 12 + Object.values(S.upgrades).reduce((a,b)=>a+b, 0) * 3;
   let wages = 0;
   STAFF_LIST.forEach(st => { if (S.staff[st.id]) wages += st.wage; });
@@ -1274,7 +1489,6 @@ function startNextDay() {
   S.dailyPrompt = null;
   if (weekdayInfo().name === "Mon") S.weeklyAuctionUsed = false;
 
-  // Advance Grading Queue
   let readyCount = 0;
   S.gradingQueue.forEach(g => {
     if (!g.done) {
@@ -1294,7 +1508,6 @@ function startNextDay() {
     }
   });
 
-  // Appreciate Out-of-Print Vault & OOP Market gently every day
   const vaultBoost = 1 + S.upgrades.vaultClimate * 0.40;
   for (const [sid, set] of Object.entries(POKEMON_SETS)) {
     if (set.oop) {
@@ -1328,27 +1541,28 @@ function submitForGrading(singleUid, tier) {
   S.cash = +(S.cash - cost).toFixed(2);
   S.singles.splice(idx, 1);
   S.gradingQueue.push({
-    uid: uid(), setId: item.setId, num: item.num,
+    uid: uid(), setId: item.setId, num: item.num, rev: !!item.rev,
     daysLeft: days, tier, done: false, grade: null, cert: null
   });
-  showToast(`📬 Submitted ${CARD_MAP[item.setId][item.num].name} (${days}d ${tier})!`);
+  showToast(`📬 Submitted ${CARD_MAP[item.setId][item.num].name}${item.rev?" (Rev Holo)":""} (${days}d ${tier})!`);
   saveState();
   renderAll();
 }
 
-function submitBinderCardForGrading(setId, num, tier) {
+function submitBinderCardForGrading(setId, num, tier, isRev = false) {
   const cost = tier === "express" ? 20 : 10;
   const days = tier === "express" ? 1 : 3;
   if (S.cash < cost) return showToast(`Need ${fmtMoney(cost)} for grading.`);
-  if (!S.binder[setId][num] || S.binder[setId][num] < 1) return;
+  const map = isRev ? S.binderRev[setId] : S.binder[setId];
+  if (!map[num] || map[num] < 1) return;
   S.cash = +(S.cash - cost).toFixed(2);
-  S.binder[setId][num]--;
-  if (S.binder[setId][num] <= 0) delete S.binder[setId][num];
+  map[num]--;
+  if (map[num] <= 0) delete map[num];
   S.gradingQueue.push({
-    uid: uid(), setId, num, daysLeft: days, tier, done: false, grade: null, cert: null
+    uid: uid(), setId, num, rev: !!isRev, daysLeft: days, tier, done: false, grade: null, cert: null
   });
   closeModal();
-  showToast(`📬 Sent ${CARD_MAP[setId][num].name} from Binder to Grading!`);
+  showToast(`📬 Sent ${CARD_MAP[setId][num].name}${isRev?" (Rev Holo)":""} from Binder to Grading!`);
   saveState();
   renderAll();
 }
@@ -1359,7 +1573,7 @@ function claimGradedSlabs() {
   ready.forEach(g => {
     if (g.grade === 10) S.stats.gem10s++;
     S.singles.push({
-      uid: uid(), setId: g.setId, num: g.num,
+      uid: uid(), setId: g.setId, num: g.num, rev: !!g.rev,
       grade: g.grade, cert: g.cert, loc: "tray"
     });
   });
@@ -1388,10 +1602,10 @@ function startLiveAuction() {
   if (!isSun && S.weeklyAuctionUsed) return showToast("Come back Sunday for the next live auction!");
   const singleLots = S.singles.filter(s => s.loc === "auction").map(s => {
     const c = CARD_MAP[s.setId][s.num];
-    const base = getCardLiveValue(s.setId, s.num, s.grade);
+    const base = getCardLiveValue(s.setId, s.num, s.grade, s.rev);
     return {
-      kind:"single", uid:s.uid, setId:s.setId, num:s.num, grade:s.grade,
-      title: `${c.name}${s.grade ? ` [Grade ${s.grade}]` : ""}`,
+      kind:"single", uid:s.uid, setId:s.setId, num:s.num, rev:!!s.rev, grade:s.grade, card:c,
+      titleHtml: `${cardNameHtml(c)}${s.rev ? ` <span class="badge rev">REV HOLO</span>`:""}${s.grade ? ` <span class="badge amber">Grade ${s.grade}</span>` : ""}`,
       sub: `${POKEMON_SETS[s.setId].short} #${c.num} · ${RARITY_INFO[c.rarity].label}`,
       baseVal: base
     };
@@ -1401,7 +1615,7 @@ function startLiveAuction() {
     const base = +(info.msrp * (v.valueMult || 1) * (S.oopMults[v.setId] || 1)).toFixed(2);
     return {
       kind:"vault", uid:v.uid, setId:v.setId,
-      title: `${info.name} (Vaulted Sealed)`,
+      titleHtml: esc(`${info.name} (Vaulted Sealed)`),
       sub: `Vintage/Sealed Collector Box`,
       baseVal: base
     };
@@ -1429,7 +1643,6 @@ function initAuctionLot() {
   a.bid = +(lot.baseVal * 0.95).toFixed(2);
   a.bidder = "House Reserve";
   a.ticks = 0;
-  // Target max bid: juicy collector premium!
   const hypeBonus = lot.grade === 10 ? (1.28 + Math.random() * 0.35) :
                     lot.kind === "vault" ? (1.20 + Math.random() * 0.30) :
                     (1.12 + Math.random() * 0.28);
@@ -1455,7 +1668,6 @@ function finalizeAuctionLot() {
   if (!a || a.finished) return;
   clearInterval(a.timer);
   const lot = a.lots[a.lotIdx];
-  // Remove sold item & pay player
   if (lot.kind === "single") {
     S.singles = S.singles.filter(x => x.uid !== lot.uid);
   } else {
@@ -1470,7 +1682,7 @@ function finalizeAuctionLot() {
   S.stats.totalRev += a.bid;
   S.stats.auctionSales++;
   addRep(12);
-  a.soldLog.push({ title: lot.title, sold: a.bid, base: lot.baseVal, bidder: a.bidder });
+  a.soldLog.push({ titleHtml: lot.titleHtml, sold: a.bid, base: lot.baseVal, bidder: a.bidder });
   a.lotIdx++;
   saveState();
   initAuctionLot();
@@ -1486,7 +1698,6 @@ function orderItem(sku, qty) {
   const total = +(unit * qty).toFixed(2);
   if (S.cash < total) return showToast(`Need ${fmtMoney(total)} cash.`);
   S.cash = +(S.cash - total).toFixed(2);
-  // Put directly on shelf if space available, else backroom
   const capFree = Math.max(0, getShelfCap() - getShelfUsed());
   const toShelf = Math.min(qty, capFree);
   const toBack = qty - toShelf;
@@ -1535,7 +1746,7 @@ function unvaultToShelf(vaultUid) {
 
 function cashOutBulk() {
   if (S.bulkCount <= 0) return showToast("Your Bulk Box is empty.");
-  const payout = +(S.bulkCount * 0.20).toFixed(2); // Forgiving $20 per 100 cards!
+  const payout = +(S.bulkCount * 0.20).toFixed(2);
   const count = S.bulkCount;
   S.bulkCount = 0;
   S.cash = +(S.cash + payout).toFixed(2);
@@ -1556,9 +1767,10 @@ function setSingleLoc(singleUid, newLoc) {
   }
   if (newLoc === "binder") {
     if (s.grade) return showToast("Graded slabs stay in Showcase/Case — too chunky for binder sleeves!");
-    S.binder[s.setId][s.num] = (S.binder[s.setId][s.num] || 0) + 1;
+    const targetMap = s.rev ? S.binderRev[s.setId] : S.binder[s.setId];
+    targetMap[s.num] = (targetMap[s.num] || 0) + 1;
     S.singles = S.singles.filter(x => x.uid !== singleUid);
-    showToast(`📘 Slotted ${CARD_MAP[s.setId][s.num].name} into Binder!`);
+    showToast(`📘 Slotted ${CARD_MAP[s.setId][s.num].name}${s.rev?" (Rev Holo)":""} into Binder!`);
     saveState(); renderAll(); return;
   }
   s.loc = newLoc;
@@ -1570,24 +1782,25 @@ function quickSellSingle(singleUid) {
   const idx = S.singles.findIndex(x => x.uid === singleUid);
   if (idx === -1) return;
   const s = S.singles[idx];
-  const val = +(getCardLiveValue(s.setId, s.num, s.grade) * 0.88).toFixed(2);
+  const val = +(getCardLiveValue(s.setId, s.num, s.grade, s.rev) * 0.88).toFixed(2);
   const name = CARD_MAP[s.setId][s.num].name;
   S.singles.splice(idx, 1);
   S.cash = +(S.cash + val).toFixed(2);
   S.stats.singlesSold++;
   S.stats.totalRev += val;
-  showToast(`💵 Quick-sold ${name} to a collector for ${fmtMoney(val)}!`);
+  showToast(`💵 Quick-sold ${name}${s.rev?" (Rev Holo)":""} for ${fmtMoney(val)}!`);
   saveState();
   renderAll();
 }
 
-function moveBinderToSingles(setId, num) {
-  if (!S.binder[setId][num] || S.binder[setId][num] < 1) return;
-  S.binder[setId][num]--;
-  if (S.binder[setId][num] <= 0) delete S.binder[setId][num];
-  S.singles.push({ uid: uid(), setId, num, grade: null, cert: null, loc: "tray" });
+function moveBinderToSingles(setId, num, isRev = false) {
+  const map = isRev ? S.binderRev[setId] : S.binder[setId];
+  if (!map[num] || map[num] < 1) return;
+  map[num]--;
+  if (map[num] <= 0) delete map[num];
+  S.singles.push({ uid: uid(), setId, num, rev: !!isRev, grade: null, cert: null, loc: "tray" });
   closeModal();
-  showToast(`💎 Moved ${CARD_MAP[setId][num].name} to Singles Tray!`);
+  showToast(`💎 Moved ${CARD_MAP[setId][num].name}${isRev?" (Rev Holo)":""} to Singles Tray!`);
   saveState();
   renderAll();
 }
@@ -1718,6 +1931,38 @@ function renderMain() {
   else el.innerHTML = viewManage();
 }
 
+function renderMoversBlock() {
+  const surge = S.typeSurge ? TYPE_INFO[S.typeSurge.type] : null;
+  const surgePct = S.typeSurge ? Math.round((S.typeSurge.mult - 1) * 100) : 0;
+  const movers = (S.hotSingles || []).map(h => {
+    const c = CARD_MAP[h.setId]?.[h.num];
+    if (!c) return "";
+    const val = getCardLiveValue(h.setId, h.num);
+    const pct = getCardTrendPct(h.setId, h.num);
+    const ownCnt = (S.binder[h.setId]?.[h.num] || 0) + (S.binderRev[h.setId]?.[h.num] || 0) + S.singles.filter(s=>s.setId===h.setId&&s.num===h.num).length;
+    return `
+      <div class="mover-chip">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+          <span class="type-dot dot-${c.type}"></span>
+          <span class="trend-up">▲+${pct}%</span>
+        </div>
+        <div style="font-size:12px;margin:3px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${cardNameHtml(c)}</div>
+        <div style="font-size:10.5px;color:var(--muted);">${POKEMON_SETS[h.setId].short} #${c.num} · <b>${fmtMoney(val)}</b>${ownCnt>0?` · <span style="color:var(--accent);font-weight:800;">Own ${ownCnt}</span>`:""}</div>
+      </div>
+    `;
+  }).join("");
+
+  return `
+    <div class="card" style="padding:11px 12px;">
+      <div class="card-hd" style="margin-bottom:6px;">
+        <div class="card-title" style="font-size:13px;">📈 Daily Card Market Movers</div>
+        ${surge ? `<span class="badge"><span class="type-dot dot-${S.typeSurge.type}"></span> ${surge.name} +${surgePct}%</span>` : ""}
+      </div>
+      <div class="mover-strip">${movers}</div>
+    </div>
+  `;
+}
+
 // ---------------- TAB 1: SHOP ----------------
 function viewShop() {
   const wd = weekdayInfo();
@@ -1766,7 +2011,6 @@ function viewShop() {
     </div>
   ` : "";
 
-  // Department counts
   const deptCounts = { pokemon:0, boardgames:0, rpgs:0, accessories:0 };
   for (const [sku, q] of Object.entries(S.shelf)) {
     if (q > 0 && ITEM_MAP[sku]) deptCounts[ITEM_MAP[sku].dept] += q;
@@ -1780,7 +2024,6 @@ function viewShop() {
     { id:"singles", icon:"💎", name:"Glass Singles Case", count:`${caseUsed}/${getCaseCap()}` }
   ];
 
-  // Board games available for Demo Table
   const demoOptions = CATALOG.boardgames.filter(g => (S.shelf[g.id] || 0) + (S.backroom[g.id] || 0) > 0);
 
   return `
@@ -1788,6 +2031,8 @@ function viewShop() {
       <div style="font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--accent2);margin-bottom:4px;">📰 Daily Hobby Ticker · ${wd.full} (${wd.desc})</div>
       ${S.news.map(n => `<div class="ticker-line"><span>•</span><span>${esc(n.text)}</span></div>`).join("")}
     </div>
+
+    ${renderMoversBlock()}
 
     <div class="card">
       <div class="card-hd">
@@ -1810,7 +2055,7 @@ function viewShop() {
       <div class="feed">
         ${S.dailyLog.length ? S.dailyLog.map(l => `
           <div class="feed-item ${l.hit?'hit':''}">
-            <span>${esc(l.msg)}</span>
+            <span>${l.isHtml ? l.msg : esc(l.msg)}</span>
             <span class="feed-amt">${esc(l.amt)}</span>
           </div>
         `).join("") : `<div style="text-align:center;color:var(--muted);padding:14px 6px;font-size:12.5px;">Open your doors to welcome local gamers, collectors & RPG groups!</div>`}
@@ -2076,7 +2321,6 @@ function viewRip() {
 }
 
 function viewRipPacks() {
-  // All owned sealed Pokémon items across backroom & shelf
   const ownedPk = [];
   const seen = new Set([...Object.keys(S.backroom), ...Object.keys(S.shelf)]);
   seen.forEach(sku => {
@@ -2093,8 +2337,8 @@ function viewRipPacks() {
       </div>
       <div class="switch-row">
         <div>
-          <div style="font-weight:700;font-size:13px;">📘 Auto-Slot New Cards into Binder</div>
-          <div class="list-meta">First copy of any pulled card joins your Personal Binder</div>
+          <div style="font-weight:700;font-size:13px;">📘 Auto-Slot New Cards & Rev Holos into Binder</div>
+          <div class="list-meta">First Normal & Reverse Holo copy auto-joins your Binder</div>
         </div>
         <button class="btn xs ${S.settings.autoBinder?'primary':''}" onclick="S.settings.autoBinder=!S.settings.autoBinder;saveState();renderMain()">${S.settings.autoBinder?"ON":"OFF"}</button>
       </div>
@@ -2111,7 +2355,7 @@ function viewRipPacks() {
       <div class="card-hd">
         <div>
           <div class="card-title">📦 Your Sealed Stock to Rip</div>
-          <div class="card-sub">Realistic real-world slot pull rates — crack for chase hits!</div>
+          <div class="card-sub">Realistic real-world slot pull rates + real Reverse Holo chases!</div>
         </div>
       </div>
       ${ownedPk.length ? ownedPk.map(x => {
@@ -2155,18 +2399,22 @@ function viewRipPacks() {
 function viewSinglesAndBulk() {
   const caseList = S.singles.filter(s => s.loc === "case");
   const onlineList = S.singles.filter(s => s.loc === "online");
-  const trayList = S.singles.filter(s => s.loc === "tray").sort((a,b)=>getCardLiveValue(b.setId,b.num,b.grade)-getCardLiveValue(a.setId,a.num,a.grade));
+  const trayList = S.singles.filter(s => s.loc === "tray").sort((a,b)=>getCardLiveValue(b.setId,b.num,b.grade,b.rev)-getCardLiveValue(a.setId,a.num,a.grade,a.rev));
   const showcaseList = S.singles.filter(s => s.loc === "showcase");
 
   const renderSingleRow = (s) => {
     const c = CARD_MAP[s.setId][s.num];
-    const val = getCardLiveValue(s.setId, s.num, s.grade);
+    const val = getCardLiveValue(s.setId, s.num, s.grade, s.rev);
     const slabBadge = s.grade ? `<span class="badge ${s.grade===10?'amber':s.grade===9?'green':''}">Grade ${s.grade}</span>` : "";
+    const revBadge = s.rev ? `<span class="badge rev">REV HOLO</span>` : (c.rarity === "H" ? `<span class="badge holo">HOLO</span>` : "");
     return `
       <div class="list-row">
         <div class="list-left">
-          <div class="list-name">${esc(c.name)} ${slabBadge}</div>
-          <div class="list-meta">${POKEMON_SETS[s.setId].short} #${c.num} · ${RARITY_INFO[c.rarity].label} · <b style="color:var(--accent)">${fmtMoney(val)}</b></div>
+          <div class="list-name" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <span class="type-dot dot-${c.type}"></span>
+            ${cardNameHtml(c)} ${revBadge} ${slabBadge}
+          </div>
+          <div class="list-meta">${POKEMON_SETS[s.setId].short} #${c.num} · ${RARITY_INFO[c.rarity].label} · <b style="color:var(--accent)">${fmtMoney(val)}</b> ${trendBadgeHtml(s.setId, s.num)}</div>
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
           ${s.loc !== "case" ? `<button class="btn xs primary" onclick="setSingleLoc('${s.uid}','case')">Case</button>` : `<button class="btn xs" onclick="setSingleLoc('${s.uid}','tray')">Tray</button>`}
@@ -2180,6 +2428,8 @@ function viewSinglesAndBulk() {
   };
 
   return `
+    ${renderMoversBlock()}
+
     <div class="card" style="background:var(--accent-light);border-color:var(--accent);">
       <div class="card-hd" style="margin-bottom:4px;">
         <div>
@@ -2233,7 +2483,7 @@ function viewGradingLab() {
   const active = S.gradingQueue.filter(g => !g.done);
   const eligible = S.singles
     .filter(s => !s.grade && s.loc !== "auction")
-    .sort((a,b) => getCardLiveValue(b.setId,b.num) - getCardLiveValue(a.setId,a.num));
+    .sort((a,b) => getCardLiveValue(b.setId,b.num,null,b.rev) - getCardLiveValue(a.setId,a.num,null,a.rev));
 
   return `
     ${ready.length ? `
@@ -2257,7 +2507,10 @@ function viewGradingLab() {
         return `
           <div class="list-row">
             <div class="list-left">
-              <div class="list-name">${esc(c.name)}</div>
+              <div class="list-name" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                <span class="type-dot dot-${c.type}"></span>
+                ${cardNameHtml(c)} ${g.rev?`<span class="badge rev">REV HOLO</span>`:""}
+              </div>
               <div class="list-meta">${POKEMON_SETS[g.setId].short} #${c.num} · ${g.tier.toUpperCase()}</div>
             </div>
             <span class="badge amber">${g.daysLeft} day${g.daysLeft>1?'s':''} left</span>
@@ -2275,12 +2528,15 @@ function viewGradingLab() {
       </div>
       ${eligible.length ? eligible.slice(0, 20).map(s => {
         const c = CARD_MAP[s.setId][s.num];
-        const raw = getCardLiveValue(s.setId, s.num);
-        const est10 = getCardLiveValue(s.setId, s.num, 10);
+        const raw = getCardLiveValue(s.setId, s.num, null, s.rev);
+        const est10 = getCardLiveValue(s.setId, s.num, 10, s.rev);
         return `
           <div class="list-row">
             <div class="list-left">
-              <div class="list-name">${esc(c.name)}</div>
+              <div class="list-name" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                <span class="type-dot dot-${c.type}"></span>
+                ${cardNameHtml(c)} ${s.rev?`<span class="badge rev">REV HOLO</span>`:""}
+              </div>
               <div class="list-meta">${POKEMON_SETS[s.setId].short} · Raw ${fmtMoney(raw)} → 10 est. <b style="color:var(--accent)">${fmtMoney(est10)}</b></div>
             </div>
             <div style="display:flex;gap:4px;">
@@ -2320,11 +2576,14 @@ function viewAuctionHouse() {
       ${totalLots ? [
         ...singleLots.map(s => {
           const c = CARD_MAP[s.setId][s.num];
-          const val = getCardLiveValue(s.setId, s.num, s.grade);
+          const val = getCardLiveValue(s.setId, s.num, s.grade, s.rev);
           return `
             <div class="list-row">
               <div class="list-left">
-                <div class="list-name">${esc(c.name)} ${s.grade?`<span class="badge amber">Grade ${s.grade}</span>`:""}</div>
+                <div class="list-name" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <span class="type-dot dot-${c.type}"></span>
+                  ${cardNameHtml(c)} ${s.rev?`<span class="badge rev">REV HOLO</span>`:""} ${s.grade?`<span class="badge amber">Grade ${s.grade}</span>`:""}
+                </div>
                 <div class="list-meta">Reserve est. ${fmtMoney(val)}</div>
               </div>
               <button class="btn xs" onclick="setSingleLoc('${s.uid}','tray')">Remove</button>
@@ -2349,22 +2608,33 @@ function viewAuctionHouse() {
   `;
 }
 
-// ---------------- TAB 4: BINDER (ALL 924 REAL CARDS) ----------------
+// ---------------- TAB 4: BINDER (ALL 924 REAL CARDS + REVERSE HOLO TRACKING) ----------------
 function viewBinder() {
   const set = POKEMON_SETS[UI.binderSet];
   const ownedMap = S.binder[set.id] || {};
-  const ownedUnique = Object.keys(ownedMap).filter(k => ownedMap[k] > 0).length;
-  const pct = Math.round((ownedUnique / set.cards.length) * 100);
+  const revMap = S.binderRev[set.id] || {};
+  const hasRevSet = setSupportsRev(set.id);
+
+  let ownedUnique = 0;
   let binderVal = 0;
-  for (const [num, cnt] of Object.entries(ownedMap)) {
-    if (cnt > 0) binderVal += getCardLiveValue(set.id, Number(num)) * cnt;
-  }
+  set.cards.forEach(c => {
+    const nCnt = ownedMap[c[0]] || 0;
+    const rCnt = revMap[c[0]] || 0;
+    if (nCnt > 0 || rCnt > 0) ownedUnique++;
+    if (nCnt > 0) binderVal += getCardLiveValue(set.id, c[0], null, false) * nCnt;
+    if (rCnt > 0) binderVal += getCardLiveValue(set.id, c[0], null, true) * rCnt;
+  });
+  const revUnique = countUniqueRevSet(set.id);
+  const revTotal = hasRevSet ? set.cards.filter(c => cardCanBeRev(set.id, c[2])).length : 0;
+  const pct = Math.round((ownedUnique / set.cards.length) * 100);
 
   let filtered = set.cards.filter(c => {
-    const owned = (ownedMap[c[0]] || 0) > 0;
+    const owned = (ownedMap[c[0]] || 0) > 0 || (revMap[c[0]] || 0) > 0;
+    const hasRev = (revMap[c[0]] || 0) > 0;
     if (UI.binderFilter === "owned") return owned;
     if (UI.binderFilter === "missing") return !owned;
     if (UI.binderFilter === "hits") return RARITY_INFO[c[2]]?.hit;
+    if (UI.binderFilter === "rev") return hasRev;
     return true;
   });
 
@@ -2374,10 +2644,16 @@ function viewBinder() {
   if (UI.binderPage < 1) UI.binderPage = 1;
   const pageCards = filtered.slice((UI.binderPage - 1) * perPage, UI.binderPage * perPage);
 
+  const filterChips = [
+    ["all","All"], ["owned","Owned"], ["missing","Missing"], ["hits","✨ Hits Only"]
+  ];
+  if (hasRevSet) filterChips.push(["rev", `💿 Rev Holos (${revUnique})`]);
+
   return `
     <div class="subtabs">
       ${Object.values(POKEMON_SETS).map(st => {
-        const cnt = Object.keys(S.binder[st.id]||{}).filter(k=>S.binder[st.id][k]>0).length;
+        const b = S.binder[st.id] || {}, br = S.binderRev[st.id] || {};
+        const cnt = st.cards.filter(c => (b[c[0]]||0)>0 || (br[c[0]]||0)>0).length;
         return `<button class="pill ${UI.binderSet===st.id?'active':''}" onclick="UI.binderSet='${st.id}';UI.binderPage=1;renderMain()">${st.short} (${cnt}/${st.cards.length})</button>`;
       }).join("")}
     </div>
@@ -2386,13 +2662,13 @@ function viewBinder() {
       <div class="card-hd" style="margin-bottom:4px;">
         <div>
           <div class="card-title">${set.name} Binder</div>
-          <div class="card-sub">${ownedUnique} / ${set.cards.length} collected (${pct}%) · Value <b>${fmtMoney(binderVal)}</b></div>
+          <div class="card-sub">${ownedUnique}/${set.cards.length} collected (${pct}%)${hasRevSet ? ` · ✨ ${revUnique}/${revTotal} Rev` : ""} · Value <b>${fmtMoney(binderVal)}</b></div>
         </div>
         <span class="badge">${set.code} · ${set.year}</span>
       </div>
       <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${set.accent};"></div></div>
       <div class="subtabs" style="margin-top:10px;margin-bottom:0;">
-        ${[["all","All"],["owned","Owned"],["missing","Missing"],["hits","✨ Hits Only"]].map(([k,lbl]) => `
+        ${filterChips.map(([k,lbl]) => `
           <button class="pill ${UI.binderFilter===k?'active':''}" onclick="UI.binderFilter='${k}';UI.binderPage=1;renderMain()">${lbl}</button>
         `).join("")}
       </div>
@@ -2408,26 +2684,35 @@ function viewBinder() {
       ${pageCards.length ? `
         <div class="binder-grid">
           ${pageCards.map(c => {
-            const cnt = ownedMap[c[0]] || 0;
-            const owned = cnt > 0;
+            const nCnt = ownedMap[c[0]] || 0;
+            const rCnt = revMap[c[0]] || 0;
+            const owned = (nCnt + rCnt) > 0;
             const tp = TYPE_INFO[c[3]] || TYPE_INFO.C;
             const rar = RARITY_INFO[c[2]] || RARITY_INFO.C;
-            const val = getCardLiveValue(set.id, c[0]);
-            const foilCls = owned && rar.foil ? `foil-${c[2]} shimmer` : "";
+            const showRevPrice = rCnt > 0;
+            const val = getCardLiveValue(set.id, c[0], null, showRevPrice);
+            const foilCls = owned ? (rar.foil ? `foil-${c[2]} shimmer` : (rCnt > 0 ? "foil-REV shimmer" : "")) : "";
+            const cardObj = { name:c[1], type:c[3] };
             return `
               <div class="poke-card ${owned?'owned':'missing'} ${foilCls}" onclick="${owned ? `openCardInspector('${set.id}',${c[0]})` : `toastMissingCard('${set.id}',${c[0]})`}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:3px;">
                   <span style="font-size:10px;font-weight:800;color:var(--muted);">#${String(c[0]).padStart(3,'0')}</span>
-                  <span class="type-dot" style="background:${tp.color};" title="${tp.name}"></span>
+                  <span style="display:flex;align-items:center;gap:3px;">
+                    ${trendBadgeHtml(set.id, c[0])}
+                    <span class="type-dot dot-${c[3]}" title="${tp.name}"></span>
+                  </span>
                 </div>
-                <div style="font-weight:800;font-size:11.5px;line-height:1.2;margin:6px 0 4px;">
-                  ${owned ? esc(c[1]) : (rar.hit ? "??? (Hit)" : esc(c[1]))}
+                <div style="font-size:11.5px;line-height:1.2;margin:6px 0 4px;">
+                  ${owned ? cardNameHtml(cardObj) : (rar.hit ? `<span class="t-name t-${c[3]}">??? (Hit)</span>` : cardNameHtml(cardObj))}
                 </div>
                 <div>
-                  <span class="rar-tag">${c[2].replace("_SWSH","")}</span>
+                  <div style="display:flex;align-items:center;gap:3px;flex-wrap:wrap;">
+                    <span class="rar-tag">${c[2].replace("_SWSH","")}</span>
+                    ${rCnt > 0 ? `<span class="rev-mini">✨Rev</span>` : ""}
+                  </div>
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:10.5px;">
                     <span style="font-weight:800;color:${owned?'var(--accent)':'var(--muted)'};">${fmtMoney(val)}</span>
-                    ${owned ? `<span style="font-weight:800;">x${cnt}</span>` : ""}
+                    ${owned ? `<span style="font-weight:800;">x${nCnt+rCnt}</span>` : ""}
                   </div>
                 </div>
               </div>
@@ -2591,9 +2876,10 @@ function renderRipModal() {
     const cur = r.cards[r.idx];
     const tp = TYPE_INFO[cur.type] || TYPE_INFO.C;
     const rar = RARITY_INFO[cur.rarity] || RARITY_INFO.C;
-    const foilCls = rar.foil ? `foil-${cur.rarity} shimmer` : "";
+    const foilCls = cur.isRev ? "foil-REV shimmer" : (rar.foil ? `foil-${cur.rarity} shimmer` : "");
     const isLast = r.idx >= r.cards.length - 1;
     const packVal = r.cards.reduce((a,c)=>a+c.val, 0);
+    const normVal = getCardLiveValue(cur.setId, cur.num, null, false);
 
     document.getElementById("modal-root").innerHTML = `
       <div class="modal-backdrop">
@@ -2606,18 +2892,22 @@ function renderRipModal() {
 
           ${!r.flippedAll ? `
             <div class="poke-card owned big-reveal-card ${foilCls}" onclick="advanceRipCard()">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span class="badge">${cur.slotLabel}</span>
-                <span class="type-dot" style="background:${tp.color};width:14px;height:14px;"></span>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span class="badge ${cur.isRev?'rev':rar.foil?'amber':''}">${cur.isRev ? "✨ REVERSE HOLO" : cur.slotLabel}</span>
+                <span style="display:flex;align-items:center;gap:4px;">
+                  <span style="font-size:11px;font-weight:800;" class="t-${cur.type}">${tp.name}</span>
+                  <span class="type-dot dot-${cur.type}" style="width:13px;height:13px;"></span>
+                </span>
               </div>
               <div style="margin:14px 0;text-align:center;">
-                <div style="font-size:11px;font-weight:800;color:var(--muted);">#${String(cur.num).padStart(3,'0')} · ${rar.label}</div>
-                <div style="font-size:21px;font-weight:900;margin:4px 0;">${esc(cur.name)}</div>
-                <div style="font-size:18px;font-weight:900;color:var(--accent);">${fmtMoney(cur.val)}</div>
+                <div style="font-size:11px;font-weight:800;color:var(--muted);">#${String(cur.num).padStart(3,'0')} · ${rar.label}${cur.isRev ? " (Reverse Foil)" : ""}</div>
+                <div style="font-size:21px;font-weight:900;margin:4px 0;">${cardNameHtml(cur)}</div>
+                <div style="font-size:18px;font-weight:900;color:var(--accent);">${fmtMoney(cur.val)} ${trendBadgeHtml(cur.setId, cur.num)}</div>
+                ${cur.isRev ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">Matte copy: ${fmtMoney(normVal)} → Foil premium!</div>` : ""}
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:800;">
-                <span>${cur.isNew ? "🆕 ADDED TO BINDER!" : cur.dest==="singles" ? "💎 Sent to Singles Tray" : "📦 Added to Bulk Box"}</span>
-                <span>${cur.isRev ? "✨ Rev Holo" : ""}</span>
+                <span>${cur.isNewRev ? "🆕 REV HOLO ADDED TO BINDER!" : cur.isNew ? "🆕 ADDED TO BINDER!" : cur.dest==="singles" ? "💎 Sent to Singles Tray" : "📦 Added to Bulk Box"}</span>
+                <span>${cur.isRev ? "💿 Foil" : rar.foil ? "✨ Holo" : "Matte"}</span>
               </div>
             </div>
             <div class="btn-row" style="margin-top:12px;">
@@ -2628,16 +2918,21 @@ function renderRipModal() {
             <div class="pack-stage" style="background:linear-gradient(135deg,${set.accent},${set.accent2});padding:12px;">
               <div style="font-size:12px;font-weight:800;opacity:0.9;">PACK BREAK SUMMARY</div>
               <div style="font-size:22px;font-weight:900;margin:2px 0;">${fmtMoney(packVal)} Pull Value</div>
-              <div style="font-size:11.5px;opacity:0.92;">vs. ${fmtMoney(r.sealedVal)} Sealed · ${r.cards.filter(c=>c.isNew).length} New Binder Cards</div>
+              <div style="font-size:11.5px;opacity:0.92;">vs. ${fmtMoney(r.sealedVal)} Sealed · ${r.cards.filter(c=>c.isNew||c.isNewRev).length} New Binder Entries</div>
             </div>
-            <div style="max-height:240px;overflow-y:auto;text-align:left;margin-bottom:12px;">
+            <div style="max-height:245px;overflow-y:auto;text-align:left;margin-bottom:12px;">
               ${[...r.cards].reverse().map(c => `
                 <div class="list-row" style="padding:6px 0;">
                   <div class="list-left">
-                    <div class="list-name" style="font-size:12.5px;">${c.isNew?"🆕 ":""}${esc(c.name)} <span class="rar-tag">${c.rarity.replace("_SWSH","")}</span></div>
+                    <div class="list-name" style="font-size:12.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                      <span class="type-dot dot-${c.type}"></span>
+                      ${(c.isNew||c.isNewRev)?"🆕 ":""}${cardNameHtml(c)}
+                      <span class="rar-tag">${c.rarity.replace("_SWSH","")}</span>
+                      ${c.isRev ? `<span class="rev-mini">✨Rev</span>` : ""}
+                    </div>
                     <div class="list-meta">${c.slotLabel} → ${c.dest==="binder"?"Binder":c.dest==="singles"?"Singles Tray":"Bulk Box"}</div>
                   </div>
-                  <b style="color:${c.isBigHit?'var(--accent2)':'var(--accent)'};">${fmtMoney(c.val)}</b>
+                  <b style="color:${(c.isBigHit||c.val>=2)?'var(--accent2)':'var(--accent)'};">${fmtMoney(c.val)}</b>
                 </div>
               `).join("")}
             </div>
@@ -2652,7 +2947,6 @@ function renderRipModal() {
       </div>
     `;
   } else {
-    // Multi-pack Box / Bundle / ETB Break Summary
     document.getElementById("modal-root").innerHTML = `
       <div class="modal-backdrop">
         <div class="modal">
@@ -2666,7 +2960,12 @@ function renderRipModal() {
             ${r.topHits.length ? r.topHits.map(c => `
               <div class="list-row" style="padding:6px 0;">
                 <div class="list-left">
-                  <div class="list-name">${c.isNew?"🆕 ":""}${esc(c.name)} <span class="rar-tag">${c.rarity.replace("_SWSH","")}</span></div>
+                  <div class="list-name" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                    <span class="type-dot dot-${c.type}"></span>
+                    ${(c.isNew||c.isNewRev)?"🆕 ":""}${cardNameHtml(c)}
+                    <span class="rar-tag">${c.rarity.replace("_SWSH","")}</span>
+                    ${c.isRev ? `<span class="rev-mini">✨Rev</span>` : ""}
+                  </div>
                   <div class="list-meta">#${c.num} · ${c.dest==="binder"?"Slotted in Binder":"Sent to Singles Tray"}</div>
                 </div>
                 <b style="color:var(--accent);">${fmtMoney(c.val)}</b>
@@ -2728,7 +3027,7 @@ function openSlabRevealModal(slabs) {
         <div style="display:flex;flex-direction:column;gap:10px;margin:12px 0;">
           ${slabs.map(g => {
             const c = CARD_MAP[g.setId][g.num];
-            const val = getCardLiveValue(g.setId, g.num, g.grade);
+            const val = getCardLiveValue(g.setId, g.num, g.grade, g.rev);
             const cls = g.grade===10?"slab-10":g.grade===9?"slab-9":g.grade===8?"slab-8":"slab-low";
             const lbl = g.grade===10?"GEM MINT 10":g.grade===9?"MINT 9":g.grade===8?"NM-MT 8":"NM 7";
             return `
@@ -2739,7 +3038,10 @@ function openSlabRevealModal(slabs) {
                 </div>
                 <div style="padding:10px;display:flex;justify-content:space-between;align-items:center;">
                   <div>
-                    <div style="font-weight:800;">${esc(c.name)}</div>
+                    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                      <span class="type-dot dot-${c.type}"></span>
+                      ${cardNameHtml(c)} ${g.rev?`<span class="badge rev">REV HOLO</span>`:""}
+                    </div>
                     <div class="list-meta">${POKEMON_SETS[g.setId].short} #${c.num}</div>
                   </div>
                   <div style="font-size:16px;font-weight:900;color:var(--accent);">${fmtMoney(val)}</div>
@@ -2767,7 +3069,7 @@ function renderAuctionModal() {
           ${a.soldLog.map(l => `
             <div class="list-row">
               <div class="list-left">
-                <div class="list-name">${esc(l.title)}</div>
+                <div class="list-name">${l.titleHtml}</div>
                 <div class="list-meta">Won by <b>${l.bidder}</b> (Mkt ${fmtMoney(l.base)})</div>
               </div>
               <b style="color:var(--accent);">${fmtMoney(l.sold)}</b>
@@ -2784,7 +3086,7 @@ function renderAuctionModal() {
     <div class="modal-backdrop">
       <div class="modal" style="text-align:center;">
         <span class="badge amber">LOT ${a.lotIdx+1} OF ${a.lots.length}</span>
-        <h2 class="modal-title" style="margin-top:8px;">${esc(lot.title)}</h2>
+        <h2 class="modal-title" style="margin-top:8px;">${lot.titleHtml}</h2>
         <div class="card-sub">${esc(lot.sub)} · Market ${fmtMoney(lot.baseVal)}</div>
         <div style="background:var(--card2);border:2px solid var(--accent2);border-radius:16px;padding:16px;margin:14px 0;">
           <div style="font-size:11.5px;font-weight:700;color:var(--muted);">HIGHEST BID</div>
@@ -2800,11 +3102,14 @@ function renderAuctionModal() {
 function openCardInspector(setId, num) {
   const c = CARD_MAP[setId][num];
   const set = POKEMON_SETS[setId];
-  const cnt = S.binder[setId][num] || 0;
-  const val = getCardLiveValue(setId, num);
+  const nCnt = S.binder[setId][num] || 0;
+  const rCnt = S.binderRev[setId][num] || 0;
+  const normVal = getCardLiveValue(setId, num, null, false);
+  const revVal = getCardLiveValue(setId, num, null, true);
+  const canRev = cardCanBeRev(setId, c.rarity);
   const tp = TYPE_INFO[c.type] || TYPE_INFO.C;
   const rar = RARITY_INFO[c.rarity] || RARITY_INFO.C;
-  const foilCls = rar.foil ? `foil-${c.rarity} shimmer` : "";
+  const foilCls = rar.foil ? `foil-${c.rarity} shimmer` : (rCnt > 0 ? "foil-REV shimmer" : "");
 
   document.getElementById("modal-root").innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
@@ -2812,21 +3117,38 @@ function openCardInspector(setId, num) {
         <div class="poke-card owned big-reveal-card ${foilCls}" style="margin-top:0;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span class="badge">${set.short} #${String(num).padStart(3,'0')}</span>
-            <span class="type-dot" style="background:${tp.color};width:14px;height:14px;"></span>
+            <span style="display:flex;align-items:center;gap:4px;">
+              <span style="font-size:11px;font-weight:800;" class="t-${c.type}">${tp.name}</span>
+              <span class="type-dot dot-${c.type}" style="width:13px;height:13px;"></span>
+            </span>
           </div>
-          <div style="text-align:center;margin:14px 0;">
-            <div style="font-size:11px;font-weight:800;color:var(--muted);">${rar.label} · ${tp.name}</div>
-            <div style="font-size:20px;font-weight:900;margin:4px 0;">${esc(c.name)}</div>
-            <div style="font-size:18px;font-weight:900;color:var(--accent);">${fmtMoney(val)}</div>
+          <div style="text-align:center;margin:12px 0;">
+            <div style="font-size:11px;font-weight:800;color:var(--muted);">${rar.label} ${trendBadgeHtml(setId, num)}</div>
+            <div style="font-size:20px;font-weight:900;margin:4px 0;">${cardNameHtml(c)}</div>
+            <div style="font-size:16px;font-weight:900;color:var(--accent);">
+              ${nCnt > 0 || !canRev ? `Normal: ${fmtMoney(normVal)}` : ""}
+              ${canRev ? `${nCnt > 0 ? " · " : ""}Rev Holo: ${fmtMoney(revVal)}` : ""}
+            </div>
           </div>
-          <div style="font-size:11.5px;font-weight:700;text-align:center;">Owned in Binder: x${cnt}</div>
+          <div style="font-size:11.5px;font-weight:700;text-align:center;">
+            In Binder: Normal x${nCnt}${canRev ? ` · ✨ Rev Holo x${rCnt}` : ""}
+          </div>
         </div>
         <div style="display:flex;flex-direction:column;gap:7px;margin-top:12px;">
-          <button class="btn primary" onclick="moveBinderToSingles('${setId}',${num})">💎 Move 1 Copy to Singles Tray</button>
-          <div class="btn-row">
-            <button class="btn sm" onclick="submitBinderCardForGrading('${setId}',${num},'economy')">🏅 Grade $10 (3d)</button>
-            <button class="btn sm amber" onclick="submitBinderCardForGrading('${setId}',${num},'express')">⚡ Grade $20 (1d)</button>
-          </div>
+          ${nCnt > 0 ? `
+            <button class="btn primary sm" onclick="moveBinderToSingles('${setId}',${num},false)">💎 Move Normal Copy to Singles (${fmtMoney(normVal)})</button>
+            <div class="btn-row">
+              <button class="btn xs" onclick="submitBinderCardForGrading('${setId}',${num},'economy',false)">🏅 Grade Normal $10 (3d)</button>
+              <button class="btn xs amber" onclick="submitBinderCardForGrading('${setId}',${num},'express',false)">⚡ Express $20 (1d)</button>
+            </div>
+          ` : ""}
+          ${rCnt > 0 ? `
+            <button class="btn primary sm" style="background:#475569;" onclick="moveBinderToSingles('${setId}',${num},true)">✨ Move Reverse Holo to Singles (${fmtMoney(revVal)})</button>
+            <div class="btn-row">
+              <button class="btn xs" onclick="submitBinderCardForGrading('${setId}',${num},'economy',true)">🏅 Grade Rev $10 (3d)</button>
+              <button class="btn xs amber" onclick="submitBinderCardForGrading('${setId}',${num},'express',true)">⚡ Express $20 (1d)</button>
+            </div>
+          ` : ""}
           <button class="btn sm" onclick="closeModal()">Keep Safe in Binder</button>
         </div>
       </div>
@@ -2874,10 +3196,6 @@ function confirmResetSave() {
 function esc(str) {
   return String(str ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
 }
-function escJs(str) {
-  return String(str ?? "").replace(/'/g, "\\'");
-}
-
 
 function removeVaultAuction(vuid) {
   const v = S.vault.find(x => x.uid === vuid);
