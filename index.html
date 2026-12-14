@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Cozy FLGS Simulator</title>
+<title>Card Shop Sim</title>
 <style>
 :root, [data-theme="cozy"] {
   --bg: #f4eee1;
@@ -482,9 +482,170 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   flex: 0 0 auto; min-width: 142px; padding: 8px 10px; border-radius: 12px;
   background: var(--card2); border: 1px solid var(--border);
 }
+
+/* True Start Screen */
+body.on-start {
+  padding-bottom: 0;
+  overflow-x: hidden;
+}
+body.on-start .app-shell,
+body.on-start .bottom-nav {
+  display: none;
+}
+.start-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 28px 18px calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  position: relative;
+}
+.start-hero {
+  width: 100%;
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 26px;
+  padding: 26px 18px 22px;
+  box-shadow: 0 14px 36px rgba(0,0,0,0.12);
+  position: relative;
+  overflow: hidden;
+  margin: auto 0;
+}
+.start-hero::before {
+  content: "";
+  position: absolute;
+  top: -60px; left: -40px; right: -40px; height: 180px;
+  background: radial-gradient(circle at 50% 35%, var(--accent-light), transparent 72%);
+  pointer-events: none;
+}
+.card-fan {
+  position: relative;
+  height: 106px;
+  width: 190px;
+  margin: 0 auto 14px;
+}
+.fan-card {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 66px;
+  height: 92px;
+  border-radius: 10px;
+  border: 2px solid rgba(255,255,255,0.75);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  overflow: hidden;
+}
+.fan-card.c1 {
+  margin-left: -76px;
+  transform: rotate(-16deg) translateY(6px);
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  color: #fff;
+}
+.fan-card.c2 {
+  margin-left: -33px;
+  transform: translateY(-4px);
+  z-index: 3;
+  background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+  color: #fff;
+  border-color: #fde047;
+}
+.fan-card.c2::after {
+  content: ""; position: absolute; inset: -40%;
+  background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.55) 50%, transparent 65%);
+  animation: foilShine 2.8s infinite linear;
+}
+.fan-card.c3 {
+  margin-left: 10px;
+  transform: rotate(16deg) translateY(6px);
+  background: linear-gradient(135deg, #15803d, #10b981);
+  color: #fff;
+}
+.fan-mini-lbl {
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  margin-top: 3px;
+  opacity: 0.92;
+}
+.start-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  background: var(--accent2-light);
+  color: var(--accent2);
+  margin-bottom: 8px;
+  position: relative;
+}
+.start-title {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.08;
+  font-weight: 900;
+  letter-spacing: -0.8px;
+  color: var(--ink);
+  position: relative;
+}
+.start-subtitle {
+  margin: 7px 0 16px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+  position: relative;
+}
+.start-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.start-save-card {
+  background: var(--card2);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 13px;
+  margin-bottom: 14px;
+  text-align: left;
+}
+.start-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.start-btn-big {
+  min-height: 48px;
+  font-size: 15.5px;
+  border-radius: 14px;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.14);
+}
+.start-footer {
+  margin-top: 14px;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
 </style>
 </head>
-<body>
+<body class="on-start">
+<div id="start-screen"></div>
 <div class="app-shell">
   <div id="topbar" class="topbar"></div>
   <div id="main" class="main"></div>
@@ -731,6 +892,7 @@ function defaultState() {
 
 let S = loadState();
 let UI = {
+  onStartScreen: true,
   tab: "shop",
   orderSub: "dist",
   distDept: "pokemon",
@@ -2801,6 +2963,9 @@ function viewManage() {
       <div class="card-title" style="margin-bottom:8px;">🎨 Shop Identity & Backup</div>
       <div class="btn-row" style="margin-bottom:8px;">
         <button class="btn sm" onclick="openOnboardingModal(true)">✏️ Rename / Theme</button>
+        <button class="btn sm" onclick="returnToStartScreen()">🏠 Title Screen</button>
+      </div>
+      <div class="btn-row" style="margin-bottom:8px;">
         <button class="btn sm" onclick="exportSave()">💾 Export Save</button>
         <button class="btn sm" onclick="importSavePrompt()">📥 Import</button>
       </div>
@@ -3188,6 +3353,7 @@ function confirmResetSave() {
   localStorage.removeItem(SAVE_KEY);
   S = defaultState();
   rollMorningNews(S);
+  UI.onStartScreen = false;
   applyTheme();
   renderAll();
   openOnboardingModal(false);
@@ -3209,17 +3375,153 @@ function toastMissingCard(setId, num) {
   if (c && s) showToast(`Missing #${num} ${c.name} — rip ${s.short} packs!`);
 }
 
-function renderAll() {
-  applyTheme();
-  renderTopbar();
-  renderBottomNav();
-  renderMain();
-  if (UI.ripSession) renderRipModal();
+
+function renderStartScreen() {
+  const root = document.getElementById("start-screen");
+  if (!UI.onStartScreen) {
+    document.body.classList.remove("on-start");
+    root.innerHTML = "";
+    return;
+  }
+  document.body.classList.add("on-start");
+  const hasSave = !!S.named;
+  const wd = weekdayInfo();
+  const binderCnt = countUniqueBinder();
+
+  root.innerHTML = `
+    <div class="start-screen">
+      <div class="start-hero">
+        <div class="card-fan" aria-hidden="true">
+          <div class="fan-card c1"><span>🎲</span><span class="fan-mini-lbl">Games</span></div>
+          <div class="fan-card c2"><span>⚡</span><span class="fan-mini-lbl">Holos</span></div>
+          <div class="fan-card c3"><span>🐉</span><span class="fan-mini-lbl">TTRPG</span></div>
+        </div>
+        <div class="start-kicker">✨ Cozy FLGS Simulator</div>
+        <h1 class="start-title">Card Shop Sim</h1>
+        <p class="start-subtitle">Run your dream local game store — rip packs, grade slabs, stock board games &amp; build a 924-card master binder.</p>
+
+        <div class="start-pills">
+          <span class="badge">🃏 6 Full Pokémon Sets</span>
+          <span class="badge">🎲 14 Board Games</span>
+          <span class="badge">📖 10 TTRPGs</span>
+          <span class="badge">🏅 1–10 Grading</span>
+        </div>
+
+        ${hasSave ? `
+          <div class="start-save-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                <div class="shop-icon">${S.shopIcon}</div>
+                <div style="min-width:0;">
+                  <div class="shop-title">${esc(S.shopName)}</div>
+                  <div class="shop-sub">Day ${S.day} · ${wd.full} · Rep Lv.${S.repLevel}</div>
+                </div>
+              </div>
+              <span class="badge green" style="font-size:12px;">${fmtShort(S.cash)}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-weight:700;">
+              <span>📘 Binder: ${binderCnt}/924</span>
+              <span>📦 Packs Ripped: ${S.stats.packsRipped}</span>
+              <span>💎 Singles: ${S.singles.length}</span>
+            </div>
+          </div>
+          <div class="start-actions">
+            <button class="btn primary block start-btn-big" onclick="enterGameFromStart()">▶ Continue ${esc(S.shopName)}</button>
+            <div class="btn-row">
+              <button class="btn sm" onclick="startNewFromTitle()">✨ New Shop</button>
+              <button class="btn sm" onclick="importSaveFromTitle()">📥 Import Save</button>
+            </div>
+          </div>
+        ` : `
+          <div class="start-actions">
+            <button class="btn primary block start-btn-big" onclick="startNewFromTitle()">▶ Start New Shop</button>
+            <button class="btn sm block" onclick="importSaveFromTitle()">📥 Import Existing Save</button>
+          </div>
+        `}
+
+        <div class="divider" style="margin:16px 0 12px;"></div>
+        <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:7px;">Storefront Theme</div>
+        <div style="display:flex;gap:6px;">
+          ${[["cozy","🪵 Cozy Wood"],["cardshop","🃏 Card Shop"],["tavern","🌙 Tavern"]].map(([k,lbl]) =>
+            `<button class="theme-chip ${S.theme===k?'active':''}" style="padding:7px 4px;font-size:11.5px;" onclick="setStartTheme('${k}')">${lbl}</button>`
+          ).join("")}
+        </div>
+      </div>
+
+      <div class="start-footer">
+        Working Title Build · Local Auto-Save Enabled
+      </div>
+    </div>
+  `;
 }
 
-// Boot
+function setStartTheme(th) {
+  S.theme = th;
+  applyTheme();
+  saveState();
+  renderStartScreen();
+}
+
+function enterGameFromStart() {
+  UI.onStartScreen = false;
+  renderAll();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function returnToStartScreen() {
+  if (S.phase === "open") {
+    return showToast("Finish or close your current shop shift before heading to the Title Screen.");
+  }
+  UI.onStartScreen = true;
+  renderAll();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function startNewFromTitle() {
+  if (S.named) {
+    if (!confirm("Start a brand new shop from Day 1? Your current save will be replaced.")) return;
+    clearInterval(UI.simTimer);
+    localStorage.removeItem(SAVE_KEY);
+    const keepTheme = S.theme;
+    S = defaultState();
+    S.theme = keepTheme;
+    rollMorningNews(S);
+  }
+  UI.onStartScreen = false;
+  renderAll();
+  openOnboardingModal(false);
+}
+
+function importSaveFromTitle() {
+  const raw = prompt("Paste your exported save JSON:");
+  if (!raw) return;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed.shopName || !parsed.binder) throw new Error("Invalid");
+    localStorage.setItem(SAVE_KEY, raw);
+    S = loadState();
+    UI.onStartScreen = false;
+    applyTheme();
+    renderAll();
+    showToast(`📥 Loaded ${S.shopName}!`);
+  } catch (e) {
+    showToast("❌ Could not read that save string.");
+  }
+}
+
+function renderAll() {
+  applyTheme();
+  renderStartScreen();
+  if (!UI.onStartScreen) {
+    renderTopbar();
+    renderBottomNav();
+    renderMain();
+    if (UI.ripSession) renderRipModal();
+  }
+}
+
+// Boot on the Title Screen
 renderAll();
-if (!S.named) openOnboardingModal(false);
 </script>
 </body>
 </html>
