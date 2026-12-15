@@ -8,7 +8,6 @@ import datetime
 import gzip
 import hashlib
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -112,7 +111,7 @@ def sort_num_key(num_str: str):
 
 
 # =====================================================================
-# 1. MAGIC: THE GATHERING (Scryfall Sets + Default Cards JSONL.GZ)
+# 1. MAGIC: THE GATHERING (Scryfall Sets + Default Cards Bulk Export)
 # =====================================================================
 def mtg_era(set_obj: dict) -> str:
     year = int((set_obj.get("released_at") or "2000")[:4])
@@ -120,9 +119,17 @@ def mtg_era(set_obj: dict) -> str:
     code = set_obj.get("code", "")
     if stype == "masters":
         return "mtg_masters"
-    if year < 1999 or code in ("lea", "leb", "2ed", "3ed", "4ed", "5ed", "usg", "tmp", "sth", "exo", "mir", "vis", "wth", "ice", "all", "hom", "fem", "drk", "leg", "atq", "arn"):
+    if year < 1999 or code in (
+        "lea", "leb", "2ed", "3ed", "4ed", "5ed", "usg", "tmp", "sth", "exo",
+        "mir", "vis", "wth", "ice", "all", "hom", "fem", "drk", "leg", "atq", "arn"
+    ):
         return "mtg_early"
-    if year < 2008 or code in ("ulg", "uds", "6ed", "mmq", "nem", "pcy", "inv", "pls", "apc", "7ed", "ody", "tor", "jud", "ons", "lgn", "scg", "8ed", "mrd", "dst", "5dn", "chk", "bok", "sok", "9ed", "rav", "gpt", "dis", "csp", "tsp", "plc", "fut", "10e", "lrw", "mor", "shm", "eve"):
+    if year < 2008 or code in (
+        "ulg", "uds", "6ed", "mmq", "nem", "pcy", "inv", "pls", "apc", "7ed",
+        "ody", "tor", "jud", "ons", "lgn", "scg", "8ed", "mrd", "dst", "5dn",
+        "chk", "bok", "sok", "9ed", "rav", "gpt", "dis", "csp", "tsp", "plc",
+        "fut", "10e", "lrw", "mor", "shm", "eve"
+    ):
         return "mtg_foil"
     if code in ("isd", "dka", "soi", "emn", "mid", "vow", "inr"):
         return "mtg_dfc"
@@ -136,7 +143,7 @@ def mtg_pack_pricing(set_obj: dict):
     code = set_obj.get("code", "")
     year = int((set_obj.get("released_at") or "2024")[:4])
     if code in ("lea", "leb"):
-        return (4.00, 1.90)  # Historical 1993 MSRP; game scales vintage OOP automatically!
+        return (4.00, 1.90)  # Historical 1993 MSRP; game scales vintage OOP automatically
     if stype == "masters":
         return (11.00, 5.40)
     if code in ("mh1", "mh2", "mh3", "cmm"):
@@ -171,7 +178,10 @@ def mtg_color_code(card: dict) -> str:
 
 
 def mtg_rarity_code(rar: str) -> str:
-    return {"common": "C", "uncommon": "U", "rare": "R", "mythic": "M", "special": "S", "bonus": "S"}.get(rar, "C")
+    return {
+        "common": "C", "uncommon": "U", "rare": "R",
+        "mythic": "M", "special": "S", "bonus": "S"
+    }.get(rar, "C")
 
 
 def build_mtg(tmp_dir: Path):
@@ -208,7 +218,10 @@ def build_mtg(tmp_dir: Path):
     download_file(dl_url, bulk_path)
 
     cards_by_set = {c: {} for c in allowed}
-    skip_layouts = {"token", "double_faced_token", "emblem", "art_series", "planar", "scheme", "vanguard", "memorabilia"}
+    skip_layouts = {
+        "token", "double_faced_token", "emblem", "art_series",
+        "planar", "scheme", "vanguard", "memorabilia"
+    }
 
     def ingest_card(card: dict):
         code = (card.get("set") or "").lower()
@@ -223,7 +236,6 @@ def build_mtg(tmp_dir: Path):
         cnum = str(card.get("collector_number") or "").strip()
         if not cnum or cnum.endswith(("★", "†", "s", "p")):
             return
-        # Deduplicate collector numbers cleanly
         if cnum in cards_by_set[code]:
             return
         rar = mtg_rarity_code(card.get("rarity", "common"))
@@ -235,8 +247,14 @@ def build_mtg(tmp_dir: Path):
             if usd_f > 0:
                 usd = round(max(0.15, usd_f * 0.55), 2)
             else:
-                u = det_unit(f"mtg_{code}_{cnum}_{card.get('name','')}")
-                base_map = {"C": 0.12 + u * 0.25, "U": 0.25 + u * 0.55, "R": 0.75 + u * 2.40, "M": 2.50 + u * 7.50, "S": 1.80 + u * 5.00}
+                u = det_unit(f"mtg_{code}_{cnum}_{card.get('name', '')}")
+                base_map = {
+                    "C": 0.12 + u * 0.25,
+                    "U": 0.25 + u * 0.55,
+                    "R": 0.75 + u * 2.40,
+                    "M": 2.50 + u * 7.50,
+                    "S": 1.80 + u * 5.00,
+                }
                 usd = round(base_map.get(rar, 0.20), 2)
         usd = round(max(0.10, usd), 2)
         entry = [cnum, card.get("name", "Unknown"), rar, col, usd]
@@ -271,7 +289,9 @@ def build_mtg(tmp_dir: Path):
         pp, pc = mtg_pack_pricing(s)
         a1, a2 = MTG_ACCENTS.get(s["set_type"], ("#7c3aed", "#f59e0b"))
         has_foil = (not s.get("nonfoil_only")) and era != "mtg_early"
-        has_col = (rdate >= "2019-10-01") and s["set_type"] in ("core", "expansion", "masters", "draft_innovation")
+        has_col = (rdate >= "2019-10-01") and s["set_type"] in (
+            "core", "expansion", "masters", "draft_innovation"
+        )
         series = s.get("block") or (
             "Masters & Remastered" if s["set_type"] == "masters"
             else "Core Sets" if s["set_type"] == "core"
@@ -280,7 +300,12 @@ def build_mtg(tmp_dir: Path):
         )
         short = s["name"]
         if len(short) > 22:
-            short = short.replace("Magic: The Gathering—", "").replace("Magic: The Gathering ", "").replace("The Lord of the Rings: ", "LOTR: ").replace("Limited Edition ", "")
+            short = (
+                short.replace("Magic: The Gathering—", "")
+                .replace("Magic: The Gathering ", "")
+                .replace("The Lord of the Rings: ", "LOTR: ")
+                .replace("Limited Edition ", "")
+            )
             if len(short) > 24:
                 short = short[:22].rstrip() + "…"
 
@@ -336,7 +361,10 @@ def pk_normalize_rarity(raw_rar: str, era: str, name: str) -> str:
         return "RR_SWSH"
     if "amazing" in r or "radiant" in r or "shiny" in r:
         return "IR"
-    if "ultra" in r or "full art" in r or "vmax" in r or "vstar" in r or "gx" in r or "tag team" in r or "prime" in r or "legend" in r or "lv.x" in r or "break" in r:
+    if any(k in r for k in (
+        "ultra", "full art", "vmax", "vstar", "gx",
+        "tag team", "prime", "legend", "lv.x", "break"
+    )):
         return "UR"
     if "double rare" in r or "rare ex" in r or "rare v" in r:
         return "RR"
@@ -368,7 +396,6 @@ def pk_era(series: str, year: int) -> str:
 
 def pk_organic_price(set_id: str, num: str, name: str, rar: str, era: str, year: int) -> float:
     u = det_unit(f"pk_{set_id}_{num}_{name}")
-    # Vintage era multiplier (reflects real nostalgia & scarcity)
     era_mult = {
         "pk_wotc": 2.4 if year <= 2000 else 2.1,
         "pk_ex": 2.0,
@@ -403,11 +430,9 @@ def pk_organic_price(set_id: str, num: str, name: str, rar: str, era: str, year:
         if kw in nl:
             boost = max(boost, mult)
     if boost > 1.0:
-        # Commons get a modest icon bump; Holos & Chase hits get the full iconic boost
         eff = 1.0 + (boost - 1.0) * (0.45 if rar in ("C", "U") else 1.0)
         val *= eff
 
-    # Cap wild runaway while preserving true grails (e.g. Base Charizard, Moonbreon, Gold Stars)
     return round(max(0.10, min(950.0, val)), 2)
 
 
@@ -415,7 +440,11 @@ def build_pokemon(tmp_dir: Path):
     repo_dir = tmp_dir / "pokemon-tcg-data"
     print("Cloning PokemonTCG/pokemon-tcg-data...")
     subprocess.run(
-        ["git", "clone", "--depth", "1", "https://github.com/PokemonTCG/pokemon-tcg-data.git", str(repo_dir)],
+        [
+            "git", "clone", "--depth", "1",
+            "https://github.com/PokemonTCG/pokemon-tcg-data.git",
+            str(repo_dir),
+        ],
         check=True,
     )
     sets_json = json.loads((repo_dir / "sets" / "en.json").read_text(encoding="utf-8"))
@@ -424,7 +453,11 @@ def build_pokemon(tmp_dir: Path):
     set_entries = []
     chase_entries = []
 
-    skip_name_terms = ("promo", "mcdonald", "trainer kit", "deck", "energy", "futsal", "pop series", "trick or trade", "prize pack", "world championship", "my first battle")
+    skip_name_terms = (
+        "promo", "mcdonald", "trainer kit", "deck", "energy", "futsal",
+        "pop series", "trick or trade", "prize pack", "world championship",
+        "my first battle"
+    )
 
     for s in sets_json:
         raw_id = s["id"]
@@ -544,7 +577,10 @@ def main():
     with open(DATA_DIR / "chase_index.json", "w", encoding="utf-8") as f:
         json.dump(all_chases, f, separators=(",", ":"), ensure_ascii=False)
 
-    print(f"DONE! {len(all_sets)} total sets ({len(pk_sets)} Pokémon, {len(mtg_sets)} MTG), {total_cards:,} cards.")
+    print(
+        f"DONE! {len(all_sets)} total sets ({len(pk_sets)} Pokémon, {len(mtg_sets)} MTG), "
+        f"{total_cards:,} cards."
+    )
 
 
 if __name__ == "__main__":
