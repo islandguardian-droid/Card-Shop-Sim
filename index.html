@@ -468,6 +468,107 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
   padding: 9px 10px; border-radius: 11px; background: var(--card2);
   margin-bottom: 8px;
 }
+
+/* MTG Booster Draft & Battle Arena (v2.2) */
+.modal.draft-modal {
+  max-width: 540px;
+  max-height: 94vh;
+  padding: 12px;
+}
+.draft-card-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 9px; border-radius: 12px; margin-bottom: 6px;
+  background: var(--card2); border: 1.5px solid var(--border);
+  cursor: pointer; transition: transform 0.08s ease, border-color 0.15s ease;
+}
+.draft-card-row:active { transform: scale(0.985); }
+.draft-card-row.rare-glow { border-color: #f59e0b; background: linear-gradient(135deg, var(--card2), rgba(245,158,11,0.12)); }
+.draft-card-row.mythic-glow { border-color: #ea580c; background: linear-gradient(135deg, var(--card2), rgba(234,88,12,0.16)); }
+.mana-pill {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 6px;
+  font-size: 10.5px; font-weight: 900; letter-spacing: 0.3px;
+  background: var(--bg2); color: var(--ink); border: 1px solid var(--border);
+}
+.pt-pill {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 6px;
+  font-size: 10.5px; font-weight: 900; background: var(--ink); color: var(--card);
+}
+.kw-chip {
+  display: inline-block; font-size: 9px; font-weight: 800; padding: 1px 5px;
+  border-radius: 5px; background: var(--accent-light); color: var(--accent);
+}
+.curve-strip {
+  display: flex; gap: 4px; align-items: flex-end; justify-content: space-between;
+  padding: 6px 8px; border-radius: 10px; background: var(--card2); border: 1px solid var(--border);
+}
+.curve-col { flex: 1; text-align: center; font-size: 9.5px; font-weight: 800; color: var(--muted); }
+.curve-bar-wrap { height: 28px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 2px; }
+.curve-bar { width: 14px; border-radius: 4px 4px 0 0; background: var(--accent); min-height: 2px; }
+
+/* Battle Arena */
+.arena-shell { display: flex; flex-direction: column; gap: 8px; }
+.arena-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 13px; background: var(--card2); border: 1.5px solid var(--border);
+}
+.arena-bar.targetable {
+  border-color: var(--danger); box-shadow: 0 0 0 2px rgba(220,38,38,0.28); cursor: pointer;
+}
+.life-pill {
+  font-size: 16px; font-weight: 900; padding: 3px 10px; border-radius: 999px;
+  background: var(--accent); color: #fff; min-width: 58px; text-align: center;
+}
+.life-pill.opp { background: var(--danger); }
+.bf-zone {
+  min-height: 76px; padding: 7px; border-radius: 12px;
+  background: var(--bg2); border: 1px dashed var(--border);
+  display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start;
+}
+.bf-card {
+  position: relative; width: calc(33.33% - 4px); min-width: 96px;
+  padding: 6px 7px; border-radius: 10px;
+  background: var(--card); border: 2px solid var(--border);
+  font-size: 10.5px; text-align: left; cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+}
+.bf-card.tapped { opacity: 0.72; transform: rotate(3deg); border-style: dashed; }
+.bf-card.sick { opacity: 0.85; }
+.bf-card.attacker { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(220,38,38,0.28); transform: translateY(-2px); }
+.bf-card.blocker-sel { border-color: var(--accent2); box-shadow: 0 0 0 2px rgba(217,119,6,0.34); }
+.bf-card.blocking { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(31,111,84,0.28); }
+.bf-card.targetable { border-color: var(--danger); box-shadow: 0 0 10px rgba(220,38,38,0.4); animation: pulseTarget 1s infinite; }
+.bf-card.targetable-ally { border-color: var(--accent); box-shadow: 0 0 10px rgba(16,185,129,0.45); animation: pulseTarget 1s infinite; }
+@keyframes pulseTarget {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+.hand-strip {
+  display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 6px;
+  scrollbar-width: none;
+}
+.hand-strip::-webkit-scrollbar { display: none; }
+.hand-card {
+  flex: 0 0 122px; padding: 7px 8px; border-radius: 11px;
+  background: var(--card); border: 2px solid var(--border);
+  display: flex; flex-direction: column; justify-content: space-between;
+  min-height: 92px; text-align: left; cursor: pointer;
+}
+.hand-card.playable {
+  border-color: var(--accent);
+  box-shadow: 0 2px 10px rgba(16,185,129,0.22);
+}
+.hand-card.unplayable { opacity: 0.62; }
+.arena-log {
+  font-size: 11px; padding: 6px 9px; border-radius: 10px;
+  background: var(--card2); border: 1px solid var(--border);
+  color: var(--muted); max-height: 58px; overflow-y: auto;
+}
+.target-banner {
+  padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 800;
+  background: var(--accent2-light); border: 1.5px solid var(--accent2); color: var(--ink);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+
 </style>
 </head>
 <body class="on-start">
@@ -481,7 +582,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v2.1";
+const APP_VERSION = "v2.2";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -607,7 +708,9 @@ const TROPHIES = [
   { id:"binder_150", name:"Cardboard Archivist", icon:"📘", desc:"Collect 150 unique cards across history.", check:s => countUniqueBinder(s) >= 150 },
   { id:"binder_500", name:"Museum Curator", icon:"👑", desc:"Collect 500 unique cards across history.", check:s => countUniqueBinder(s) >= 500 },
   { id:"y2k", name:"Survived Y2K!", icon:"🕰️", desc:"Reach the year 2000 on your shop calendar.", check:s => Number((s.simDate || "1999").slice(0,4)) >= 2000 },
-  { id:"cash_10k", name:"Card Shop Mogul", icon:"💰", desc:"Hold $10,000 cash on hand.", check:s => s.cash >= 10000 }
+  { id:"cash_10k", name:"Card Shop Mogul", icon:"💰", desc:"Hold $10,000 cash on hand.", check:s => s.cash >= 10000 },
+  { id:"draft_champ", name:"Pod Champion", icon:"🥇", desc:"Go 3–0 in an 8-player MTG Booster Draft.", check:s => (s.stats.draftTrophies || 0) >= 1 },
+  { id:"chaos_drafter", name:"Chaos Drafter", icon:"🎲", desc:"Complete a 3-set MTG Chaos Draft pod.", check:s => (s.stats.chaosDrafts || 0) >= 1 }
 ];
 
 // =====================================================================
@@ -661,7 +764,8 @@ async function ensureSetLoaded(setId) {
         rar: String(r[2]),
         type: String(r[3]),
         base: Number(r[4]) || 0.15,
-        foilBase: r.length > 5 && r[5] ? Number(r[5]) : null
+        foilBase: r.length > 5 && r[5] ? Number(r[5]) : null,
+        play: (r.length > 6 && Array.isArray(r[6])) ? r[6] : null
       }));
       const byNum = {};
       list.forEach(c => { byNum[c.num] = c; });
@@ -987,7 +1091,8 @@ function defaultState() {
     dailyPrompt: null,
     stats: {
       totalRev: 0, packsRipped: 0, bigHits: 0, gem10s: 0,
-      auctionSales: 0, singlesSold: 0, daysWorked: 0
+      auctionSales: 0, singlesSold: 0, daysWorked: 0,
+      draftsPlayed: 0, draftTrophies: 0, draftWins: 0, draftLosses: 0, chaosDrafts: 0
     }
   };
 }
@@ -1018,7 +1123,11 @@ let UI = {
   simHour: 10,
   shiftStats: null,
   ripSession: null,
-  auctionSession: null
+  auctionSession: null,
+  draftMode: "single",
+  draftSet: "",
+  chaosSets: ["", "", ""],
+  draftSession: null
 };
 
 function loadState() {
@@ -2469,9 +2578,10 @@ function viewShop() {
         </div>
         <span class="badge green">${S.staff.host ? "TO Active" : "Self-Run"}</span>
       </div>
-      <select class="input" style="font-size:13px;padding:9px;" onchange="setPlayEvent(this.value)">
+      <select class="input" style="font-size:13px;padding:9px;margin-bottom:9px;" onchange="setPlayEvent(this.value)">
         ${PLAY_EVENTS.map(ev => `<option value="${ev.id}" ${S.playEvent===ev.id?'selected':''}>${esc(ev.name)} — ${esc(ev.desc)}</option>`).join("")}
       </select>
+      <button class="btn amber sm block" onclick="UI.ripSub='draft';switchTab('rip')">🏆 Host &amp; Play MTG Booster Draft / Chaos Draft</button>
     </div>
 
     ${(S.cash < 150 || shelfUsed > 0) ? `
@@ -2670,11 +2780,13 @@ function viewRip() {
   const auctionCount = S.singles.filter(s => s.loc === "auction").length + S.vault.filter(v => v.auction).length;
   const subs = [
     { id:"rip", label:"✨ Rip Packs" },
+    { id:"draft", label:"🏆 MTG Draft" },
     { id:"singles", label:`💎 Singles (${S.singles.length})` },
     { id:"grade", label:`🏅 Grade${readyGrades ? ` (${readyGrades}!)` : ""}` },
     { id:"auction", label:`🔨 Auction (${auctionCount})` }
   ];
   let body = UI.ripSub === "rip" ? viewRipPacks() :
+             UI.ripSub === "draft" ? viewDraftLobby() :
              UI.ripSub === "singles" ? viewSinglesAndBulk() :
              UI.ripSub === "grade" ? viewGradingLab() : viewAuctionHouse();
   return `
@@ -3290,6 +3402,7 @@ function closeModal() {
   if (UI.auctionSession?.timer) clearInterval(UI.auctionSession.timer);
   UI.ripSession = null;
   UI.auctionSession = null;
+  UI.draftSession = null;
   document.getElementById("modal-root").innerHTML = "";
 }
 
@@ -3735,6 +3848,7 @@ function renderStartScreen() {
           <span class="badge">🃏 ${pkSets} Pokémon Sets</span>
           <span class="badge">🧙 ${mtgSets} MTG Sets</span>
           <span class="badge">📘 ${totalCards} Cards</span>
+          <span class="badge">🏆 MTG Draft</span>
           <span class="badge">🏅 1–10 Grading</span>
         </div>
 
@@ -3832,7 +3946,1969 @@ function renderAll() {
     renderTopbar();
     renderBottomNav();
     renderMain();
-    if (UI.ripSession) renderRipModal();
+    if (UI.draftSession) renderDraftModal();
+    else if (UI.ripSession) renderRipModal();
+  }
+}
+
+
+// =====================================================================
+// MTG BOOSTER DRAFT, CHAOS DRAFT & SWEET-SPOT BATTLE ARENA (v2.2)
+// =====================================================================
+const MTG_KW_LIST = [
+  [1, "Flying"], [2, "Reach"], [4, "First Strike"], [8, "Deathtouch"],
+  [16, "Lifelink"], [32, "Trample"], [64, "Haste"], [128, "Vigilance"],
+  [256, "Menace"], [512, "Defender"], [1024, "Hexproof"],
+  [2048, "Indestructible"], [4096, "Double Strike"]
+];
+
+const BASIC_LAND_DEFS = {
+  W: { name:"Plains", type:"mW", play:[0,"","BL",0,0,0,"mana:W"] },
+  U: { name:"Island", type:"mU", play:[0,"","BL",0,0,0,"mana:U"] },
+  B: { name:"Swamp", type:"mB", play:[0,"","BL",0,0,0,"mana:B"] },
+  R: { name:"Mountain", type:"mR", play:[0,"","BL",0,0,0,"mana:R"] },
+  G: { name:"Forest", type:"mG", play:[0,"","BL",0,0,0,"mana:G"] }
+};
+
+const DRAFT_BOT_NAMES = ["Maya", "Devon", "UrzaPete", "FoilFiona", "KantoKarl", "Elena", "Marcus", "Tessa", "Liam", "Nora", "Owen", "Priya"];
+
+function getReleasedMtgSets() {
+  return SETS_LIST
+    .filter(s => s.game === "mtg" && isSetReleased(s))
+    .sort((a,b) => b.date.localeCompare(a.date));
+}
+
+function getNewestReleasedMtgSet() {
+  const list = getReleasedMtgSets();
+  return list.length ? list[0] : null;
+}
+
+function getCardPlay(card) {
+  if (card && Array.isArray(card.play) && card.play.length >= 7) return card.play;
+  const cmc = card?.rar === "M" ? 5 : card?.rar === "R" ? 4 : card?.rar === "U" ? 3 : 2;
+  const colChar = (card?.type && card.type.startsWith("m") && "WUBRG".includes(card.type[1])) ? card.type[1] : "";
+  const cost = (cmc > 1 ? String(cmc - (colChar ? 1 : 0)) : "") + (colChar || String(cmc));
+  if (card?.type === "mL") return [0, "", "LA", 0, 0, 0, "mana:WUBRG"];
+  return [cmc, cost, "CR", Math.max(1, cmc), Math.max(1, cmc), 0, ""];
+}
+
+function kwNamesFromMask(mask) {
+  const out = [];
+  for (const [bit, label] of MTG_KW_LIST) {
+    if ((mask & bit) !== 0) out.push(label);
+  }
+  return out;
+}
+
+function getEffectiveFx(card) {
+  const pl = getCardPlay(card);
+  const cat = pl[2];
+  const fx = pl[6] || "";
+  if (fx) return fx;
+  if (cat === "CR" || cat === "BL" || cat === "LA") return "";
+  const cmc = Math.max(1, pl[0] || 1);
+  const t = card.type || "mA";
+  if (t === "mR") return `dmg:${Math.min(5, Math.max(2, Math.ceil(cmc * 0.85)))}`;
+  if (t === "mB") return `drain:${Math.min(4, Math.max(1, Math.ceil(cmc * 0.6)))}`;
+  if (t === "mU") return cmc >= 3 ? "draw:2" : "draw:1";
+  if (t === "mG") return `pump:${Math.min(4, Math.max(2, Math.ceil(cmc * 0.75)))}:${Math.min(4, Math.max(2, Math.ceil(cmc * 0.75)))}`;
+  if (t === "mW") return cmc >= 3 ? `tok:1:${Math.min(3, Math.ceil(cmc / 2))}:${Math.min(3, Math.ceil(cmc / 2))}` : "pump:1:2";
+  if (t === "mM") return cmc >= 4 ? "tok:1:3:3" : "drain:2";
+  return cmc <= 2 ? "mana:1" : "pump:2:2";
+}
+
+function describeFxShort(card) {
+  const pl = getCardPlay(card);
+  const cat = pl[2];
+  const fx = getEffectiveFx(card);
+  if (cat === "BL" || cat === "LA") {
+    const cols = fx.startsWith("mana:") ? fx.slice(5) : "C";
+    return `Land · Adds ${cols}`;
+  }
+  if (!fx) return cat === "CR" ? "Creature" : "Spell";
+  const parts = fx.split(":");
+  const k = parts[0];
+  if (k === "dmg") return parts[1] === "X" ? "Deal X dmg (any)" : `Deal ${parts[1]} dmg (any)`;
+  if (k === "dmgc") return `Deal ${parts[1]} dmg to creature`;
+  if (k === "kill") return "Destroy creature";
+  if (k === "wipe") return parts[1] ? `Deal ${parts[1]} to all creatures` : "Destroy all creatures";
+  if (k === "debuff") return `Target gets -${parts[1]}/-${parts[1]}`;
+  if (k === "bounce") return "Bounce creature to hand";
+  if (k === "counter") return "Disrupt: Tap & Draw 1";
+  if (k === "drain") return `Drain ${parts[1]} life`;
+  if (k === "tok") return `Create ${parts[1]}× ${parts[2]}/${parts[3]}`;
+  if (k === "pump") return cat === "CR" ? `Activate +${parts[1]}/+${parts[2]}` : `Give +${parts[1]}/+${parts[2]}`;
+  if (k === "anthem") return `Team gets +${parts[1]}/+${parts[2]}`;
+  if (k === "draw") return `Draw ${parts[1]} card${Number(parts[1])>1?"s":""}`;
+  if (k === "discard") return `Foe discards ${parts[1]}`;
+  if (k === "ramp") return "Ramp +1 Basic Land";
+  if (k === "mana") return `Adds +${parts[1]} mana`;
+  if (k === "tap") return `Tap ${parts[1]} foe creature${Number(parts[1])>1?"s":""}`;
+  if (k === "gain") return `Gain ${parts[1]} life`;
+  if (k === "etb_dmg") return `ETB: Deal ${parts[1]} dmg`;
+  if (k === "etb_kill") return "ETB: Destroy creature";
+  if (k === "etb_bounce") return "ETB: Bounce creature";
+  if (k === "etb_draw") return `ETB: Draw ${parts[1]}`;
+  if (k === "etb_tok") return `ETB: ${parts[1]}× ${parts[2]}/${parts[3]}`;
+  if (k === "etb_gain") return `ETB: Gain ${parts[1]} life`;
+  if (k === "etb_pump") return `ETB: Ally +${parts[1]}/+${parts[2]}`;
+  if (k === "pw_draw") return "PW: +1 Draw 1";
+  if (k === "pw_kill") return "PW: -1 Destroy / Burn";
+  if (k === "pw_tok") return "PW: +1 Make 2/2";
+  if (k === "pw_pump") return "PW: +1 Team +1/+1";
+  return fx;
+}
+
+function getCardColors(card) {
+  const pl = getCardPlay(card);
+  const cost = pl[1] || "";
+  const cols = new Set();
+  for (const ch of "WUBRG") {
+    if (cost.includes(ch)) cols.add(ch);
+  }
+  if (!cols.size && card.type && card.type.startsWith("m") && "WUBRG".includes(card.type[1])) {
+    cols.add(card.type[1]);
+  }
+  return [...cols];
+}
+
+function parseCostReqs(costStr, cmcFallback = 0) {
+  const pips = { W:0, U:0, B:0, R:0, G:0 };
+  const hybrids = [];
+  let generic = 0;
+  let hasX = false;
+  const s = String(costStr || "");
+  let i = 0;
+  while (i < s.length) {
+    if (s[i] === "(") {
+      const end = s.indexOf(")", i);
+      if (end !== -1) {
+        const inner = s.slice(i + 1, end);
+        const opts = inner.split("/").filter(x => "WUBRG".includes(x));
+        if (opts.length) hybrids.push(opts);
+        else generic++;
+        i = end + 1;
+        continue;
+      }
+    }
+    if (s[i] >= "0" && s[i] <= "9") {
+      let j = i;
+      while (j < s.length && s[j] >= "0" && s[j] <= "9") j++;
+      generic += parseInt(s.slice(i, j), 10) || 0;
+      i = j;
+      continue;
+    }
+    const ch = s[i];
+    if (ch in pips) pips[ch]++;
+    else if (ch === "X") hasX = true;
+    else if (ch === "C") generic++;
+    i++;
+  }
+  const total = generic + pips.W + pips.U + pips.B + pips.R + pips.G + hybrids.length;
+  return { pips, hybrids, generic, total: total || cmcFallback || 0, hasX };
+}
+
+// =====================================================================
+// DRAFT LOBBY VIEW (SINGLE-SET + CHAOS DRAFT)
+// =====================================================================
+function ensureDraftSelections() {
+  const mtgSets = getReleasedMtgSets();
+  if (!mtgSets.length) return;
+  if (!UI.draftSet || !mtgSets.some(s => s.id === UI.draftSet)) {
+    UI.draftSet = mtgSets[0].id;
+  }
+  for (let i = 0; i < 3; i++) {
+    if (!UI.chaosSets[i] || !mtgSets.some(s => s.id === UI.chaosSets[i])) {
+      UI.chaosSets[i] = mtgSets[Math.min(i, mtgSets.length - 1)].id;
+    }
+  }
+}
+
+function randomizeChaosSets() {
+  const mtgSets = getReleasedMtgSets();
+  if (!mtgSets.length) return;
+  const picks = [];
+  for (let i = 0; i < 3; i++) {
+    const pool = mtgSets.filter(s => !picks.includes(s.id));
+    const chosen = randChoice(pool.length ? pool : mtgSets);
+    picks.push(chosen.id);
+  }
+  UI.chaosSets = picks;
+  renderMain();
+}
+
+function getDraftEntryInfo() {
+  ensureDraftSelections();
+  const packSetIds = UI.draftMode === "chaos"
+    ? UI.chaosSets.filter(Boolean)
+    : [UI.draftSet, UI.draftSet, UI.draftSet].filter(Boolean);
+  if (packSetIds.length < 3) return null;
+
+  const tempOwn = {};
+  packSetIds.forEach(sid => {
+    const sku = makeSku(sid, "pack");
+    if (!(sku in tempOwn)) tempOwn[sku] = (S.backroom[sku] || 0) + (S.shelf[sku] || 0);
+  });
+  let ownedUsed = 0;
+  let buyCost = 0;
+  const plan = packSetIds.map(sid => {
+    const sku = makeSku(sid, "pack");
+    if (tempOwn[sku] > 0) {
+      tempOwn[sku]--;
+      ownedUsed++;
+      return { sid, sku, fromStock: true, cost: 0 };
+    }
+    const c = getItemWholesale(sku);
+    buyCost += c;
+    return { sid, sku, fromStock: false, cost: c };
+  });
+
+  // Chaos Draft prizes are ALWAYS the newest released MTG set on your current shop timeline!
+  const prizeSet = UI.draftMode === "chaos"
+    ? getNewestReleasedMtgSet()
+    : SETS_BY_ID[UI.draftSet];
+
+  return { packSetIds, plan, ownedUsed, buyCost: +buyCost.toFixed(2), prizeSet };
+}
+
+function viewDraftLobby() {
+  const mtgSets = getReleasedMtgSets();
+  if (!mtgSets.length) {
+    return `<div class="card"><div class="card-title">🏆 MTG Booster Draft</div><div class="card-sub">No released Magic sets available yet.</div></div>`;
+  }
+  ensureDraftSelections();
+  const entry = getDraftEntryInfo();
+  const newestMtg = getNewestReleasedMtgSet();
+  const hasStats = !!CATALOG_META?.mtgPlayStats;
+  const w = S.stats.draftWins || 0, l = S.stats.draftLosses || 0;
+
+  return `
+    ${!hasStats ? `
+      <div class="card" style="border-color:var(--accent2);background:var(--accent2-light);">
+        <div class="card-title" style="font-size:13px;">ℹ️ Refresh Recommended</div>
+        <div class="card-sub">Your browser may still have the older sets_index.json cached. Pull-to-refresh once to load the new Schema v2 MTG combat stats!</div>
+      </div>
+    ` : ""}
+
+    <div class="card" style="border-top:4px solid #7c3aed;">
+      <div class="card-hd">
+        <div>
+          <div class="card-title">🏆 8-Player MTG Booster Draft</div>
+          <div class="card-sub">Draft 3 packs vs 7 shop regulars, auto-build a 40-card deck, play 3 rounds &amp; keep every card!</div>
+        </div>
+        <span class="badge amber">🥇 ${S.stats.draftTrophies || 0}</span>
+      </div>
+
+      <div class="subtabs" style="margin-bottom:10px;">
+        <button class="pill ${UI.draftMode==='single'?'active':''}" onclick="UI.draftMode='single';renderMain()">📦 Single-Set Draft</button>
+        <button class="pill ${UI.draftMode==='chaos'?'active':''}" onclick="UI.draftMode='chaos';renderMain()">🎲 Chaos Draft (3 Sets)</button>
+      </div>
+
+      ${UI.draftMode === "single" ? `
+        <label style="font-size:11.5px;font-weight:800;color:var(--muted);display:block;margin-bottom:4px;">Select MTG Set (3 Packs · ${mtgSets.length} Released):</label>
+        <select class="input" style="font-size:13px;padding:9px;margin-bottom:10px;" onchange="UI.draftSet=this.value;renderMain()">
+          ${mtgSets.map(s => {
+            const sku = makeSku(s.id, "pack");
+            const own = (S.backroom[sku] || 0) + (S.shelf[sku] || 0);
+            const st = getSetStatus(s) === "oop" ? "OOP" : "In Print";
+            return `<option value="${s.id}" ${UI.draftSet===s.id?'selected':''}>${esc(s.name)} (${s.year} · ${st}${own>0?` · Own ${own}`:""})</option>`;
+          }).join("")}
+        </select>
+      ` : `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:11.5px;font-weight:800;color:var(--muted);">Pick 3 Packs for Chaos Draft:</span>
+          <button class="btn xs amber" onclick="randomizeChaosSets()">🎲 Randomize 3</button>
+        </div>
+        ${[0,1,2].map(idx => `
+          <div style="margin-bottom:7px;">
+            <select class="input" style="font-size:12.5px;padding:8px;" onchange="UI.chaosSets[${idx}]=this.value;renderMain()">
+              ${mtgSets.map(s => `<option value="${s.id}" ${UI.chaosSets[idx]===s.id?'selected':''}>Pack ${idx+1}: ${esc(s.name)} (${s.year})</option>`).join("")}
+            </select>
+          </div>
+        `).join("")}
+        <div class="badge green" style="margin-bottom:10px;">🎁 Chaos Prizes: ${newestMtg ? esc(newestMtg.name) + ` (${newestMtg.year})` : "Newest Set"} Packs!</div>
+      `}
+
+      ${entry ? `
+        <div class="stat-box" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:4px;">
+            <span>Entry (3 Packs — Keep All Cards)</span>
+            <span style="color:var(--accent);">${entry.buyCost > 0 ? fmtMoney(entry.buyCost) : "FREE (Using Stock)"}</span>
+          </div>
+          <div class="list-meta">
+            ${entry.ownedUsed > 0 ? `Uses ${entry.ownedUsed} pack${entry.ownedUsed>1?"s":""} from stock` : "Orders 3 packs at wholesale"}${entry.ownedUsed > 0 && entry.ownedUsed < 3 ? ` + buys ${3-entry.ownedUsed} wholesale` : ""} ·
+            Prize Pool: <b>${entry.prizeSet ? esc(entry.prizeSet.short) : "MTG"}</b> Packs
+          </div>
+        </div>
+        <button class="btn primary block" style="min-height:46px;font-size:15px;" onclick="launchMtgDraft()" ${S.cash < entry.buyCost ? "disabled" : ""}>
+          🏆 Sit Down &amp; Start 8-Player Draft ${entry.buyCost > 0 ? `(${fmtMoney(entry.buyCost)})` : ""}
+        </button>
+      ` : ""}
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:6px;">🎁 Pod Prize Payouts (3 Rounds)</div>
+      <div class="list-row" style="padding:5px 0;"><span>🥇 3–0 Champion</span><b>+4 ${entry?.prizeSet ? esc(entry.prizeSet.short) : ""} Packs · +60 Rep · +$25</b></div>
+      <div class="list-row" style="padding:5px 0;"><span>🥈 2–1 Runner-Up</span><b>+2 Packs · +35 Rep · +$12</b></div>
+      <div class="list-row" style="padding:5px 0;"><span>🥉 1–2 Finish</span><b>+1 Pack · +20 Rep</b></div>
+      <div class="list-row" style="padding:5px 0;"><span>📦 0–3 Finish</span><b>Keep all 42–45 drafted cards · +10 Rep</b></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd" style="margin-bottom:6px;">
+        <div class="card-title">📊 Your Lifetime Draft Record</div>
+        <span class="badge">${w}W – ${l}L</span>
+      </div>
+      <div class="grid2">
+        <div class="stat-box"><div class="list-meta">Drafts Played</div><div style="font-size:18px;font-weight:900;">${S.stats.draftsPlayed || 0}</div></div>
+        <div class="stat-box"><div class="list-meta">3–0 Trophies</div><div style="font-size:18px;font-weight:900;color:var(--accent2);">🥇 ${S.stats.draftTrophies || 0}</div></div>
+      </div>
+    </div>
+  `;
+}
+
+// =====================================================================
+// PHASE 2: 8-PLAYER BOOSTER DRAFT ENGINE (LEFT -> RIGHT -> LEFT)
+// =====================================================================
+function scoreDraftCardForBot(card, colorWeights, pickNum) {
+  const pl = getCardPlay(card);
+  const [cmc, , cat, pow, tou, kw] = pl;
+  const fx = getEffectiveFx(card);
+  if (cat === "BL") return 0.2;
+
+  let score = 1.5;
+  if (card.rar === "M" || card.rar === "S") score += 4.2;
+  else if (card.rar === "R") score += 3.0;
+  else if (card.rar === "U") score += 1.2;
+
+  if (cat === "CR") {
+    score += 1.6 + ((pow + tou) / Math.max(1.5, cmc + 0.5)) * 1.4;
+    if (cmc >= 2 && cmc <= 4) score += 0.9;
+    if (kw & 1) score += 1.1;
+    if (kw & 8) score += 1.0;
+    if (kw & 16) score += 0.9;
+    if (kw & 4 || kw & 4096) score += 0.9;
+    if (kw & 32 || kw & 256 || kw & 1024 || kw & 2048) score += 0.7;
+    if (kw & 512) score -= 0.7;
+  } else if (cat === "PW") {
+    score += 5.0;
+  } else if (cat === "LA") {
+    score += 1.4;
+  }
+
+  if (fx === "kill" || fx === "etb_kill" || fx.startsWith("wipe")) score += 4.2;
+  else if (fx.startsWith("dmg:") || fx.startsWith("dmgc:") || fx.startsWith("etb_dmg:")) score += 3.4;
+  else if (fx.startsWith("debuff:") || fx === "bounce" || fx === "etb_bounce") score += 2.6;
+  else if (fx.startsWith("tok:") || fx.startsWith("etb_tok:") || fx.startsWith("anthem:")) score += 2.5;
+  else if (fx.startsWith("draw:") || fx.startsWith("etb_draw:") || fx.startsWith("drain:")) score += 2.2;
+  else if (fx.startsWith("pump:") || fx.startsWith("mana:")) score += 1.5;
+
+  const cols = getCardColors(card);
+  if (!cols.length) {
+    score += 0.7;
+  } else if (pickNum >= 2) {
+    const sorted = Object.entries(colorWeights).sort((a,b) => b[1] - a[1]);
+    const top2 = sorted.slice(0, 2).filter(x => x[1] > 0).map(x => x[0]);
+    if (top2.length) {
+      const matches = cols.filter(c => top2.includes(c)).length;
+      if (matches === cols.length) score += Math.min(4.8, 1.4 + pickNum * 0.22);
+      else if (matches > 0) score += 0.4;
+      else score -= Math.min(3.6, 0.8 + pickNum * 0.16);
+    }
+  }
+  return score + Math.random() * 0.35;
+}
+
+async function launchMtgDraft() {
+  const entry = getDraftEntryInfo();
+  if (!entry) return showToast("Pick valid MTG sets first!");
+  if (S.cash < entry.buyCost) return showToast(`Need ${fmtMoney(entry.buyCost)} cash.`);
+
+  const uniqueSetIds = [...new Set(entry.packSetIds)];
+  try {
+    showToast(`Loading ${uniqueSetIds.length > 1 ? "Chaos Draft sets" : SETS_BY_ID[uniqueSetIds[0]].short}...`);
+    await Promise.all(uniqueSetIds.map(sid => ensureSetLoaded(sid)));
+  } catch (e) {
+    return showToast("❌ Could not load MTG set data files.");
+  }
+
+  if (entry.buyCost > 0) S.cash = +(S.cash - entry.buyCost).toFixed(2);
+  entry.plan.forEach(item => {
+    if (item.fromStock) {
+      if ((S.backroom[item.sku] || 0) > 0) S.backroom[item.sku]--;
+      else if ((S.shelf[item.sku] || 0) > 0) S.shelf[item.sku]--;
+    }
+  });
+  S.stats.packsRipped += 3;
+
+  const shuffledBots = [...DRAFT_BOT_NAMES].sort(() => Math.random() - 0.5).slice(0, 7);
+  const seats = [{ name: S.shopName, isPlayer: true, pool: [], colorWeights: { W:0, U:0, B:0, R:0, G:0 }, deck: null }];
+  shuffledBots.forEach(nm => {
+    seats.push({ name: nm, isPlayer: false, pool: [], colorWeights: { W:0, U:0, B:0, R:0, G:0 }, deck: null });
+  });
+
+  const packsByRound = [0, 1, 2].map(roundIdx => {
+    const sid = entry.packSetIds[roundIdx];
+    const set = SETS_BY_ID[sid];
+    const cards = SET_CARDS_CACHE[sid];
+    return seats.map(() => rollOnePack(set, cards, false).map(c => ({ ...c, draftUid: uid() })));
+  });
+
+  UI.draftSession = {
+    stage: "drafting",
+    mode: UI.draftMode,
+    packSetIds: entry.packSetIds,
+    prizeSetId: entry.prizeSet ? entry.prizeSet.id : entry.packSetIds[0],
+    seats,
+    packsByRound,
+    packIdx: 0,
+    pickNum: 1,
+    activePacks: packsByRound[0],
+    mainDeck: [],
+    sideboard: [],
+    basics: { W:0, U:0, B:0, R:0, G:0 },
+    roundIdx: 0,
+    opponents: [1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5).slice(0, 3),
+    results: [],
+    battle: null,
+    cardsRouted: false,
+    payoutSummary: null
+  };
+  saveState();
+  renderAll();
+}
+
+function draftPickCard(cardIdx) {
+  const ds = UI.draftSession;
+  if (!ds || ds.stage !== "drafting") return;
+  const myPack = ds.activePacks[0];
+  if (!myPack || cardIdx < 0 || cardIdx >= myPack.length) return;
+
+  const picked = myPack.splice(cardIdx, 1)[0];
+  ds.seats[0].pool.push(picked);
+  getCardColors(picked).forEach(c => { ds.seats[0].colorWeights[c] = (ds.seats[0].colorWeights[c] || 0) + 1; });
+
+  for (let s = 1; s < 8; s++) {
+    const pk = ds.activePacks[s];
+    if (!pk || !pk.length) continue;
+    let bestI = 0, bestSc = -999;
+    pk.forEach((c, i) => {
+      const sc = scoreDraftCardForBot(c, ds.seats[s].colorWeights, ds.seats[s].pool.length);
+      if (sc > bestSc) { bestSc = sc; bestI = i; }
+    });
+    const bp = pk.splice(bestI, 1)[0];
+    ds.seats[s].pool.push(bp);
+    getCardColors(bp).forEach(c => { ds.seats[s].colorWeights[c] = (ds.seats[s].colorWeights[c] || 0) + 1; });
+  }
+
+  if (ds.activePacks[0].length === 0) {
+    ds.packIdx++;
+    if (ds.packIdx >= 3) {
+      finishDraftToDeckbuild();
+      return;
+    }
+    ds.pickNum = 1;
+    ds.activePacks = ds.packsByRound[ds.packIdx];
+  } else {
+    ds.pickNum++;
+    const dir = (ds.packIdx === 1) ? -1 : 1;
+    const rotated = new Array(8);
+    for (let i = 0; i < 8; i++) {
+      rotated[(i + dir + 8) % 8] = ds.activePacks[i];
+    }
+    ds.activePacks = rotated;
+  }
+  renderDraftModal();
+}
+
+function autoPickRestOfPack(finishAll = false) {
+  const ds = UI.draftSession;
+  if (!ds || ds.stage !== "drafting") return;
+  const startPack = ds.packIdx;
+  while (ds.stage === "drafting" && (finishAll || ds.packIdx === startPack)) {
+    const pk = ds.activePacks[0];
+    if (!pk || !pk.length) break;
+    let bestI = 0, bestSc = -999;
+    pk.forEach((c, i) => {
+      const sc = scoreDraftCardForBot(c, ds.seats[0].colorWeights, ds.seats[0].pool.length);
+      if (sc > bestSc) { bestSc = sc; bestI = i; }
+    });
+    draftPickCard(bestI);
+  }
+}
+
+// =====================================================================
+// PHASE 3: AUTO-40 DECK BUILDER & SIDEBOARD TRIMMER
+// =====================================================================
+function buildAuto40Deck(pool, targetLands = 17) {
+  const nonBasics = pool.filter(c => getCardPlay(c)[2] !== "BL");
+  const colorPower = { W:0, U:0, B:0, R:0, G:0 };
+  nonBasics.forEach(c => {
+    const sc = scoreDraftCardForBot(c, { W:0, U:0, B:0, R:0, G:0 }, 0);
+    getCardColors(c).forEach(col => { colorPower[col] += Math.max(1, sc); });
+  });
+  const top2 = Object.entries(colorPower).sort((a,b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+  const mainSet = new Set(top2);
+
+  const scored = nonBasics.map(c => {
+    const cols = getCardColors(c);
+    const onColor = !cols.length || cols.every(col => mainSet.has(col));
+    const partial = cols.some(col => mainSet.has(col));
+    let sc = scoreDraftCardForBot(c, { W:0, U:0, B:0, R:0, G:0 }, 0);
+    if (onColor) sc += 12;
+    else if (partial) sc += 2;
+    else sc -= 8;
+    return { c, sc };
+  }).sort((a,b) => b.sc - a.sc);
+
+  const spellTarget = Math.max(18, Math.min(26, 40 - targetLands));
+  const mainDeck = scored.slice(0, spellTarget).map(x => x.c);
+  const sideboard = scored.slice(spellTarget).map(x => x.c);
+  const basicsNeeded = Math.max(10, 40 - mainDeck.length);
+  const basics = computeBalancedBasics(mainDeck, basicsNeeded, top2);
+  return { mainDeck, sideboard, basics };
+}
+
+function computeBalancedBasics(mainDeck, count, fallbackColors = ["R", "G"]) {
+  const pips = { W:0, U:0, B:0, R:0, G:0 };
+  mainDeck.forEach(c => {
+    const req = parseCostReqs(getCardPlay(c)[1], getCardPlay(c)[0]);
+    for (const col of "WUBRG") pips[col] += req.pips[col];
+    if (Object.values(req.pips).every(v => v === 0)) {
+      getCardColors(c).forEach(col => { pips[col] += 1; });
+    }
+  });
+  const totalPips = Object.values(pips).reduce((a,b) => a + b, 0);
+  const basics = { W:0, U:0, B:0, R:0, G:0 };
+  if (totalPips <= 0) {
+    basics[fallbackColors[0] || "R"] = Math.ceil(count / 2);
+    basics[fallbackColors[1] || "G"] = Math.floor(count / 2);
+    return basics;
+  }
+  let assigned = 0;
+  const activeCols = Object.entries(pips).filter(([,v]) => v > 0).sort((a,b) => b[1] - a[1]);
+  activeCols.forEach(([col, v]) => {
+    const n = Math.max(1, Math.round((v / totalPips) * count));
+    basics[col] = n;
+    assigned += n;
+  });
+  while (assigned > count) {
+    const maxC = activeCols.reduce((best, cur) => basics[cur[0]] > basics[best] ? cur[0] : best, activeCols[0][0]);
+    if (basics[maxC] > 1) { basics[maxC]--; assigned--; } else break;
+  }
+  while (assigned < count) {
+    basics[activeCols[0][0]]++;
+    assigned++;
+  }
+  return basics;
+}
+
+function finishDraftToDeckbuild() {
+  const ds = UI.draftSession;
+  const built = buildAuto40Deck(ds.seats[0].pool, 17);
+  ds.mainDeck = built.mainDeck;
+  ds.sideboard = built.sideboard;
+  ds.basics = built.basics;
+  for (let s = 1; s < 8; s++) {
+    const b = buildAuto40Deck(ds.seats[s].pool, 17);
+    ds.seats[s].deck = expandDeckCards(b.mainDeck, b.basics);
+  }
+  ds.stage = "deckbuild";
+  renderDraftModal();
+}
+
+function expandDeckCards(mainDeck, basics) {
+  const out = mainDeck.map(c => ({ ...c, cardUid: uid() }));
+  for (const col of "WUBRG") {
+    const n = basics[col] || 0;
+    const def = BASIC_LAND_DEFS[col];
+    for (let i = 0; i < n; i++) {
+      out.push({
+        cardUid: uid(), setId: "basic", num: col, name: def.name,
+        rar: "C", type: def.type, base: 0.05, foil: false, play: def.play
+      });
+    }
+  }
+  return out;
+}
+
+function toggleDeckCard(fromZone, draftUid) {
+  const ds = UI.draftSession;
+  if (!ds || ds.stage !== "deckbuild") return;
+  if (fromZone === "main") {
+    const idx = ds.mainDeck.findIndex(c => c.draftUid === draftUid);
+    if (idx !== -1) ds.sideboard.push(ds.mainDeck.splice(idx, 1)[0]);
+  } else {
+    const idx = ds.sideboard.findIndex(c => c.draftUid === draftUid);
+    if (idx !== -1) ds.mainDeck.push(ds.sideboard.splice(idx, 1)[0]);
+  }
+  renderDraftModal();
+}
+
+function adjustDraftBasic(col, delta) {
+  const ds = UI.draftSession;
+  if (!ds || ds.stage !== "deckbuild") return;
+  ds.basics[col] = Math.max(0, Math.min(24, (ds.basics[col] || 0) + delta));
+  renderDraftModal();
+}
+
+function setDraftLandPreset(n) {
+  const ds = UI.draftSession;
+  if (!ds || ds.stage !== "deckbuild") return;
+  ds.basics = computeBalancedBasics(ds.mainDeck, n);
+  renderDraftModal();
+}
+
+function rebuildDraftDeck() {
+  const ds = UI.draftSession;
+  if (!ds || ds.stage !== "deckbuild") return;
+  const built = buildAuto40Deck(ds.seats[0].pool, 17);
+  ds.mainDeck = built.mainDeck;
+  ds.sideboard = built.sideboard;
+  ds.basics = built.basics;
+  renderDraftModal();
+}
+
+function startDraftTournament() {
+  const ds = UI.draftSession;
+  if (!ds) return;
+  const totalBasics = Object.values(ds.basics).reduce((a,b) => a + b, 0);
+  if (ds.mainDeck.length + totalBasics < 30) {
+    return showToast("Include at least 30 cards (recommended 40) before starting!");
+  }
+  ds.seats[0].deck = expandDeckCards(ds.mainDeck, ds.basics);
+  ds.roundIdx = 0;
+  ds.results = [];
+  ds.stage = "matchup";
+  renderDraftModal();
+}
+
+// =====================================================================
+// PHASE 4: INTERACTIVE SWEET-SPOT MTG BATTLE ARENA
+// =====================================================================
+function shuffleArr(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function makeBattlePlayer(name, deckCards, isHuman) {
+  return {
+    name, isHuman, life: 20,
+    lib: shuffleArr(deckCards.map(c => ({ ...c, bid: uid() }))),
+    hand: [],
+    lands: [],
+    creatures: [],
+    anthems: [],
+    grave: [],
+    landsPlayedThisTurn: 0
+  };
+}
+
+function drawCards(bp, n) {
+  let drawn = 0;
+  for (let i = 0; i < n; i++) {
+    if (!bp.lib.length) return -1;
+    bp.hand.push(bp.lib.pop());
+    drawn++;
+  }
+  return drawn;
+}
+
+function getEffPower(bp, cr) {
+  const antP = bp.anthems.reduce((a,x) => a + x.p, 0);
+  return Math.max(0, cr.pow + (cr.tempP || 0) + antP);
+}
+function getEffTough(bp, cr) {
+  const antT = bp.anthems.reduce((a,x) => a + x.t, 0);
+  return Math.max(1, cr.tou + (cr.tempT || 0) + antT);
+}
+
+function getManaSources(bp) {
+  const sources = [];
+  bp.lands.forEach(l => {
+    if (!l.tapped) sources.push({ kind:"land", ref:l, cols:l.cols, amt:1 });
+  });
+  bp.creatures.forEach(cr => {
+    if (!cr.tapped && !cr.sick && cr.fx && cr.fx.startsWith("mana:")) {
+      const m = cr.fx.slice(5);
+      if (/^[0-9]+$/.test(m)) sources.push({ kind:"cr", ref:cr, cols:["C"], amt:Number(m) });
+      else sources.push({ kind:"cr", ref:cr, cols:m.split(""), amt:1 });
+    }
+  });
+  return sources;
+}
+
+function findManaPayment(bp, costStr, cmcFallback) {
+  const req = parseCostReqs(costStr, cmcFallback);
+  const sources = getManaSources(bp);
+  const totalMana = sources.reduce((a,s) => a + s.amt, 0);
+  if (totalMana < req.total) return null;
+
+  const used = new Set();
+  const sortedSources = [...sources].sort((a,b) => a.cols.length - b.cols.length);
+  for (const col of "WUBRG") {
+    for (let k = 0; k < req.pips[col]; k++) {
+      const pick = sortedSources.find(s => !used.has(s) && s.cols.includes(col));
+      if (!pick) return null;
+      used.add(pick);
+    }
+  }
+  for (const opts of req.hybrids) {
+    const pick = sortedSources.find(s => !used.has(s) && opts.some(o => s.cols.includes(o)));
+    if (!pick) return null;
+    used.add(pick);
+  }
+  let genNeed = req.generic;
+  used.forEach(s => { if (s.amt > 1) genNeed -= (s.amt - 1); });
+  for (const s of sortedSources) {
+    if (genNeed <= 0) break;
+    if (!used.has(s)) {
+      used.add(s);
+      genNeed -= s.amt;
+    }
+  }
+  if (genNeed > 0) return null;
+  const xBonus = req.hasX ? Math.max(1, totalMana - req.total) : 0;
+  return { used: [...used], xBonus };
+}
+
+function payManaSources(payment) {
+  payment.used.forEach(s => { s.ref.tapped = true; });
+}
+
+function startDraftBattleRound() {
+  const ds = UI.draftSession;
+  if (!ds) return;
+  const oppSeatIdx = ds.opponents[ds.roundIdx];
+  const oppSeat = ds.seats[oppSeatIdx];
+  const p0 = makeBattlePlayer(S.shopName, ds.seats[0].deck, true);
+  const p1 = makeBattlePlayer(oppSeat.name, oppSeat.deck, false);
+  drawCards(p0, 7);
+  drawCards(p1, 7);
+
+  ds.battle = {
+    oppName: oppSeat.name,
+    p: [p0, p1],
+    turn: 1,
+    active: 0,
+    phase: "mulligan",
+    mulliganUsed: false,
+    combatedThisTurn: false,
+    attackers: [],
+    blocks: {},
+    selBlocker: null,
+    pendingSpell: null,
+    log: [`⚔️ Round ${ds.roundIdx + 1}: ${S.shopName} vs ${oppSeat.name}!`],
+    winner: null
+  };
+  ds.stage = "battle";
+  renderDraftModal();
+}
+
+function battleLog(b, msg) {
+  b.log.unshift(msg);
+  if (b.log.length > 24) b.log.length = 24;
+}
+
+function battleMulligan(take) {
+  const b = UI.draftSession?.battle;
+  if (!b || b.phase !== "mulligan") return;
+  if (take && !b.mulliganUsed) {
+    const p0 = b.p[0];
+    p0.lib.push(...p0.hand);
+    p0.hand = [];
+    p0.lib = shuffleArr(p0.lib);
+    drawCards(p0, 7);
+    b.mulliganUsed = true;
+    battleLog(b, "🔄 Free mulligan — drew a fresh 7-card hand!");
+    renderDraftModal();
+    return;
+  }
+  b.phase = "main";
+  battleLog(b, "▶️ Turn 1 — Your Main Phase! Play a Land to start.");
+  renderDraftModal();
+}
+
+function checkBattleWinner(b) {
+  if (b.winner !== null) return true;
+  if (b.p[1].life <= 0) { b.winner = 0; b.phase = "over"; battleLog(b, `🏆 Victory! ${b.oppName} fell to 0 life!`); return true; }
+  if (b.p[0].life <= 0) { b.winner = 1; b.phase = "over"; battleLog(b, `💀 Defeat! You fell to 0 life.`); return true; }
+  return false;
+}
+
+function cleanupDeadCreatures(b) {
+  for (let pi = 0; pi < 2; pi++) {
+    const bp = b.p[pi];
+    const alive = [];
+    bp.creatures.forEach(cr => {
+      const dead = (!cr.pw && cr.dmg >= getEffTough(bp, cr) && !(cr.kw & 2048)) ||
+                   (!cr.pw && getEffTough(bp, cr) <= 0) ||
+                   (cr.pw && cr.loyalty <= 0);
+      if (dead) bp.grave.push(cr);
+      else alive.push(cr);
+    });
+    bp.creatures = alive;
+  }
+}
+
+function spawnCreatureObj(card, override = null) {
+  const pl = getCardPlay(card);
+  const fx = getEffectiveFx(card);
+  return {
+    bid: uid(),
+    name: override?.name || card.name,
+    type: override?.type || card.type || "mA",
+    pow: override?.pow ?? pl[3],
+    tou: override?.tou ?? Math.max(1, pl[4]),
+    kw: override?.kw ?? pl[5],
+    fx: override?.fx ?? fx,
+    dmg: 0,
+    tempP: 0,
+    tempT: 0,
+    tapped: false,
+    sick: !((override?.kw ?? pl[5]) & 64),
+    pw: override?.pw || pl[2] === "PW",
+    loyalty: override?.pw ? (override.loyalty || 4) : (pl[2] === "PW" ? Math.max(2, pl[4]) : 0),
+    pwUsed: false
+  };
+}
+
+function cardFromCreatureStub(cr) {
+  const est = Math.max(1, Math.min(6, Math.round((cr.pow + cr.tou) / 2)));
+  return {
+    bid: uid(), setId: "bounce", num: "0", name: cr.name, rar: "C", type: cr.type,
+    base: 0.1, foil: false, play: [est, String(est), "CR", cr.pow, cr.tou, cr.kw, cr.fx || ""]
+  };
+}
+
+function resolveSpellEffect(b, casterIdx, card, target = null, xBonus = 0) {
+  const me = b.p[casterIdx];
+  const opp = b.p[1 - casterIdx];
+  const pl = getCardPlay(card);
+  const cat = pl[2];
+  const fx = getEffectiveFx(card);
+  const parts = fx.split(":");
+  const k = parts[0];
+
+  if (cat === "CR") {
+    const cr = spawnCreatureObj(card);
+    me.creatures.push(cr);
+    battleLog(b, `${casterIdx===0?"🃏":"🤖"} ${me.name} summoned ${cr.name} (${cr.pow}/${cr.tou}).`);
+    if (k === "etb_dmg") {
+      const dmg = Number(parts[1]) || 2;
+      if (target && target.kind === "cr") {
+        target.cr.dmg += dmg;
+        battleLog(b, `🔥 ${cr.name} dealt ${dmg} ETB damage to ${target.cr.name}!`);
+      } else {
+        opp.life -= dmg;
+        battleLog(b, `🔥 ${cr.name} dealt ${dmg} ETB damage to ${opp.name}!`);
+      }
+    } else if (k === "etb_kill" && target && target.kind === "cr") {
+      if (!(target.cr.kw & 2048)) {
+        opp.creatures = opp.creatures.filter(x => x.bid !== target.cr.bid);
+        opp.grave.push(target.cr);
+        battleLog(b, `💀 ${cr.name} destroyed ${target.cr.name}!`);
+      }
+    } else if (k === "etb_bounce" && target && target.kind === "cr") {
+      opp.creatures = opp.creatures.filter(x => x.bid !== target.cr.bid);
+      opp.hand.push(cardFromCreatureStub(target.cr));
+      battleLog(b, `💨 ${cr.name} bounced ${target.cr.name} to hand!`);
+    } else if (k === "etb_draw") {
+      drawCards(me, Number(parts[1]) || 1);
+      battleLog(b, `📖 ${cr.name} drew ${parts[1]} card(s).`);
+    } else if (k === "etb_tok") {
+      const cnt = Number(parts[1]) || 1, tp = Number(parts[2]) || 1, tt = Number(parts[3]) || 1;
+      for (let i = 0; i < cnt; i++) me.creatures.push(spawnCreatureObj(card, { name:"Token", pow:tp, tou:tt, kw:0, fx:"" }));
+      battleLog(b, `✨ ${cr.name} created ${cnt}× ${tp}/${tt} token(s).`);
+    } else if (k === "etb_gain") {
+      const g = Number(parts[1]) || 2;
+      me.life += g;
+      battleLog(b, `💚 ${cr.name} gained ${g} life.`);
+    } else if (k === "etb_pump" && target && target.kind === "cr") {
+      target.cr.pow += Number(parts[1]) || 1;
+      target.cr.tou += Number(parts[2]) || 1;
+      battleLog(b, `💪 ${cr.name} buffed ${target.cr.name} (+${parts[1]}/+${parts[2]})!`);
+    }
+    cleanupDeadCreatures(b);
+    checkBattleWinner(b);
+    return;
+  }
+
+  if (cat === "PW") {
+    const pw = spawnCreatureObj(card);
+    me.creatures.push(pw);
+    battleLog(b, `✨ ${me.name} summoned Planeswalker ${pw.name} (Loyalty ${pw.loyalty})!`);
+    return;
+  }
+
+  if (cat === "EN" && k === "anthem") {
+    const ap = Number(parts[1]) || 1, at = Number(parts[2]) || 1;
+    me.anthems.push({ p: ap, t: at, name: card.name });
+    battleLog(b, `🌟 ${card.name}: All your creatures get +${ap}/+${at}!`);
+    return;
+  }
+
+  if (cat === "AR" && k === "mana") {
+    const amt = Number(parts[1]) || 1;
+    for (let i = 0; i < amt; i++) me.lands.push({ bid: uid(), name: card.name, cols: ["W","U","B","R","G"], tapped: false });
+    battleLog(b, `⚙️ ${card.name} entered — +${amt} extra mana source!`);
+    return;
+  }
+
+  if (k === "wipe") {
+    const dmg = parts[1] ? Number(parts[1]) : 99;
+    [0, 1].forEach(pi => {
+      b.p[pi].creatures.forEach(cr => { if (!cr.pw && !(cr.kw & 2048)) cr.dmg += dmg; });
+    });
+    battleLog(b, `💥 ${card.name} swept the battlefield!`);
+  } else if (k === "kill") {
+    if (target && target.kind === "cr") {
+      if (!(target.cr.kw & 2048)) {
+        opp.creatures = opp.creatures.filter(x => x.bid !== target.cr.bid);
+        opp.grave.push(target.cr);
+        battleLog(b, `💀 ${card.name} destroyed ${target.cr.name}!`);
+      } else {
+        battleLog(b, `🛡️ ${target.cr.name} is Indestructible!`);
+      }
+    }
+  } else if (k === "debuff") {
+    const amt = Number(parts[1]) || 2;
+    if (target && target.kind === "cr") {
+      target.cr.tempP -= amt;
+      target.cr.tempT -= amt;
+      if (getEffTough(opp, target.cr) <= 0) {
+        opp.creatures = opp.creatures.filter(x => x.bid !== target.cr.bid);
+        opp.grave.push(target.cr);
+        battleLog(b, `💀 ${card.name} gave ${target.cr.name} -${amt}/-${amt} (Destroyed!).`);
+      } else {
+        battleLog(b, `🌑 ${card.name} gave ${target.cr.name} -${amt}/-${amt}.`);
+      }
+    }
+  } else if (k === "bounce") {
+    if (target && target.kind === "cr") {
+      opp.creatures = opp.creatures.filter(x => x.bid !== target.cr.bid);
+      opp.hand.push(cardFromCreatureStub(target.cr));
+      battleLog(b, `💨 ${card.name} returned ${target.cr.name} to ${opp.name}'s hand!`);
+    }
+  } else if (k === "dmg" || k === "dmgc") {
+    const amt = parts[1] === "X" ? Math.max(2, xBonus + 1) : (Number(parts[1]) || 2);
+    if (target && target.kind === "cr") {
+      if (target.cr.pw) target.cr.loyalty -= amt;
+      else target.cr.dmg += amt;
+      battleLog(b, `⚡ ${card.name} dealt ${amt} damage to ${target.cr.name}!`);
+    } else {
+      opp.life -= amt;
+      battleLog(b, `⚡ ${card.name} dealt ${amt} damage to ${opp.name}!`);
+    }
+  } else if (k === "drain") {
+    const amt = Number(parts[1]) || 2;
+    opp.life -= amt;
+    me.life += amt;
+    battleLog(b, `🩸 ${card.name} drained ${amt} life from ${opp.name}!`);
+  } else if (k === "tok") {
+    const cnt = Number(parts[1]) || 1, tp = Number(parts[2]) || 1, tt = Number(parts[3]) || 1;
+    for (let i = 0; i < cnt; i++) me.creatures.push(spawnCreatureObj(card, { name:`${card.name.split(" ")[0]} Token`, pow:tp, tou:tt, kw:0, fx:"" }));
+    battleLog(b, `✨ ${card.name} created ${cnt}× ${tp}/${tt} token(s)!`);
+  } else if (k === "pump") {
+    const pp = Number(parts[1]) || 2, pt = Number(parts[2]) || 2;
+    const perm = (cat === "EN" || cat === "AR");
+    if (target && target.kind === "cr") {
+      if (perm) { target.cr.pow += pp; target.cr.tou += pt; }
+      else { target.cr.tempP += pp; target.cr.tempT += pt; }
+      battleLog(b, `💪 ${card.name} gave ${target.cr.name} +${pp}/+${pt}${perm?" permanently":" this turn"}!`);
+    }
+  } else if (k === "draw") {
+    const n = Number(parts[1]) || 1;
+    drawCards(me, n);
+    battleLog(b, `📖 ${card.name}: ${me.name} drew ${n} card(s)!`);
+  } else if (k === "counter") {
+    drawCards(me, 1);
+    const threat = opp.creatures.filter(c => !c.tapped && !c.pw).sort((a,c) => getEffPower(opp,c) - getEffPower(opp,a))[0];
+    if (threat) { threat.tapped = true; battleLog(b, `🔮 ${card.name} tapped ${threat.name} & drew 1!`); }
+    else battleLog(b, `🔮 ${card.name}: Drew 1 card!`);
+  } else if (k === "discard") {
+    const n = Number(parts[1]) || 1;
+    for (let i = 0; i < n && opp.hand.length; i++) opp.grave.push(opp.hand.pop());
+    battleLog(b, `🌑 ${card.name}: ${opp.name} discarded ${n} card(s)!`);
+  } else if (k === "ramp") {
+    const col = getCardColors(card)[0] || "G";
+    me.lands.push({ bid: uid(), name: BASIC_LAND_DEFS[col].name, cols: [col], tapped: false });
+    battleLog(b, `🌲 ${card.name}: Added an untapped ${BASIC_LAND_DEFS[col].name}!`);
+  } else if (k === "mana") {
+    const n = Number(parts[1]) || 2;
+    for (let i = 0; i < n; i++) me.lands.push({ bid: uid(), name: card.name, cols: ["W","U","B","R","G"], tapped: false, temp: true });
+    battleLog(b, `✨ ${card.name}: +${n} mana this turn!`);
+  } else if (k === "tap") {
+    const n = Number(parts[1]) || 1;
+    let tapped = 0;
+    opp.creatures.filter(c => !c.tapped && !c.pw).sort((a,c) => getEffPower(opp,c) - getEffPower(opp,a)).slice(0, n).forEach(c => {
+      c.tapped = true; tapped++;
+    });
+    battleLog(b, `❄️ ${card.name} tapped ${tapped} enemy creature(s)!`);
+  } else if (k === "gain") {
+    const g = Number(parts[1]) || 3;
+    me.life += g;
+    battleLog(b, `💚 ${card.name}: ${me.name} gained ${g} life!`);
+  }
+
+  cleanupDeadCreatures(b);
+  checkBattleWinner(b);
+}
+
+function spellTargetMode(card, myCreatures, oppCreatures) {
+  const pl = getCardPlay(card);
+  const cat = pl[2];
+  const fx = getEffectiveFx(card);
+  const k = fx.split(":")[0];
+  const validEnemyCrs = oppCreatures.filter(c => !(c.kw & 1024));
+  const validAllyCrs = myCreatures.filter(c => !c.pw);
+  if (cat === "CR") {
+    if ((k === "etb_dmg" || k === "etb_kill" || k === "etb_bounce") && validEnemyCrs.length) return k === "etb_dmg" ? "any_enemy" : "enemy_cr";
+    if (k === "etb_pump" && validAllyCrs.length) return "ally_cr";
+    return null;
+  }
+  if (k === "kill" || k === "debuff" || k === "bounce" || k === "dmgc") return validEnemyCrs.length ? "enemy_cr" : "none_invalid";
+  if (k === "dmg") return "any_enemy";
+  if (k === "pump") return validAllyCrs.length ? "ally_cr" : "none_invalid";
+  return null;
+}
+
+function battlePlayHandCard(bid) {
+  const b = UI.draftSession?.battle;
+  if (!b || b.phase !== "main" || b.active !== 0) return;
+  const p0 = b.p[0];
+  const idx = p0.hand.findIndex(c => c.bid === bid);
+  if (idx === -1) return;
+  const card = p0.hand[idx];
+  const pl = getCardPlay(card);
+
+  if (pl[2] === "BL" || pl[2] === "LA") {
+    if (p0.landsPlayedThisTurn >= 1) return showToast("You already played a Land this turn.");
+    p0.hand.splice(idx, 1);
+    const fx = getEffectiveFx(card);
+    const cols = fx.startsWith("mana:") ? fx.slice(5).split("") : ["C"];
+    p0.lands.push({ bid: card.bid, name: card.name, cols, tapped: false });
+    p0.landsPlayedThisTurn++;
+    battleLog(b, `⛰️ Played ${card.name}.`);
+    renderDraftModal();
+    return;
+  }
+
+  const payment = findManaPayment(p0, pl[1], pl[0]);
+  if (!payment) return showToast("Not enough untapped mana (or colors)!");
+
+  const tMode = spellTargetMode(card, p0.creatures, b.p[1].creatures);
+  if (tMode === "none_invalid") return showToast("No valid target on the battlefield right now.");
+  if (tMode) {
+    b.pendingSpell = { card, payment, mode: tMode };
+    renderDraftModal();
+    return;
+  }
+
+  p0.hand.splice(idx, 1);
+  payManaSources(payment);
+  resolveSpellEffect(b, 0, card, null, payment.xBonus);
+  renderDraftModal();
+}
+
+function battlePickTarget(kind, targetBid = null) {
+  const b = UI.draftSession?.battle;
+  if (!b || !b.pendingSpell) return;
+  const ps = b.pendingSpell;
+  const p0 = b.p[0], p1 = b.p[1];
+  let target = null;
+
+  if (kind === "face") {
+    if (ps.mode !== "any_enemy") return;
+    target = { kind: "face" };
+  } else if (kind === "enemy_cr") {
+    if (ps.mode !== "enemy_cr" && ps.mode !== "any_enemy") return;
+    const cr = p1.creatures.find(c => c.bid === targetBid);
+    if (!cr || (cr.kw & 1024)) return showToast("That creature has Hexproof!");
+    target = { kind: "cr", cr };
+  } else if (kind === "ally_cr") {
+    if (ps.mode !== "ally_cr") return;
+    const cr = p0.creatures.find(c => c.bid === targetBid);
+    if (!cr || cr.pw) return;
+    target = { kind: "cr", cr };
+  }
+
+  const idx = p0.hand.findIndex(c => c.bid === ps.card.bid);
+  if (idx !== -1) p0.hand.splice(idx, 1);
+  payManaSources(ps.payment);
+  b.pendingSpell = null;
+  resolveSpellEffect(b, 0, ps.card, target, ps.payment.xBonus);
+  renderDraftModal();
+}
+
+function battleActivatePermanent(bid) {
+  const b = UI.draftSession?.battle;
+  if (!b || b.phase !== "main" || b.active !== 0) return;
+  const p0 = b.p[0], p1 = b.p[1];
+  const cr = p0.creatures.find(c => c.bid === bid);
+  if (!cr) return;
+
+  if (cr.pw) {
+    if (cr.pwUsed) return showToast("Already activated this Planeswalker this turn.");
+    cr.pwUsed = true;
+    if (cr.fx === "pw_draw") {
+      cr.loyalty++; drawCards(p0, 1);
+      battleLog(b, `✨ ${cr.name} (+1): Drew a card!`);
+    } else if (cr.fx === "pw_tok") {
+      cr.loyalty++;
+      p0.creatures.push(spawnCreatureObj({ name:"Token", type:cr.type, play:[2,"2","CR",2,2,0,""] }, { name:"Ally Token", pow:2, tou:2, kw:0, fx:"" }));
+      battleLog(b, `✨ ${cr.name} (+1): Created a 2/2 Ally token!`);
+    } else if (cr.fx === "pw_kill" && cr.loyalty >= 1) {
+      const target = p1.creatures.filter(c => !(c.kw & 1024)).sort((a,x) => getEffPower(p1,x) - getEffPower(p1,a))[0];
+      if (target) {
+        cr.loyalty--;
+        if (!(target.kw & 2048)) { p1.creatures = p1.creatures.filter(x => x.bid !== target.bid); p1.grave.push(target); }
+        battleLog(b, `✨ ${cr.name} (-1): Destroyed ${target.name}!`);
+      } else {
+        cr.loyalty++; p1.life -= 2;
+        battleLog(b, `✨ ${cr.name} (+1): Dealt 2 damage to ${p1.name}!`);
+      }
+    } else {
+      cr.loyalty++;
+      p0.creatures.forEach(x => { if (!x.pw) { x.tempP += 1; x.tempT += 1; } });
+      battleLog(b, `✨ ${cr.name} (+1): Your team gets +1/+1 this turn!`);
+    }
+    cleanupDeadCreatures(b);
+    checkBattleWinner(b);
+    renderDraftModal();
+    return;
+  }
+
+  if (cr.fx === "pump:1:0") {
+    const pay = findManaPayment(p0, "1", 1);
+    if (!pay) return showToast("Need 1 untapped mana for +1/+0.");
+    payManaSources(pay);
+    cr.tempP += 1;
+    battleLog(b, `🔥 ${cr.name} pumped +1/+0!`);
+    renderDraftModal();
+  }
+}
+
+function canBlockCreature(blocker, attacker) {
+  if (blocker.tapped || blocker.pw) return false;
+  if ((attacker.kw & 1) && !(blocker.kw & 1) && !(blocker.kw & 2)) return false;
+  return true;
+}
+
+function battleEnterCombat() {
+  const b = UI.draftSession?.battle;
+  if (!b || b.phase !== "main" || b.active !== 0) return;
+  if (b.combatedThisTurn) return showToast("Already attacked this turn — tap End Turn!");
+  b.pendingSpell = null;
+  const eligible = b.p[0].creatures.filter(c => !c.pw && !c.tapped && !c.sick && !(c.kw & 512));
+  if (!eligible.length) return showToast("No creatures ready to attack this turn.");
+  b.phase = "attack";
+  b.attackers = [];
+  renderDraftModal();
+}
+
+function battleToggleAttacker(bid) {
+  const b = UI.draftSession?.battle;
+  if (!b || b.phase !== "attack") return;
+  const cr = b.p[0].creatures.find(c => c.bid === bid);
+  if (!cr || cr.pw || cr.tapped || cr.sick || (cr.kw & 512)) return;
+  const i = b.attackers.indexOf(bid);
+  if (i >= 0) b.attackers.splice(i, 1);
+  else b.attackers.push(bid);
+  renderDraftModal();
+}
+
+function battleAttackAll() {
+  const b = UI.draftSession?.battle;
+  if (!b || b.phase !== "attack") return;
+  b.attackers = b.p[0].creatures.filter(c => !c.pw && !c.tapped && !c.sick && !(c.kw & 512)).map(c => c.bid);
+  renderDraftModal();
+}
+
+function resolveCombatStep(b, atkIdx, attackerBids, blocksMap) {
+  const atkP = b.p[atkIdx];
+  const defP = b.p[1 - atkIdx];
+
+  attackerBids.forEach(abid => {
+    const atk = atkP.creatures.find(c => c.bid === abid);
+    if (!atk) return;
+    if (!(atk.kw & 128)) atk.tapped = true;
+
+    const atkPow = getEffPower(atkP, atk);
+    let blkList = (blocksMap[abid] || []).map(id => defP.creatures.find(c => c.bid === id)).filter(Boolean);
+    if ((atk.kw & 256) && blkList.length === 1) blkList = [];
+
+    if (!blkList.length) {
+      const totalHit = (atk.kw & 4096) ? atkPow * 2 : atkPow;
+      if (totalHit > 0) {
+        defP.life -= totalHit;
+        if (atk.kw & 16) atkP.life += totalHit;
+        battleLog(b, `⚔️ ${atk.name} hit ${defP.name} for ${totalHit}${atk.kw & 16 ? " (Lifelink!)" : ""}!`);
+      }
+      return;
+    }
+
+    const dealsStrike = (isFirst) => {
+      if (isFirst) {
+        if ((atk.kw & 4) || (atk.kw & 4096)) applyAttackerDmg(atk, atkPow, blkList, atkP, defP, b);
+        blkList.forEach(bl => {
+          if ((bl.kw & 4) || (bl.kw & 4096)) applyBlockerDmg(bl, atk, defP, atkP);
+        });
+        cleanupDeadCreatures(b);
+      } else {
+        const atkAlive = atkP.creatures.some(c => c.bid === atk.bid);
+        const liveBlks = blkList.filter(bl => defP.creatures.some(c => c.bid === bl.bid));
+        if (atkAlive && (!(atk.kw & 4) || (atk.kw & 4096))) {
+          if (liveBlks.length) applyAttackerDmg(atk, atkPow, liveBlks, atkP, defP, b);
+          else if (atk.kw & 32) {
+            defP.life -= atkPow;
+            if (atk.kw & 16) atkP.life += atkPow;
+            battleLog(b, `🦏 ${atk.name} trampled through for ${atkPow}!`);
+          }
+        }
+        liveBlks.forEach(bl => {
+          if (atkAlive && (!(bl.kw & 4) || (bl.kw & 4096))) applyBlockerDmg(bl, atk, defP, atkP);
+        });
+        cleanupDeadCreatures(b);
+      }
+    };
+
+    dealsStrike(true);
+    dealsStrike(false);
+    battleLog(b, `🛡️ ${atk.name} clashed with ${blkList.map(x => x.name).join(" & ")}.`);
+  });
+
+  cleanupDeadCreatures(b);
+  checkBattleWinner(b);
+}
+
+function applyAttackerDmg(atk, pow, blkList, atkP, defP, b) {
+  let rem = pow;
+  let totalDealt = 0;
+  for (const bl of blkList) {
+    if (rem <= 0) break;
+    const lethal = (atk.kw & 8) ? 1 : Math.max(1, getEffTough(defP, bl) - bl.dmg);
+    const assign = Math.min(rem, lethal);
+    bl.dmg += (atk.kw & 8) ? 99 : assign;
+    rem -= assign;
+    totalDealt += assign;
+  }
+  if (rem > 0 && (atk.kw & 32)) {
+    defP.life -= rem;
+    totalDealt += rem;
+    battleLog(b, `🦏 ${atk.name} trampled ${rem} excess damage to ${defP.name}!`);
+  }
+  if (totalDealt > 0 && (atk.kw & 16)) atkP.life += totalDealt;
+}
+
+function applyBlockerDmg(bl, atk, defP, atkP) {
+  const bPow = getEffPower(defP, bl);
+  if (bPow <= 0) return;
+  atk.dmg += (bl.kw & 8) ? 99 : bPow;
+  if (bl.kw & 16) defP.life += bPow;
+}
+
+function battleConfirmPlayerAttack() {
+  const b = UI.draftSession?.battle;
+  if (!b || b.phase !== "attack") return;
+  if (!b.attackers.length) { b.phase = "main"; renderDraftModal(); return; }
+
+  const p0 = b.p[0], p1 = b.p[1];
+  const blocks = {};
+  const usedBlockers = new Set();
+  const sortedAtks = b.attackers
+    .map(id => p0.creatures.find(c => c.bid === id)).filter(Boolean)
+    .sort((a,c) => getEffPower(p0,c) - getEffPower(p0,a));
+
+  sortedAtks.forEach(atk => {
+    const cands = p1.creatures.filter(bl => !usedBlockers.has(bl.bid) && canBlockCreature(bl, atk));
+    if (!cands.length) return;
+    if (atk.kw & 256) {
+      if (cands.length >= 2 && (getEffPower(p0, atk) >= 3 || p1.life <= getEffPower(p0, atk) * 2)) {
+        blocks[atk.bid] = [cands[0].bid, cands[1].bid];
+        usedBlockers.add(cands[0].bid); usedBlockers.add(cands[1].bid);
+      }
+      return;
+    }
+    const atkP = getEffPower(p0, atk), atkT = getEffTough(p0, atk);
+    const best = cands.find(bl => getEffPower(p1, bl) >= atkT && getEffTough(p1, bl) > atkP)
+              || cands.find(bl => (bl.kw & 8) || getEffPower(p1, bl) >= atkT)
+              || (p1.life <= atkP + 2 ? cands.sort((a,x) => getEffPower(p1,a) - getEffPower(p1,x))[0] : null);
+    if (best) {
+      blocks[atk.bid] = [best.bid];
+      usedBlockers.add(best.bid);
+    }
+  });
+
+  resolveCombatStep(b, 0, b.attackers, blocks);
+  b.attackers = [];
+  b.combatedThisTurn = true;
+  if (b.winner === null) b.phase = "main";
+  renderDraftModal();
+}
+
+function endTurnCleanup(bp) {
+  bp.lands = bp.lands.filter(l => !l.temp);
+  bp.creatures.forEach(cr => { cr.dmg = 0; cr.tempP = 0; cr.tempT = 0; cr.pwUsed = false; });
+}
+
+function beginTurnPrep(bp, skipDraw = false) {
+  bp.lands.forEach(l => { l.tapped = false; });
+  bp.creatures.forEach(cr => { cr.tapped = false; cr.sick = false; cr.pwUsed = false; });
+  bp.landsPlayedThisTurn = 0;
+  if (!skipDraw) return drawCards(bp, 1);
+  return 0;
+}
+
+function battleEndPlayerTurn() {
+  const b = UI.draftSession?.battle;
+  if (!b || b.winner !== null) return;
+  b.pendingSpell = null;
+  endTurnCleanup(b.p[0]);
+
+  b.active = 1;
+  const ai = b.p[1], hu = b.p[0];
+  if (beginTurnPrep(ai, false) === -1) {
+    b.winner = 0; b.phase = "over";
+    battleLog(b, `🏆 ${ai.name} decked out! You win!`);
+    renderDraftModal();
+    return;
+  }
+
+  const landIdx = ai.hand.findIndex(c => { const cat = getCardPlay(c)[2]; return cat === "BL" || cat === "LA"; });
+  if (landIdx !== -1) {
+    const ld = ai.hand.splice(landIdx, 1)[0];
+    const fx = getEffectiveFx(ld);
+    ai.lands.push({ bid: ld.bid, name: ld.name, cols: fx.startsWith("mana:") ? fx.slice(5).split("") : ["C"], tapped: false });
+    ai.landsPlayedThisTurn++;
+    battleLog(b, `🤖 ${ai.name} played ${ld.name}.`);
+  }
+
+  let guard = 0;
+  while (guard++ < 6 && b.winner === null) {
+    const castables = ai.hand
+      .map(c => ({ c, pl: getCardPlay(c), pay: findManaPayment(ai, getCardPlay(c)[1], getCardPlay(c)[0]) }))
+      .filter(x => x.pl[2] !== "BL" && x.pl[2] !== "LA" && x.pay)
+      .sort((a,x) => x.pl[0] - a.pl[0]);
+    if (!castables.length) break;
+
+    let castOne = false;
+    for (const item of castables) {
+      const tMode = spellTargetMode(item.c, ai.creatures, hu.creatures);
+      if (tMode === "none_invalid") continue;
+      let target = null;
+      if (tMode === "enemy_cr" || tMode === "any_enemy") {
+        const foes = hu.creatures.filter(c => !(c.kw & 1024)).sort((a,x) => getEffPower(hu,x) - getEffPower(hu,a));
+        if (foes.length) target = { kind: "cr", cr: foes[0] };
+        else if (tMode === "any_enemy") target = { kind: "face" };
+        else continue;
+      } else if (tMode === "ally_cr") {
+        const allies = ai.creatures.filter(c => !c.pw).sort((a,x) => getEffPower(ai,x) - getEffPower(ai,a));
+        if (allies.length) target = { kind: "cr", cr: allies[0] };
+        else continue;
+      }
+      ai.hand = ai.hand.filter(x => x.bid !== item.c.bid);
+      payManaSources(item.pay);
+      resolveSpellEffect(b, 1, item.c, target, item.pay.xBonus);
+      castOne = true;
+      break;
+    }
+    if (!castOne) break;
+  }
+
+  ai.creatures.filter(c => c.pw && !c.pwUsed).forEach(pw => {
+    pw.pwUsed = true;
+    pw.loyalty++;
+    if (pw.fx === "pw_draw") { drawCards(ai, 1); battleLog(b, `🤖 ${pw.name} (+1): Drew a card.`); }
+    else { ai.creatures.push(spawnCreatureObj({ name:"Token", type:pw.type, play:[2,"2","CR",2,2,0,""] }, { name:"PW Token", pow:2, tou:2, kw:0, fx:"" })); battleLog(b, `🤖 ${pw.name} (+1): Created a 2/2 token.`); }
+  });
+
+  if (checkBattleWinner(b)) { renderDraftModal(); return; }
+
+  const huBlockers = hu.creatures.filter(c => !c.tapped && !c.pw);
+  const aiAttackers = ai.creatures.filter(cr => {
+    if (cr.pw || cr.tapped || cr.sick || (cr.kw & 512)) return false;
+    const myP = getEffPower(ai, cr), myT = getEffTough(ai, cr);
+    if (myP <= 0) return false;
+    const validDef = huBlockers.filter(bl => canBlockCreature(bl, cr));
+    if (!validDef.length) return true;
+    const biggestDef = Math.max(...validDef.map(bl => getEffPower(hu, bl)));
+    return myT > biggestDef || (cr.kw & 8) || (cr.kw & 4) || ai.creatures.length > huBlockers.length + 1 || hu.life <= myP;
+  }).map(c => c.bid);
+
+  if (aiAttackers.length > 0 && huBlockers.length > 0) {
+    b.phase = "block";
+    b.attackers = aiAttackers;
+    b.blocks = {};
+    b.selBlocker = null;
+    battleLog(b, `⚠️ ${ai.name} attacks with ${aiAttackers.length} creature(s)! Assign blockers or tap Resolve.`);
+    renderDraftModal();
+    return;
+  }
+
+  if (aiAttackers.length > 0) {
+    resolveCombatStep(b, 1, aiAttackers, {});
+    if (checkBattleWinner(b)) { renderDraftModal(); return; }
+  }
+  finishAiTurnToPlayer(b);
+}
+
+function battleSelectBlocker(bid) {
+  const b = UI.draftSession?.battle;
+  if (!b || b.phase !== "block") return;
+  const cr = b.p[0].creatures.find(c => c.bid === bid);
+  if (!cr || cr.tapped || cr.pw) return;
+  for (const abid of Object.keys(b.blocks)) {
+    b.blocks[abid] = (b.blocks[abid] || []).filter(x => x !== bid);
+  }
+  b.selBlocker = (b.selBlocker === bid) ? null : bid;
+  renderDraftModal();
+}
+
+function battleAssignBlockToAttacker(atkBid) {
+  const b = UI.draftSession?.battle;
+  if (!b || b.phase !== "block" || !b.selBlocker) return;
+  const blk = b.p[0].creatures.find(c => c.bid === b.selBlocker);
+  const atk = b.p[1].creatures.find(c => c.bid === atkBid);
+  if (!blk || !atk) return;
+  if (!canBlockCreature(blk, atk)) return showToast("Cannot block Flying without Flying or Reach!");
+  if (!b.blocks[atkBid]) b.blocks[atkBid] = [];
+  b.blocks[atkBid].push(blk.bid);
+  b.selBlocker = null;
+  renderDraftModal();
+}
+
+function battleConfirmPlayerBlocks() {
+  const b = UI.draftSession?.battle;
+  if (!b || b.phase !== "block") return;
+  resolveCombatStep(b, 1, b.attackers, b.blocks);
+  b.attackers = [];
+  b.blocks = {};
+  b.selBlocker = null;
+  if (checkBattleWinner(b)) { renderDraftModal(); return; }
+  finishAiTurnToPlayer(b);
+}
+
+function finishAiTurnToPlayer(b) {
+  endTurnCleanup(b.p[1]);
+  b.active = 0;
+  b.turn++;
+  b.combatedThisTurn = false;
+  if (beginTurnPrep(b.p[0], false) === -1) {
+    b.winner = 1; b.phase = "over";
+    battleLog(b, "💀 You ran out of cards in library!");
+  } else {
+    b.phase = "main";
+    battleLog(b, `▶️ Turn ${b.turn} — Your Main Phase!`);
+  }
+  renderDraftModal();
+}
+
+function simCurrentDraftRound() {
+  const ds = UI.draftSession;
+  if (!ds) return;
+  const oppSeat = ds.seats[ds.opponents[ds.roundIdx]];
+  const deckPower = (dk) => dk.filter(c => getCardPlay(c)[2] !== "BL").reduce((a,c) => a + scoreDraftCardForBot(c, {W:0,U:0,B:0,R:0,G:0}, 0), 0);
+  const p0 = deckPower(ds.seats[0].deck) * (0.82 + Math.random() * 0.36);
+  const p1 = deckPower(oppSeat.deck) * (0.82 + Math.random() * 0.36);
+  recordDraftRoundResult(p0 >= p1, oppSeat.name, true);
+}
+
+function finishActiveBattleRound() {
+  const ds = UI.draftSession;
+  if (!ds || !ds.battle || ds.battle.winner === null) return;
+  recordDraftRoundResult(ds.battle.winner === 0, ds.battle.oppName, false);
+}
+
+function recordDraftRoundResult(won, oppName, simmed) {
+  const ds = UI.draftSession;
+  ds.results.push({ round: ds.roundIdx + 1, opp: oppName, won, simmed });
+  if (won) S.stats.draftWins = (S.stats.draftWins || 0) + 1;
+  else S.stats.draftLosses = (S.stats.draftLosses || 0) + 1;
+  ds.battle = null;
+  ds.roundIdx++;
+  if (ds.roundIdx >= 3) {
+    finalizeDraftPod();
+  } else {
+    ds.stage = "matchup";
+    saveState();
+    renderDraftModal();
+  }
+}
+
+function finalizeDraftPod() {
+  const ds = UI.draftSession;
+  if (!ds || ds.cardsRouted) return;
+  ds.cardsRouted = true;
+
+  const wins = ds.results.filter(r => r.won).length;
+  const losses = ds.results.length - wins;
+  const prizePacks = wins === 3 ? 4 : wins === 2 ? 2 : wins === 1 ? 1 : 0;
+  const cashBonus = wins === 3 ? 25 : wins === 2 ? 12 : 0;
+  const repGain = wins === 3 ? 60 : wins === 2 ? 35 : wins === 1 ? 20 : 10;
+
+  S.stats.draftsPlayed = (S.stats.draftsPlayed || 0) + 1;
+  if (wins === 3) S.stats.draftTrophies = (S.stats.draftTrophies || 0) + 1;
+  if (ds.mode === "chaos") S.stats.chaosDrafts = (S.stats.chaosDrafts || 0) + 1;
+
+  if (prizePacks > 0) {
+    const pSku = makeSku(ds.prizeSetId, "pack");
+    S.backroom[pSku] = (S.backroom[pSku] || 0) + prizePacks;
+  }
+  if (cashBonus > 0) {
+    S.cash = +(S.cash + cashBonus).toFixed(2);
+    S.stats.totalRev += cashBonus;
+  }
+  addRep(repGain);
+
+  const routed = ds.seats[0].pool.map(c => processPulledCard(c));
+  const totalVal = routed.reduce((a,c) => a + c.val, 0);
+  const newBinder = routed.filter(c => c.isNew || c.isNewFoil).length;
+  const toSingles = routed.filter(c => c.dest === "singles").length;
+  const topKeepers = [...routed].sort((a,b) => b.val - a.val).slice(0, 8);
+
+  ds.payoutSummary = {
+    wins, losses, prizePacks, prizeSet: SETS_BY_ID[ds.prizeSetId],
+    cashBonus, repGain, totalVal, newBinder, toSingles,
+    keptCount: routed.length, topKeepers
+  };
+  ds.stage = "summary";
+  saveState();
+  renderAll();
+}
+
+function abandonDraftPod() {
+  const ds = UI.draftSession;
+  if (!ds) return closeModal();
+  if (ds.stage === "drafting") {
+    if (!confirm("Leave this draft? Any cards already picked will be kept in your Binder/Tray.")) return;
+    ds.seats[0].pool.forEach(c => processPulledCard(c));
+    saveState();
+    closeModal();
+    renderAll();
+    showToast("Saved your drafted picks and returned to shop.");
+    return;
+  }
+  if (!confirm("Drop out of remaining rounds and collect prizes for your current record + all drafted cards?")) return;
+  finalizeDraftPod();
+}
+
+// =====================================================================
+// DRAFT & BATTLE MODAL RENDERER
+// =====================================================================
+function renderDraftModal() {
+  const ds = UI.draftSession;
+  if (!ds) return;
+  const root = document.getElementById("modal-root");
+
+  if (ds.stage === "drafting") {
+    const pack = ds.activePacks[0] || [];
+    const curSet = SETS_BY_ID[ds.packSetIds[ds.packIdx]];
+    const dirLabel = ds.packIdx === 1 ? "➡️ Right" : "⬅️ Left";
+    const pool = ds.seats[0].pool;
+    const cols = { W:0, U:0, B:0, R:0, G:0, C:0 };
+    const curve = [0, 0, 0, 0, 0];
+    pool.forEach(c => {
+      const pl = getCardPlay(c);
+      if (pl[2] === "BL" || pl[2] === "LA") return;
+      const cc = getCardColors(c);
+      if (!cc.length) cols.C++;
+      else cc.forEach(x => { cols[x]++; });
+      curve[Math.max(0, Math.min(4, (pl[0] || 1) - 1))]++;
+    });
+
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal draft-modal">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+            <div>
+              <div style="font-weight:900;font-size:14.5px;">🏆 Pack ${ds.packIdx+1}/3 · Pick ${ds.pickNum} (${dirLabel})</div>
+              <div class="list-meta">${esc(curSet.name)} (${curSet.year}) · Pool: ${pool.length} cards</div>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn xs" onclick="autoPickRestOfPack(false)">⚡ Pack</button>
+              <button class="btn xs amber" onclick="autoPickRestOfPack(true)">⏩ Finish</button>
+              <button class="btn xs" onclick="abandonDraftPod()" title="Exit Draft">✕</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px;font-size:10.5px;font-weight:800;">
+            <span class="badge">☀️${cols.W}</span>
+            <span class="badge">💧${cols.U}</span>
+            <span class="badge">💀${cols.B}</span>
+            <span class="badge">🔥${cols.R}</span>
+            <span class="badge">🌲${cols.G}</span>
+            <span class="badge">⚙️${cols.C}</span>
+            <span class="badge green">Curve ${curve.join("-")}</span>
+          </div>
+
+          <div style="max-height:66vh;overflow-y:auto;padding-right:2px;">
+            ${pack.map((c, idx) => {
+              const pl = getCardPlay(c);
+              const kws = kwNamesFromMask(pl[5]);
+              const fxTxt = describeFxShort(c);
+              const val = getCardLiveValue(c, null, !!c.foil);
+              const missing = !(S.binder[c.setId]?.[c.num]) && !(S.binderFoil[c.setId]?.[c.num]);
+              const glow = (c.rar === "M" || c.rar === "S") ? "mythic-glow" : c.rar === "R" ? "rare-glow" : "";
+              return `
+                <div class="draft-card-row ${glow}" onclick="draftPickCard(${idx})">
+                  <div style="min-width:0;flex:1;">
+                    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                      <span class="type-dot dot-${esc(c.type)}"></span>
+                      ${missing ? "🆕" : ""}${cardNameHtml(c)}
+                      ${pl[1] ? `<span class="mana-pill">${esc(pl[1])}</span>` : ""}
+                      ${c.foil ? `<span class="rev-mini">✨Foil</span>` : ""}
+                    </div>
+                    <div class="list-meta" style="margin-top:3px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                      ${pl[2] === "CR" ? `<span class="pt-pill">${pl[3]}/${pl[4]}</span>` : pl[2] === "PW" ? `<span class="pt-pill">PW ${pl[4]}</span>` : ""}
+                      <span>${esc(fxTxt)}</span>
+                      ${kws.slice(0,3).map(k => `<span class="kw-chip">${esc(k)}</span>`).join("")}
+                    </div>
+                  </div>
+                  <div style="text-align:right;flex-shrink:0;">
+                    <div style="font-weight:900;font-size:12px;color:${val>=5?'var(--accent2)':'var(--accent)'};">${fmtMoney(val)}</div>
+                    <span class="rar-tag">${esc(c.rar)}</span>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (ds.stage === "deckbuild") {
+    const basicTotal = Object.values(ds.basics).reduce((a,b) => a + b, 0);
+    const totalCards = ds.mainDeck.length + basicTotal;
+    const creatures = ds.mainDeck.filter(c => getCardPlay(c)[2] === "CR").length;
+    const spells = ds.mainDeck.length - creatures;
+    const curve = [0, 0, 0, 0, 0];
+    ds.mainDeck.forEach(c => {
+      const pl = getCardPlay(c);
+      if (pl[2] === "LA") return;
+      curve[Math.max(0, Math.min(4, (pl[0] || 1) - 1))]++;
+    });
+    const maxC = Math.max(1, ...curve);
+    const sortedMain = [...ds.mainDeck].sort((a,b) => getCardPlay(a)[0] - getCardPlay(b)[0]);
+    const sortedSide = [...ds.sideboard].sort((a,b) => getCardPlay(a)[0] - getCardPlay(b)[0]);
+
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal draft-modal">
+          <div class="card-hd" style="margin-bottom:6px;">
+            <div>
+              <div class="modal-title" style="font-size:16px;margin:0;">🧰 Auto-Built 40-Card Draft Deck</div>
+              <div class="list-meta">${totalCards} Cards (${creatures} Creatures · ${spells} Spells · ${basicTotal} Basics)</div>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn xs" onclick="rebuildDraftDeck()">✨ Auto-40</button>
+              <button class="btn xs" onclick="abandonDraftPod()" title="Drop">✕</button>
+            </div>
+          </div>
+
+          <div class="curve-strip" style="margin-bottom:8px;">
+            ${["1","2","3","4","5+"].map((lbl,i) => `
+              <div class="curve-col">
+                <div class="curve-bar-wrap"><div class="curve-bar" style="height:${Math.max(3, Math.round((curve[i]/maxC)*26))}px;"></div></div>
+                <div>${lbl} (${curve[i]})</div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+            <span style="font-size:11.5px;font-weight:800;">⛰️ Free Basic Land Station (${basicTotal})</span>
+            <div style="display:flex;gap:4px;">
+              <button class="btn xs ${basicTotal===16?'primary':''}" onclick="setDraftLandPreset(16)">16</button>
+              <button class="btn xs ${basicTotal===17?'primary':''}" onclick="setDraftLandPreset(17)">17</button>
+              <button class="btn xs ${basicTotal===18?'primary':''}" onclick="setDraftLandPreset(18)">18</button>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:9px;">
+            ${[["W","☀️"],["U","💧"],["B","💀"],["R","🔥"],["G","🌲"]].map(([col,ico]) => `
+              <div class="stat-box" style="padding:5px 3px;text-align:center;">
+                <div style="font-size:12px;font-weight:800;">${ico} ${ds.basics[col] || 0}</div>
+                <div style="display:flex;gap:3px;justify-content:center;margin-top:3px;">
+                  <button class="btn xs" style="padding:2px 6px;min-height:22px;" onclick="adjustDraftBasic('${col}',-1)">-</button>
+                  <button class="btn xs" style="padding:2px 6px;min-height:22px;" onclick="adjustDraftBasic('${col}',1)">+</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <button class="btn primary block" style="margin-bottom:9px;min-height:44px;" onclick="startDraftTournament()">⚔️ Start 3-Round Pod Tournament (${totalCards} Cards)</button>
+
+          <div style="max-height:36vh;overflow-y:auto;">
+            <div style="font-size:11.5px;font-weight:800;color:var(--accent);margin-bottom:4px;">MAIN DECK (${ds.mainDeck.length} — tap to cut)</div>
+            ${sortedMain.map(c => {
+              const pl = getCardPlay(c);
+              return `
+                <div class="list-row" style="padding:4px 0;cursor:pointer;" onclick="toggleDeckCard('main','${c.draftUid}')">
+                  <div style="display:flex;align-items:center;gap:5px;min-width:0;">
+                    <span class="type-dot dot-${esc(c.type)}"></span>
+                    <span style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${cardNameHtml(c)}</span>
+                    ${pl[2]==="CR"?`<span class="pt-pill">${pl[3]}/${pl[4]}</span>`:""}
+                  </div>
+                  <span class="mana-pill">${esc(pl[1] || "0")}</span>
+                </div>
+              `;
+            }).join("")}
+            <div style="font-size:11.5px;font-weight:800;color:var(--muted);margin:9px 0 4px;">SIDEBOARD (${ds.sideboard.length} — tap to add)</div>
+            ${sortedSide.map(c => {
+              const pl = getCardPlay(c);
+              return `
+                <div class="list-row" style="padding:4px 0;opacity:0.78;cursor:pointer;" onclick="toggleDeckCard('side','${c.draftUid}')">
+                  <div style="display:flex;align-items:center;gap:5px;min-width:0;">
+                    <span class="type-dot dot-${esc(c.type)}"></span>
+                    <span style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${cardNameHtml(c)}</span>
+                    ${pl[2]==="CR"?`<span class="pt-pill">${pl[3]}/${pl[4]}</span>`:""}
+                  </div>
+                  <span class="mana-pill">${esc(pl[1] || "0")}</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (ds.stage === "matchup") {
+    const oppSeat = ds.seats[ds.opponents[ds.roundIdx]];
+    const w = ds.results.filter(r => r.won).length;
+    const l = ds.results.length - w;
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal" style="text-align:center;">
+          <span class="badge amber">ROUND ${ds.roundIdx + 1} OF 3 · RECORD ${w}–${l}</span>
+          <h2 class="modal-title" style="margin-top:8px;">${esc(S.shopName)} vs. ${esc(oppSeat.name)}</h2>
+          <p class="card-sub" style="margin:4px 0 14px;">${esc(oppSeat.name)} drafted a 40-card deck right at your pod table. Play out the match or quick-sim this round!</p>
+
+          ${ds.results.length ? `
+            <div class="stat-box" style="margin-bottom:12px;text-align:left;">
+              ${ds.results.map(r => `<div style="font-size:12px;font-weight:700;">Round ${r.round} vs ${esc(r.opp)}: <span style="color:${r.won?'var(--accent)':'var(--danger)'};">${r.won ? "WIN ✅" : "LOSS ❌"}</span>${r.simmed?" (Simmed)":""}</div>`).join("")}
+            </div>
+          ` : ""}
+
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn primary" onclick="startDraftBattleRound()">⚔️ Play Round ${ds.roundIdx + 1}</button>
+            <button class="btn" onclick="simCurrentDraftRound()">⚡ Sim Round</button>
+          </div>
+          <button class="btn xs block" onclick="abandonDraftPod()">Drop &amp; Collect Drafted Cards</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (ds.stage === "battle" && ds.battle) {
+    const b = ds.battle;
+    const p0 = b.p[0], p1 = b.p[1];
+    const myUntappedMana = getManaSources(p0).reduce((a,s) => a + s.amt, 0);
+    const oppUntappedMana = getManaSources(p1).reduce((a,s) => a + s.amt, 0);
+    const ps = b.pendingSpell;
+
+    const renderBfCard = (bp, cr, isOpp) => {
+      const eP = getEffPower(bp, cr), eT = getEffTough(bp, cr);
+      const kws = kwNamesFromMask(cr.kw).slice(0, 2);
+      const isAtk = b.attackers.includes(cr.bid);
+      const isBlkSel = !isOpp && b.selBlocker === cr.bid;
+      const isAssignedBlk = !isOpp && Object.values(b.blocks).some(arr => arr.includes(cr.bid));
+      const blockedBy = isOpp && b.blocks[cr.bid] ? b.blocks[cr.bid].length : 0;
+
+      let extraCls = "";
+      let onClickJs = "";
+      if (cr.tapped) extraCls += " tapped";
+      if (cr.sick) extraCls += " sick";
+      if (isAtk) extraCls += " attacker";
+      if (isBlkSel) extraCls += " blocker-sel";
+      if (isAssignedBlk) extraCls += " blocking";
+
+      if (ps) {
+        if (isOpp && (ps.mode === "enemy_cr" || ps.mode === "any_enemy") && !(cr.kw & 1024)) {
+          extraCls += " targetable";
+          onClickJs = `battlePickTarget('enemy_cr','${cr.bid}')`;
+        } else if (!isOpp && ps.mode === "ally_cr" && !cr.pw) {
+          extraCls += " targetable-ally";
+          onClickJs = `battlePickTarget('ally_cr','${cr.bid}')`;
+        }
+      } else if (b.phase === "attack" && !isOpp && !cr.pw && !cr.tapped && !cr.sick && !(cr.kw & 512)) {
+        onClickJs = `battleToggleAttacker('${cr.bid}')`;
+      } else if (b.phase === "block") {
+        if (!isOpp && !cr.tapped && !cr.pw) onClickJs = `battleSelectBlocker('${cr.bid}')`;
+        else if (isOpp && isAtk && b.selBlocker) {
+          extraCls += " targetable";
+          onClickJs = `battleAssignBlockToAttacker('${cr.bid}')`;
+        }
+      } else if (b.phase === "main" && !isOpp && (cr.pw || cr.fx === "pump:1:0")) {
+        onClickJs = `battleActivatePermanent('${cr.bid}')`;
+      }
+
+      return `
+        <div class="bf-card ${extraCls}" ${onClickJs ? `onclick="${onClickJs}"` : ""}>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:3px;">
+            <span class="type-dot dot-${esc(cr.type)}"></span>
+            ${cr.pw ? `<span class="pt-pill" style="background:var(--accent2);">★${cr.loyalty}</span>` : `<span class="pt-pill">${eP}/${eT - cr.dmg}</span>`}
+          </div>
+          <div style="font-weight:800;margin:3px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" class="t-${esc(cr.type)}">${esc(cr.name)}</div>
+          <div style="display:flex;gap:3px;flex-wrap:wrap;">
+            ${cr.sick && !cr.pw ? `<span class="rar-tag">Zzz</span>` : ""}
+            ${cr.pw && !cr.pwUsed && !isOpp && b.phase==="main" ? `<span class="kw-chip">Tap +1</span>` : ""}
+            ${cr.fx==="pump:1:0" && !isOpp && b.phase==="main" ? `<span class="kw-chip">+1/+0</span>` : ""}
+            ${kws.map(k => `<span class="kw-chip">${esc(k.slice(0,7))}</span>`).join("")}
+            ${blockedBy > 0 ? ((cr.kw & 256) && blockedBy === 1 ? `<span class="badge red">⚠️Need 2</span>` : `<span class="badge green">🛡️${blockedBy}</span>`) : ""}
+          </div>
+        </div>
+      `;
+    };
+
+    const targetOppFace = ps && ps.mode === "any_enemy";
+
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal draft-modal">
+          <div class="arena-shell">
+            <div class="arena-bar ${targetOppFace ? "targetable" : ""}" ${targetOppFace ? `onclick="battlePickTarget('face')"` : ""}>
+              <div style="min-width:0;">
+                <div style="font-weight:900;font-size:13.5px;">🤖 ${esc(p1.name)} ${targetOppFace ? "<span class='badge red'>🎯 Hit Face!</span>" : ""}</div>
+                <div class="list-meta">Hand: ${p1.hand.length} · Lands: ${oppUntappedMana}/${p1.lands.length} · Deck: ${p1.lib.length}</div>
+              </div>
+              <div class="life-pill opp">❤️ ${p1.life}</div>
+            </div>
+
+            <div class="arena-log">
+              ${b.log.slice(0, 3).map(l => `<div>${esc(l)}</div>`).join("")}
+            </div>
+
+            ${ps ? `
+              <div class="target-banner">
+                <span>🎯 Pick target for <b>${esc(ps.card.name)}</b></span>
+                <button class="btn xs" onclick="UI.draftSession.battle.pendingSpell=null;renderDraftModal()">Cancel</button>
+              </div>
+            ` : b.phase === "attack" ? `
+              <div class="target-banner">
+                <span>⚔️ Tap creatures to attack (${b.attackers.length} selected)</span>
+                <div style="display:flex;gap:4px;">
+                  <button class="btn xs" onclick="battleAttackAll()">All</button>
+                  <button class="btn xs danger" onclick="battleConfirmPlayerAttack()">Strike!</button>
+                </div>
+              </div>
+            ` : b.phase === "block" ? `
+              <div class="target-banner">
+                <span>${b.selBlocker ? "🛡️ Now tap a red attacker to block!" : "🛡️ Tap your blocker, then an attacker"}</span>
+                <button class="btn xs primary" onclick="battleConfirmPlayerBlocks()">Resolve</button>
+              </div>
+            ` : ""}
+
+            <div class="bf-zone">
+              ${p1.creatures.length ? p1.creatures.map(cr => renderBfCard(p1, cr, true)).join("") : `<div class="list-meta" style="margin:auto;">Opponent battlefield empty</div>`}
+            </div>
+
+            <div class="bf-zone" style="border-color:var(--accent);">
+              ${p0.creatures.length ? p0.creatures.map(cr => renderBfCard(p0, cr, false)).join("") : `<div class="list-meta" style="margin:auto;">Your battlefield — play Lands &amp; Creatures below!</div>`}
+            </div>
+
+            <div class="arena-bar">
+              <div style="min-width:0;">
+                <div style="font-weight:900;font-size:13.5px;">Turn ${b.turn} · Mana ${myUntappedMana}/${p0.lands.length}</div>
+                <div class="list-meta">Land drop: ${p0.landsPlayedThisTurn ? "Used" : "Ready"} · Deck: ${p0.lib.length}</div>
+              </div>
+              <div class="life-pill">❤️ ${p0.life}</div>
+            </div>
+
+            ${b.phase === "mulligan" ? `
+              <div class="btn-row">
+                <button class="btn primary" onclick="battleMulligan(false)">✅ Keep 7-Card Hand</button>
+                ${!b.mulliganUsed ? `<button class="btn amber" onclick="battleMulligan(true)">🔄 Free Mulligan</button>` : ""}
+              </div>
+            ` : b.phase === "over" ? `
+              <button class="btn primary block" style="min-height:44px;" onclick="finishActiveBattleRound()">
+                ${b.winner === 0 ? "🏆 Claim Round Victory!" : "➡️ Continue to Next Round"}
+              </button>
+            ` : b.phase === "main" ? `
+              <div class="btn-row">
+                <button class="btn danger sm" onclick="battleEnterCombat()" ${b.combatedThisTurn ? "disabled" : ""}>⚔️ ${b.combatedThisTurn ? "Attacked" : "Combat"}</button>
+                <button class="btn primary sm" onclick="battleEndPlayerTurn()">End Turn ▶</button>
+                <button class="btn xs" style="flex:0 0 auto;" onclick="simCurrentDraftRound()">⚡ Sim</button>
+              </div>
+            ` : ""}
+
+            <div class="hand-strip">
+              ${p0.hand.map(c => {
+                const pl = getCardPlay(c);
+                const isLand = pl[2] === "BL" || pl[2] === "LA";
+                const canPlay = b.phase === "main" && (isLand ? p0.landsPlayedThisTurn === 0 : !!findManaPayment(p0, pl[1], pl[0]));
+                const fxShort = describeFxShort(c);
+                const kws = kwNamesFromMask(pl[5]).slice(0, 2);
+                return `
+                  <div class="hand-card ${canPlay ? "playable" : "unplayable"}" onclick="battlePlayHandCard('${c.bid}')">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:3px;">
+                      <span class="type-dot dot-${esc(c.type)}"></span>
+                      ${pl[1] ? `<span class="mana-pill">${esc(pl[1])}</span>` : `<span class="rar-tag">LAND</span>`}
+                    </div>
+                    <div style="font-size:11px;line-height:1.18;margin:4px 0 3px;" class="t-name t-${esc(c.type)}">${esc(c.name)}</div>
+                    <div style="font-size:9.5px;color:var(--muted);">
+                      ${pl[2] === "CR" ? `<span class="pt-pill">${pl[3]}/${pl[4]}</span> ` : ""}${esc(fxShort)}
+                      ${kws.length ? `<div style="margin-top:2px;">${kws.map(k => `<span class="kw-chip">${esc(k.slice(0,7))}</span>`).join(" ")}</div>` : ""}
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (ds.stage === "summary" && ds.payoutSummary) {
+    const sum = ds.payoutSummary;
+    const title = sum.wins === 3 ? "🥇 3–0 POD CHAMPION!" : sum.wins === 2 ? "🥈 2–1 RUNNER-UP!" : `🏆 DRAFT COMPLETE (${sum.wins}–${sum.losses})`;
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal draft-modal">
+          <div class="pack-stage" style="background:linear-gradient(135deg,#7c3aed,#f59e0b);margin-top:0;">
+            <div style="font-size:11.5px;font-weight:800;opacity:0.92;">${ds.mode === "chaos" ? "🎲 CHAOS DRAFT" : "🏆 MTG BOOSTER DRAFT"}</div>
+            <div style="font-size:23px;font-weight:900;margin:4px 0;">${title}</div>
+            <div style="font-size:12px;opacity:0.94;">
+              ${sum.prizePacks > 0 ? `+${sum.prizePacks} ${esc(sum.prizeSet?.short || "MTG")} Prize Pack${sum.prizePacks>1?"s":""} → Backroom · ` : ""}+${sum.repGain} Rep${sum.cashBonus > 0 ? ` · +${fmtMoney(sum.cashBonus)}` : ""}
+            </div>
+          </div>
+
+          <div class="stat-box" style="margin-bottom:10px;">
+            <div style="font-weight:800;font-size:12.5px;margin-bottom:3px;">📦 All ${sum.keptCount} Drafted Cards Kept! (${fmtMoney(sum.totalVal)} Era Value)</div>
+            <div class="list-meta">🆕 ${sum.newBinder} slotted into Binder · 💎 ${sum.toSingles} sent to Singles Tray · Rest added to Bulk Box</div>
+          </div>
+
+          <div style="font-weight:800;font-size:12.5px;margin-bottom:5px;">✨ Top Drafted Keepers</div>
+          <div style="max-height:210px;overflow-y:auto;margin-bottom:12px;">
+            ${sum.topKeepers.map(c => `
+              <div class="list-row" style="padding:5px 0;">
+                <div class="list-left">
+                  <div class="list-name" style="font-size:12.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                    <span class="type-dot dot-${esc(c.type)}"></span>
+                    ${(c.isNew||c.isNewFoil)?"🆕 ":""}${cardNameHtml(c)}
+                    ${c.foil ? `<span class="rev-mini">✨Foil</span>` : ""}
+                  </div>
+                  <div class="list-meta">${esc(SETS_BY_ID[c.setId]?.short || c.setId)} → ${c.dest==="binder"?"Binder":c.dest==="singles"?"Singles Tray":"Bulk Box"}</div>
+                </div>
+                <b style="color:var(--accent);">${fmtMoney(c.val)}</b>
+              </div>
+            `).join("")}
+          </div>
+
+          <button class="btn primary block" onclick="closeModal();renderAll()">Awesome — Back to Shop!</button>
+        </div>
+      </div>
+    `;
   }
 }
 
