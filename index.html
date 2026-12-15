@@ -481,7 +481,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v2.0";
+const APP_VERSION = "v2.1";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -732,17 +732,120 @@ function getSetStatus(set) {
   return ageMo <= 24 ? "inprint" : "oop";
 }
 
+function isoToDecimalYear(iso) {
+  const dt = parseIsoDate(iso);
+  return dt.getUTCFullYear() + dt.getUTCMonth() / 12 + (dt.getUTCDate() - 1) / 365;
+}
+
+const MARKET_CURVE_PTS = [
+  [1993.0, 0.000],
+  [1996.0, 0.008],
+  [1999.0, 0.018],
+  [2003.0, 0.038],
+  [2008.0, 0.075],
+  [2012.0, 0.155],
+  [2016.0, 0.300],
+  [2019.0, 0.520],
+  [2021.5, 0.915],
+  [2024.0, 0.960],
+  [2027.0, 1.000]
+];
+
+function getHistoricalMarketIndex(year) {
+  if (year <= MARKET_CURVE_PTS[0][0]) return MARKET_CURVE_PTS[0][1];
+  const last = MARKET_CURVE_PTS[MARKET_CURVE_PTS.length - 1];
+  if (year >= last[0]) return last[1];
+  for (let i = 0; i < MARKET_CURVE_PTS.length - 1; i++) {
+    const [x0, v0] = MARKET_CURVE_PTS[i];
+    const [x1, v1] = MARKET_CURVE_PTS[i + 1];
+    if (year >= x0 && year <= x1) {
+      return v0 + ((year - x0) / (x1 - x0)) * (v1 - v0);
+    }
+  }
+  return 1.0;
+}
+
+function getMarketEraInfo(iso) {
+  const y = isoToDecimalYear(iso);
+  if (y < 2003) return { label: "90s Pokémania & Classic Era", badge: "90s Classic" };
+  if (y < 2010) return { label: "2000s Modern Frame & EX Era", badge: "2000s Era" };
+  if (y < 2017) return { label: "2010s Commander & Legacy Rise", badge: "2010s Rise" };
+  if (y < 2020) return { label: "Reserved List & Vintage Surge", badge: "Vintage Surge" };
+  if (y < 2022.8) return { label: "🔥 2020–21 Collectibles Boom!", badge: "🔥 TCG Boom" };
+  return { label: "Modern Collector Era", badge: "Modern Era" };
+}
+
+function getHistoricalCardBase(modernBase, set, refIso) {
+  const M = Math.max(0.05, Number(modernBase) || 0.15);
+  const maxIso = CATALOG_META?.builtAt || "2026-12-31";
+  const maxY = isoToDecimalYear(maxIso);
+  const curY = isoToDecimalYear(refIso);
+  if (curY >= maxY - 0.05 || !set) return +M.toFixed(2);
+
+  const relY = isoToDecimalYear(set.date);
+  const ageToModern = Math.max(0, maxY - relY);
+
+  let eraCap = 195.0;
+  if (relY <= 1995.5) eraCap = 11.0;
+  else if (relY <= 1998.9) eraCap = 15.0;
+  else if (set.game === "pokemon" && relY <= 2001.5) eraCap = 34.0;
+  else if (relY <= 2005.5) eraCap = 22.0;
+  else if (relY <= 2014.5) eraCap = 38.0;
+  else if (relY <= 2019.5) eraCap = 75.0;
+
+  const infl = Math.max(0.40, Math.min(1.0, 1.0 - ageToModern * 0.018));
+  let launch;
+  if (ageToModern <= 2.0) {
+    launch = M * infl;
+  } else {
+    const rawScaled = M * infl;
+    const knee = eraCap * 0.35;
+    if (rawScaled <= knee) {
+      launch = rawScaled;
+    } else {
+      launch = knee * (1.0 + 0.68 * Math.log(rawScaled / knee));
+    }
+    launch = Math.min(M, launch);
+  }
+
+  const cRel = getHistoricalMarketIndex(relY);
+  const cCur = getHistoricalMarketIndex(curY);
+  const cMax = getHistoricalMarketIndex(maxY);
+  const progress = cMax <= cRel + 1e-6 ? 1.0 : Math.max(0, Math.min(1, (cCur - cRel) / (cMax - cRel)));
+  const exp = M >= 500 ? 1.20 : M >= 50 ? 1.08 : 1.0;
+  const val = launch + Math.pow(progress, exp) * (M - launch);
+  return +Math.max(0.05, val).toFixed(2);
+}
+
 function getSetOopMultiplier(set) {
   if (!set) return 1;
   const ref = getEffectiveDate();
   const ageMo = monthsBetween(set.date, ref);
   if (ageMo <= 24) return 1.0;
-  const yrsOop = Math.max(0, (ageMo - 24) / 12);
+
+  const maxY = isoToDecimalYear(CATALOG_META?.builtAt || "2026-12-31");
+  const relY = isoToDecimalYear(set.date);
+  const curY = isoToDecimalYear(ref);
+  const totalOopYrs = Math.max(0.5, (maxY - relY) - 2.0);
+
+  const isP9 = set.id === "mtg_lea" || set.id === "mtg_leb";
+  const isEarlyGrail = ["mtg_2ed","mtg_arn","mtg_atq","mtg_leg"].includes(set.id);
   const isGrail = GRAIL_SETS.has(set.id);
-  const rate = isGrail ? 0.55 : (set.year <= 2000 ? 0.28 : set.era === "mtg_masters" ? 0.24 : 0.16);
-  const mult = 1 + Math.pow(yrsOop, 1.15) * rate;
-  const cap = (set.id === "mtg_lea" || set.id === "mtg_leb") ? 45 : isGrail ? 22 : 10;
-  return +Math.min(cap, mult).toFixed(2);
+
+  let maxMult;
+  if (isP9) maxMult = 55.0;
+  else if (isEarlyGrail) maxMult = 28.0;
+  else if (isGrail) maxMult = Math.min(22.0, 1.0 + totalOopYrs * 0.85);
+  else if (relY <= 2000) maxMult = Math.min(12.0, 1.0 + totalOopYrs * 0.42);
+  else maxMult = Math.min(8.0, 1.0 + totalOopYrs * (set.era === "mtg_masters" ? 0.34 : 0.24));
+
+  const cStart = getHistoricalMarketIndex(relY + 2.0);
+  const cCur = getHistoricalMarketIndex(curY);
+  const cMax = getHistoricalMarketIndex(maxY);
+  const prog = cMax <= cStart + 1e-6 ? 1.0 : Math.max(0, Math.min(1, (cCur - cStart) / (cMax - cStart)));
+  const earlyFloor = isP9 ? 0.14 : isEarlyGrail ? 0.08 : 0.03;
+  const eff = earlyFloor + (1.0 - earlyFloor) * Math.pow(prog, 1.05);
+  return +(1.0 + eff * (maxMult - 1.0)).toFixed(2);
 }
 
 // =====================================================================
@@ -1047,24 +1150,28 @@ function trendBadgeHtml(setId, numStr, typeCode) {
 }
 
 function getCardLiveValue(cardObj, grade = null, isFoil = false) {
-  const baseNormal = Number(cardObj.base) || 0.15;
+  const modernNormal = Number(cardObj.base) || 0.15;
   const set = SETS_BY_ID[cardObj.setId];
-  let base = baseNormal;
+  let modernTarget = modernNormal;
   if (isFoil) {
-    if (cardObj.foilBase && cardObj.foilBase > baseNormal) {
-      base = Number(cardObj.foilBase);
+    if (cardObj.foilBase && cardObj.foilBase > modernNormal) {
+      modernTarget = Number(cardObj.foilBase);
     } else if (set && set.game === "mtg") {
-      base = Math.max(0.45, +(baseNormal * (cardObj.rar === "M" ? 1.55 : cardObj.rar === "R" ? 1.65 : 2.15)).toFixed(2));
+      modernTarget = Math.max(0.45, +(modernNormal * (cardObj.rar === "M" ? 1.55 : cardObj.rar === "R" ? 1.65 : 2.15)).toFixed(2));
     } else {
-      base = Math.max(0.40, +(baseNormal * (cardObj.rar === "C" ? 2.35 : cardObj.rar === "U" ? 2.05 : 1.80)).toFixed(2));
+      modernTarget = Math.max(0.40, +(modernNormal * (cardObj.rar === "C" ? 2.35 : cardObj.rar === "U" ? 2.05 : 1.80)).toFixed(2));
     }
   }
-  let val = base * getCardMarketMod(cardObj.setId, cardObj.num, cardObj.type) * 1.10;
+  // Dynamically scale modern baseline price to the exact historical year you are playing in!
+  const eraBase = getHistoricalCardBase(modernTarget, set, getEffectiveDate());
+  let val = eraBase * getCardMarketMod(cardObj.setId, cardObj.num, cardObj.type) * 1.10;
   if (grade) {
-    const isVintage = set && set.year <= 2003;
-    const gMult = grade === 10 ? (isVintage ? 3.5 : 2.65) :
-                  grade === 9  ? (isVintage ? 1.65 : 1.35) :
-                  grade === 8  ? (isVintage ? 1.15 : 1.02) : 0.88;
+    const curY = isoToDecimalYear(getEffectiveDate());
+    const setAge = set ? Math.max(0, curY - isoToDecimalYear(set.date)) : 0;
+    const isVintageNow = setAge >= 8;
+    const gMult = grade === 10 ? (isVintageNow ? 3.5 : 2.65) :
+                  grade === 9  ? (isVintageNow ? 1.65 : 1.35) :
+                  grade === 8  ? (isVintageNow ? 1.15 : 1.02) : 0.88;
     val *= gMult;
   }
   return +val.toFixed(2);
@@ -1343,7 +1450,8 @@ function processPulledCard(c) {
     S.singles.push({
       uid: uid(), setId: c.setId, num: c.num, name: c.name,
       rar: c.rar, type: c.type, base: c.base, foilBase: c.foilBase || null,
-      foil: !!c.foil, grade: null, cert: null, loc: "tray"
+      foil: !!c.foil, grade: null, cert: null, loc: "tray",
+      pulledPrice: val, pulledYear: Number(getEffectiveDate().slice(0, 4))
     });
     dest = "singles";
   } else {
@@ -2041,10 +2149,12 @@ function moveBinderToSingles(setId, numStr, isFoil = false) {
   if (!map || !map[numStr] || !card) return;
   map[numStr]--;
   if (map[numStr] <= 0) delete map[numStr];
+  const curVal = getCardLiveValue(card, null, !!isFoil);
   S.singles.push({
     uid: uid(), setId, num: card.num, name: card.name, rar: card.rar,
     type: card.type, base: card.base, foilBase: card.foilBase || null,
-    foil: !!isFoil, grade: null, cert: null, loc: "tray"
+    foil: !!isFoil, grade: null, cert: null, loc: "tray",
+    pulledPrice: curVal, pulledYear: Number(getEffectiveDate().slice(0, 4))
   });
   closeModal();
   showToast(`💎 Moved ${card.name} to Singles Tray!`);
@@ -2205,7 +2315,7 @@ function renderMoversBlock() {
   return `
     <div class="card" style="padding:11px 12px;">
       <div class="card-hd" style="margin-bottom:6px;">
-        <div class="card-title" style="font-size:13px;">📈 Daily Card Market Movers</div>
+        <div class="card-title" style="font-size:13px;">📈 ${getEffectiveDate().slice(0,4)} Card Market Movers</div>
         ${surge ? `<span class="badge"><span class="type-dot dot-${esc(S.typeSurge.type)}"></span> ${surge.name} +${surgePct}%</span>` : ""}
       </div>
       <div class="mover-strip">${movers || `<div class="list-meta">Market stabilizing across Pokémon & Magic...</div>`}</div>
@@ -2291,7 +2401,7 @@ function viewShop() {
 
   return `
     <div class="ticker">
-      <div style="font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--accent2);margin-bottom:4px;">📰 ${formatPrettyDate(S.simDate)} Hobby Ticker · ${wd.full} (${wd.desc})</div>
+      <div style="font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--accent2);margin-bottom:4px;">📰 ${formatPrettyDate(getEffectiveDate())} · ${getMarketEraInfo(getEffectiveDate()).label} · ${wd.full} (${wd.desc})</div>
       ${S.news.map(n => `<div class="ticker-line"><span>•</span><span>${esc(n.text)}</span></div>`).join("")}
     </div>
 
@@ -2678,7 +2788,7 @@ function viewSinglesAndBulk() {
             <span class="type-dot dot-${esc(s.type)}"></span>
             ${cardNameHtml(s)} ${foilBadge} ${slabBadge}
           </div>
-          <div class="list-meta">${esc(set ? set.short : s.setId)} #${esc(s.num)} · <b style="color:var(--accent)">${fmtMoney(val)}</b> ${trendBadgeHtml(s.setId, s.num, s.type)}</div>
+          <div class="list-meta">${esc(set ? set.short : s.setId)} #${esc(s.num)} · <b style="color:var(--accent)">${fmtMoney(val)}</b> ${trendBadgeHtml(s.setId, s.num, s.type)}${(s.pulledPrice && s.pulledYear && Number(getEffectiveDate().slice(0,4)) > s.pulledYear && val > s.pulledPrice * 1.2) ? ` · <span class="trend-up">📈+${Math.round(((val / s.pulledPrice) - 1) * 100)}% since '${String(s.pulledYear).slice(-2)}</span>` : ""}</div>
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
           ${s.loc !== "case" ? `<button class="btn xs primary" onclick="setSingleLoc('${s.uid}','case')">Case</button>` : `<button class="btn xs" onclick="setSingleLoc('${s.uid}','tray')">Tray</button>`}
@@ -3073,8 +3183,8 @@ function viewManage() {
     <div class="card" style="border-top:4px solid var(--accent);">
       <div class="card-hd" style="margin-bottom:6px;">
         <div>
-          <div class="card-title">🕰️ Historical Timeline (${formatPrettyDate(S.simDate)})</div>
-          <div class="card-sub">${releasedCount} of ${SETS_LIST.length} historical sets unlocked</div>
+          <div class="card-title">🕰️ Historical Timeline (${formatPrettyDate(getEffectiveDate())})</div>
+          <div class="card-sub">${getMarketEraInfo(getEffectiveDate()).label} · ${releasedCount}/${SETS_LIST.length} sets unlocked</div>
         </div>
         <button class="btn xs ${S.settings.sandboxAll?'amber':''}" onclick="toggleSandboxMode()">${S.settings.sandboxAll ? "🔓 Sandbox ON" : "🕰️ Timeline"}</button>
       </div>
@@ -3510,6 +3620,7 @@ function openCardInspector(setId, numStr) {
           </div>
           <div style="font-size:11.5px;font-weight:700;text-align:center;">
             In Binder: Normal x${nCnt}${set.hasFoil ? ` · ✨ ${fLbl} x${fCnt}` : ""}
+            <div style="font-size:10px;color:var(--muted);margin-top:2px;">${S.settings.sandboxAll ? "2026 Sandbox Market Price" : `${formatPrettyDate(S.simDate)} Era Price · Appreciates over time!`}</div>
           </div>
         </div>
         <div style="display:flex;flex-direction:column;gap:7px;margin-top:12px;">
