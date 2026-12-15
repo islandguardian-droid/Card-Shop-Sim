@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Card Shop Sim v2.0 — Full Pokémon & MTG Catalog Builder
+Card Shop Sim v2.2 — Full Pokémon & MTG Catalog Builder (with MTG Draft & Combat Data)
 Generates compact lazy-loaded JSON files in data/ for GitHub Pages.
+100% backward compatible with v2.0/v2.1 index.html (MTG play stats stored at index 6).
 Uses only Python stdlib (no pip installs required).
 """
 import datetime
@@ -21,7 +22,7 @@ SETS_DIR = DATA_DIR / "sets"
 TODAY = datetime.date.today().isoformat()
 
 HEADERS = {
-    "User-Agent": "CardShopSimCatalogBuilder/2.0 (GitHubPages)",
+    "User-Agent": "CardShopSimCatalogBuilder/2.2 (GitHubPages)",
     "Accept": "application/json",
 }
 
@@ -78,6 +79,30 @@ PK_ICON_BOOSTS = {
     "erika": 1.5, "misty": 1.7, "sabrina": 1.7, "n": 1.6,
 }
 
+# Bitmask for the 13 MTG combat keywords supported by the Draft Battle Arena
+MTG_KW_BITS = {
+    "flying": 1,
+    "reach": 2,
+    "first strike": 4,
+    "deathtouch": 8,
+    "lifelink": 16,
+    "trample": 32,
+    "haste": 64,
+    "vigilance": 128,
+    "menace": 256,
+    "defender": 512,
+    "hexproof": 1024,
+    "shroud": 1024,
+    "ward": 1024,
+    "indestructible": 2048,
+    "double strike": 4096,
+}
+
+WORD_NUMS = {
+    "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4,
+    "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+}
+
 
 def fetch_json(url: str):
     req = urllib.request.Request(url, headers=HEADERS)
@@ -110,8 +135,15 @@ def sort_num_key(num_str: str):
     return ("zzz", 999999, str(num_str))
 
 
+def parse_small_num(tok: str, default: int = 1) -> int:
+    t = (tok or "").strip().lower()
+    if t.isdigit():
+        return int(t)
+    return WORD_NUMS.get(t, default)
+
+
 # =====================================================================
-# 1. MAGIC: THE GATHERING (Scryfall Sets + Default Cards Bulk Export)
+# 1. MAGIC: THE GATHERING (Scryfall Sets + Default Cards + Combat Stats)
 # =====================================================================
 def mtg_era(set_obj: dict) -> str:
     year = int((set_obj.get("released_at") or "2000")[:4])
@@ -143,7 +175,7 @@ def mtg_pack_pricing(set_obj: dict):
     code = set_obj.get("code", "")
     year = int((set_obj.get("released_at") or "2024")[:4])
     if code in ("lea", "leb"):
-        return (4.00, 1.90)  # Historical 1993 MSRP; game scales vintage OOP automatically
+        return (4.00, 1.90)
     if stype == "masters":
         return (11.00, 5.40)
     if code in ("mh1", "mh2", "mh3", "cmm"):
@@ -182,6 +214,262 @@ def mtg_rarity_code(rar: str) -> str:
         "common": "C", "uncommon": "U", "rare": "R",
         "mythic": "M", "special": "S", "bonus": "S"
     }.get(rar, "C")
+
+
+def compact_mana_cost(raw_cost: str) -> str:
+    if not raw_cost:
+        return ""
+    front = raw_cost.split("//")[0].strip()
+    syms = re.findall(r"\{([^}]+)\}", front)
+    out = []
+    for s in syms:
+        if "/" in s:
+            out.append(f"({s})")
+        else:
+            out.append(s)
+    return "".join(out)
+
+
+def parse_pt_value(raw, cmc: int, is_tou: bool = False) -> int:
+    if raw is None:
+        return 0
+    s = str(raw).strip()
+    if re.match(r"^-?\d+$", s):
+        return max(0, min(20, int(s)))
+    m = re.match(r"^(\d+)\+\*$", s)
+    if m:
+        return max(1, min(10, int(m.group(1)) + max(1, cmc // 2)))
+    base = max(1, min(6, cmc - (0 if is_tou else 1)))
+    return max(1, base)
+
+
+def mtg_extract_play_data(card: dict) -> list:
+    """
+    Returns compact 7-element play array for Draft & Sweet-Spot Battle Arena:
+    [cmc, costStr, cat, pow, tou, kwMask, fxTag]
+    """
+    faces = card.get("card_faces") or []
+    front = faces[0] if faces else card
+
+    tline = front.get("type_line") or card.get("type_line") or ""
+    raw_cost = front.get("mana_cost") if front.get("mana_cost") is not None else (card.get("mana_cost") or "")
+    oracle = front.get("oracle_text") if front.get("oracle_text") is not None else (card.get("oracle_text") or "")
+    ol = oracle.lower()
+    cmc = int(round(safe_float(card.get("cmc"), 0.0)))
+
+    # Card category
+    if "Basic" in tline and "Land" in tline:
+        cat = "BL"
+        cmc = 0
+    elif "Land" in tline:
+        cat = "LA"
+        cmc = 0
+    elif "Creature" in tline:
+        cat = "CR"
+    elif "Planeswalker" in tline:
+        cat = "PW"
+    elif "Instant" in tline:
+        cat = "IN"
+    elif "Sorcery" in tline:
+        cat = "SO"
+    elif "Enchantment" in tline:
+        cat = "EN"
+    elif "Artifact" in tline:
+        cat = "AR"
+    else:
+        cat = "SO"
+
+    cost_str = "" if cat in ("BL", "LA") else compact_mana_cost(raw_cost)
+
+    # Power / Toughness (or starting Loyalty for Planeswalkers)
+    pw_pow = 0
+    pw_tou = 0
+    if cat == "CR":
+        raw_p = front.get("power") if front.get("power") is not None else card.get("power")
+        raw_t = front.get("toughness") if front.get("toughness") is not None else card.get("toughness")
+        pw_pow = parse_pt_value(raw_p, cmc, is_tou=False)
+        pw_tou = max(1, parse_pt_value(raw_t, cmc, is_tou=True))
+    elif cat == "PW":
+        loy = front.get("loyalty") if front.get("loyalty") is not None else card.get("loyalty")
+        pw_tou = max(2, min(10, int(loy) if str(loy or "").isdigit() else 4))
+
+    # Evergreen keyword bitmask (check root keywords array + front oracle text)
+    kw_mask = 0
+    for kw in card.get("keywords") or []:
+        bit = MTG_KW_BITS.get(str(kw).lower())
+        if bit:
+            kw_mask |= bit
+    if cat == "CR":
+        for kw_name, bit in MTG_KW_BITS.items():
+            if re.search(rf"(?:^|[,;\n])\s*{re.escape(kw_name)}(?:\b|$)", ol):
+                kw_mask |= bit
+
+    fx = parse_mtg_effect(cat, cmc, tline, oracle, ol, card.get("produced_mana") or [])
+    return [cmc, cost_str, cat, pw_pow, pw_tou, kw_mask, fx]
+
+
+def parse_mtg_effect(cat: str, cmc: int, tline: str, oracle: str, ol: str, produced_mana: list) -> str:
+    # 1. Lands -> track produced mana colors
+    if cat in ("BL", "LA"):
+        cols = [c for c in produced_mana if c in ("W", "U", "B", "R", "G")]
+        if not cols:
+            if "any color" in ol:
+                cols = ["W", "U", "B", "R", "G"]
+            else:
+                for sub, col in (("Plains", "W"), ("Island", "U"), ("Swamp", "B"), ("Mountain", "R"), ("Forest", "G")):
+                    if sub in tline and col not in cols:
+                        cols.append(col)
+                if not cols:
+                    for sym in re.findall(r"add [^\n.]*?\{([WUBRG])\}", oracle, re.I):
+                        c = sym.upper()
+                        if c not in cols:
+                            cols.append(c)
+        return "mana:" + ("".join(cols) if cols else "C")
+
+    # 2. Artifacts / Mana rocks / Equipment
+    if cat == "AR":
+        if "equip" in ol:
+            m = re.search(r"equipped creature gets ([+-]\d+)/([+-]\d+)", ol)
+            if m:
+                return f"pump:{int(m.group(1))}:{int(m.group(2))}"
+            return "pump:1:1"
+        if re.search(r"add \{[wubrgc]\}\{[wubrgc]\}\{[wubrgc]\}", ol) or "add three mana" in ol:
+            return "mana:3"
+        if re.search(r"add \{c\}\{c\}", ol) or "add two mana" in ol:
+            return "mana:2"
+        if "add " in ol and ("mana" in ol or re.search(r"add \{[wubrgc]\}", ol)):
+            return "mana:1"
+
+    # 3. Enchantments: Anthems & Auras
+    if cat == "EN":
+        m_anth = re.search(r"creatures you control get \+(\d+)/\+(\d+)", ol)
+        if m_anth:
+            return f"anthem:{int(m_anth.group(1))}:{int(m_anth.group(2))}"
+        if "aura" in tline.lower():
+            m_aura = re.search(r"enchanted creature gets ([+-]\d+)/([+-]\d+)", ol)
+            if m_aura:
+                p, t = int(m_aura.group(1)), int(m_aura.group(2))
+                if p < 0 or t < 0:
+                    return f"debuff:{abs(t)}"
+                return f"pump:{p}:{t}"
+            if "can't attack" in ol or "doesn't untap" in ol:
+                return "kill"
+
+    # 4. Creatures: ETB triggers & mana dorks
+    if cat == "CR":
+        if re.search(r"\{t\}:\s*add ", ol):
+            cols = [c for c in produced_mana if c in ("W", "U", "B", "R", "G")]
+            return "mana:" + (cols[0] if cols else "1")
+        if "enters" in ol:
+            m_dmg = re.search(r"enters[^.]*deals (\d+) damage", ol)
+            if m_dmg:
+                return f"etb_dmg:{min(8, int(m_dmg.group(1)))}"
+            if re.search(r"enters[^.]*(destroy|exile) target (?:[^.\n]{0,38}\b)?creature", ol):
+                return "etb_kill"
+            if re.search(r"enters[^.]*return target creature[^.]*to its owner", ol):
+                return "etb_bounce"
+            m_draw = re.search(r"enters[^.]*draw (a|\d+|two|three) card", ol)
+            if m_draw:
+                return f"etb_draw:{min(3, parse_small_num(m_draw.group(1), 1))}"
+            m_tok = re.search(r"enters[^.]*create (a|an|one|two|three|\d+) (\d+)/(\d+)", ol)
+            if m_tok:
+                return f"etb_tok:{min(4, parse_small_num(m_tok.group(1), 1))}:{m_tok.group(2)}:{m_tok.group(3)}"
+            m_gain = re.search(r"enters[^.]*you gain (\d+) life", ol)
+            if m_gain:
+                return f"etb_gain:{min(8, int(m_gain.group(1)))}"
+            m_pump = re.search(r"enters[^.]*gets \+(\d+)/\+(\d+)", ol)
+            if m_pump:
+                return f"etb_pump:{min(5, int(m_pump.group(1)))}:{min(5, int(m_pump.group(2)))}"
+        if re.search(r":\s*[^\n.]*gets \+1/\+0", ol):
+            return "pump:1:0"
+        return ""
+
+    # 5. Planeswalkers
+    if cat == "PW":
+        if "draw" in ol:
+            return "pw_draw"
+        if "destroy" in ol or "exile target" in ol or "deals " in ol or "sacrifices a creature" in ol:
+            return "pw_kill"
+        if "create " in ol:
+            return "pw_tok"
+        return "pw_pump"
+
+    # 6. Instants, Sorceries & remaining Non-Creature Spells
+    if re.search(r"(destroy|exile) all creatures", ol):
+        return "wipe"
+    m_all_dmg = re.search(r"deals (\d+) damage to each creature", ol)
+    if m_all_dmg:
+        return f"wipe:{min(8, int(m_all_dmg.group(1)))}"
+
+    # Hard creature removal (Terror, Doom Blade, Swords to Plowshares, Diabolic Edict, etc.)
+    if re.search(r"(destroy|exile) target (?:[^.\n]{0,38}\b)?creature", ol) or re.search(r"target (?:opponent|player) sacrifices a creature", ol):
+        return "kill"
+
+    # Debuff removal (-N/-N)
+    m_deb = re.search(r"target creature gets -(\d+)/-(\d+)", ol)
+    if m_deb:
+        return f"debuff:{min(10, int(m_deb.group(2)))}"
+
+    # Bounce
+    if re.search(r"return target (?:nonland )?(?:creature|permanent)[^.]*to its owner", ol):
+        return "bounce"
+
+    # Counterspell
+    if "counter target" in ol and "spell" in ol:
+        return "counter"
+
+    # Drain life
+    m_drn = re.search(r"loses (\d+) life and you gain (\d+) life", ol)
+    if m_drn:
+        return f"drain:{min(10, int(m_drn.group(1)))}"
+
+    # Direct damage (fixed or X)
+    m_dmg = re.search(r"deals (\d+) damage to (?:any target|target creature or planeswalker|target creature|target opponent|target player)", ol)
+    if m_dmg:
+        amt = min(12, int(m_dmg.group(1)))
+        if "target creature" in ol and "any target" not in ol and "player" not in ol and "opponent" not in ol:
+            return f"dmgc:{amt}"
+        return f"dmg:{amt}"
+    if re.search(r"deals x damage", ol):
+        return "dmg:X"
+
+    # Token makers
+    m_tok = re.search(r"create (a|an|one|two|three|four|\d+) (\d+)/(\d+)", ol)
+    if m_tok:
+        cnt = min(5, parse_small_num(m_tok.group(1), 1))
+        return f"tok:{cnt}:{m_tok.group(2)}:{m_tok.group(3)}"
+
+    # Pump spells (+P/+T)
+    m_pump = re.search(r"target creature gets \+(\d+)/\+(\d+)", ol)
+    if m_pump:
+        return f"pump:{min(10, int(m_pump.group(1)))}:{min(10, int(m_pump.group(2)))}"
+
+    # Card draw
+    m_draw = re.search(r"draw (a|one|two|three|four|\d+) card", ol)
+    if m_draw:
+        return f"draw:{min(4, parse_small_num(m_draw.group(1), 1))}"
+
+    # Discard
+    m_disc = re.search(r"discards? (a|one|two|three|\d+) card", ol)
+    if m_disc:
+        return f"discard:{min(3, parse_small_num(m_disc.group(1), 1))}"
+
+    # Land ramp / mana rituals
+    if "search your library for" in ol and "land" in ol:
+        return "ramp:1"
+    if re.search(r"add \{[wubrgc]\}\{[wubrgc]\}\{[wubrgc]\}", ol):
+        return "mana:3"
+
+    # Tap / freeze creatures
+    if re.search(r"tap (?:up to )?(two|three|\d+|target) creature", ol):
+        return "tap:2" if ("two" in ol or "up to" in ol) else "tap:1"
+
+    # Life gain
+    m_gain = re.search(r"you gain (\d+) life", ol)
+    if m_gain:
+        return f"gain:{min(12, int(m_gain.group(1)))}"
+
+    return ""
 
 
 def build_mtg(tmp_dir: Path):
@@ -257,10 +545,10 @@ def build_mtg(tmp_dir: Path):
                 }
                 usd = round(base_map.get(rar, 0.20), 2)
         usd = round(max(0.10, usd), 2)
-        entry = [cnum, card.get("name", "Unknown"), rar, col, usd]
-        if usd_f > 0 and not allowed[code].get("nonfoil_only"):
-            entry.append(round(max(usd * 1.15, usd_f), 2))
-        cards_by_set[code][cnum] = entry
+        foil_val = round(max(usd * 1.15, usd_f), 2) if (usd_f > 0 and not allowed[code].get("nonfoil_only")) else 0
+        play_arr = mtg_extract_play_data(card)
+        # Index 0..5 match v2.0/v2.1 contract exactly; Index 6 adds MTG play stats for v2.2+ Draft Arena!
+        cards_by_set[code][cnum] = [cnum, card.get("name", "Unknown"), rar, col, usd, foil_val, play_arr]
 
     print("Streaming Scryfall bulk file...")
     if is_gz:
@@ -335,7 +623,7 @@ def build_mtg(tmp_dir: Path):
             if c[4] >= 12.0:
                 chase_entries.append([sid, c[0], c[1], c[2], c[3], c[4]])
 
-    print(f"Built {len(set_entries)} MTG sets.")
+    print(f"Built {len(set_entries)} MTG sets with combat & draft stats.")
     return set_entries, chase_entries
 
 
@@ -565,6 +853,8 @@ def main():
 
     total_cards = sum(s["count"] for s in all_sets)
     index_payload = {
+        "catalogSchema": 2,
+        "mtgPlayStats": True,
         "builtAt": TODAY,
         "totalSets": len(all_sets),
         "totalCards": total_cards,
@@ -578,8 +868,8 @@ def main():
         json.dump(all_chases, f, separators=(",", ":"), ensure_ascii=False)
 
     print(
-        f"DONE! {len(all_sets)} total sets ({len(pk_sets)} Pokémon, {len(mtg_sets)} MTG), "
-        f"{total_cards:,} cards."
+        f"DONE! Schema v2 | {len(all_sets)} total sets ({len(pk_sets)} Pokémon, {len(mtg_sets)} MTG), "
+        f"{total_cards:,} cards (MTG Draft & Combat stats ready)."
     )
 
 
