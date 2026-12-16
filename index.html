@@ -590,7 +590,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v2.3";
+const APP_VERSION = "v2.4";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1083,7 +1083,8 @@ function defaultState() {
       minSinglesVal: 5,
       autoReorder: false,
       daysPerShift: 30, // 14 (~2w), 30 (~1mo), 90 (~3mo)
-      sandboxAll: false
+      sandboxAll: false,
+      cubeStops: "always"
     },
     upgrades: { shelves: 0, singlesCase: 0, tables: 0, online: 0, vaultClimate: 0 },
     staff: { clerk: false, stocker: false, singles: false, host: false },
@@ -6087,18 +6088,36 @@ function triggerPermanentEtb(b, pi, perm, afterCb = null) {
 // =====================================================================
 // CASTING, STACK & RESPONSE WINDOWS
 // =====================================================================
-function canPlayerRespondNow(b) {
+function isInstantPriorityPhase(b) {
+  return b && (b.phase === "stack_resp" || b.phase === "combat_trick" || b.phase === "upkeep_stop" || b.phase === "end_stop");
+}
+
+function isCounterOnlyCard(card) {
+  const f = card?.spec?.fx || card?.spec?.etb?.fx || "";
+  return f.startsWith("counter") || f === "mana_drain" || f === "memory_lapse";
+}
+
+function canPlayerActInstant(b, includeCounters = true) {
   const p0 = b.p[0];
-  // Check playable Instants/Flash in hand
+  const hasStack = (b.stack && b.stack.length > 0);
+  // Check playable Instants / Flash / Cycling in hand
   for (const c of p0.hand) {
-    if (c.cat === "IN" || (c.kw & 16384) || c.spec?.flashExtra) {
-      const cost = c.spec?.flashExtra ? combineCosts(c.cost, c.spec.flashExtra) : c.cost;
-      if (c.spec?.split) {
-        if (c.spec.split.some(sp => findManaPayment(b, 0, sp.cost))) return true;
-      } else if (findManaPayment(b, 0, cost) || canPayAltCost(b, 0, c)) {
-        return true;
+    const sp = c.spec || {};
+    if (c.cat === "IN" || (c.kw & 16384) || sp.flashExtra) {
+      if (isCounterOnlyCard(c) && (!includeCounters || !hasStack)) {
+        // Pure counterspell needs a spell on the stack
+      } else {
+        const cost = sp.flashExtra ? combineCosts(c.cost, sp.flashExtra) : c.cost;
+        if (sp.split) {
+          if (sp.split.some(h => findManaPayment(b, 0, h.cost))) return true;
+        } else {
+          const req = parseCostReqs(cost);
+          const canPay = !!findManaPayment(b, 0, cost, req.hasX ? 1 : 0) || canPayAltCost(b, 0, c);
+          if (canPay && (!sp.target || getLegalTargets(b, 0, sp.target, c).length > 0)) return true;
+        }
       }
     }
+    if (sp.cycle && findManaPayment(b, 0, sp.cycle)) return true;
   }
   // Check instant-speed activated abilities on board
   for (const perm of p0.bf) {
@@ -6107,7 +6126,17 @@ function canPlayerRespondNow(b) {
       if (!act.sorc && canActivateAbility(b, 0, perm, act)) return true;
     }
   }
+  // Check instant-speed Flashback & GY abilities in graveyard
+  for (const c of p0.grave) {
+    const sp = c.spec || {};
+    if (sp.fb && c.cat === "IN" && findManaPayment(b, 0, sp.fb) && (!sp.fbLife || p0.life > sp.fbLife)) return true;
+    if (sp.gyAct && findManaPayment(b, 0, sp.gyAct.cost)) return true;
+  }
   return false;
+}
+
+function canPlayerRespondNow(b) {
+  return canPlayerActInstant(b, true);
 }
 
 function canPayAltCost(b, pi, card) {
@@ -6229,10 +6258,10 @@ function resolveTopOfStack(b, doneCb = null) {
   });
 }
 
-function aiCheckCounterStack(b) {
-  if (!b.stack.length) return false;
+function aiCheckCounterStack(b, onDone) {
+  if (!b.stack.length) { onDone(); return; }
   const top = b.stack[b.stack.length - 1];
-  if (top.casterIdx !== 0) return false;
+  if (top.casterIdx !== 0) { onDone(); return; }
   const ai = b.p[1];
   const counters = ai.hand.filter(c => {
     const f = c.spec?.fx || c.spec?.etb?.fx || "";
@@ -6247,15 +6276,15 @@ function aiCheckCounterStack(b) {
       if (c.cat === "CR") {
         const perm = spawnPermFromCard(c, 1);
         ai.bf.push(perm);
-        resolveFx(b, 1, "counter", { card: c });
+        resolveFx(b, 1, "counter", { card: c, afterCb: onDone });
       } else {
-        resolveFx(b, 1, c.spec.fx, { card: c });
         ai.grave.push(c);
+        resolveFx(b, 1, c.spec.fx, { card: c, afterCb: onDone });
       }
-      return true;
+      return;
     }
   }
-  return false;
+  onDone();
 }
 
 function castCardNow(b, pi, card, opts = {}) {
@@ -6282,12 +6311,17 @@ function castCardNow(b, pi, card, opts = {}) {
     b.stack.push(item);
 
     if (pi === 0) {
-      // Check if AI wants to counter our spell!
-      aiCheckCounterStack(b);
-      if (b.choice) { renderDraftModal(); return; }
-      resolveTopOfStack(b, () => {
-        if (b.phase === "stack_resp" && !b.stack.length) b.phase = b.resumePhase || "main";
-        renderDraftModal();
+      // Check if AI wants to counter our spell, then resolve stack cleanly!
+      aiCheckCounterStack(b, () => {
+        resolveTopOfStack(b, () => {
+          if (b.phase === "stack_resp" && !b.stack.length) {
+            const cb = b.afterStackCb;
+            b.afterStackCb = null;
+            b.phase = b.resumePhase || "main";
+            if (cb && !checkBattleWinner(b)) { cb(); return; }
+          }
+          renderDraftModal();
+        });
       });
     } else {
       // AI cast a spell — let Player respond if they hold instant-speed interaction!
@@ -6346,7 +6380,12 @@ function startDraftBattleRound() {
     p: [p0, p1],
     turn: 1,
     active: 0,
-    phase: "mulligan", // mulligan | main | attack | block | combat_trick | stack_resp | over
+    phase: "mulligan", // mulligan | upkeep_stop | main | attack | block | combat_trick | end_stop | stack_resp | over
+    phaseOwner: 0,
+    stepTitle: "",
+    stepBtn: "Continue ▶",
+    onPhaseContinue: null,
+    alwaysStops: (S.settings.cubeStops || "always") === "always",
     mulliganUsed: false,
     combatedThisTurn: false,
     stack: [],
@@ -6378,9 +6417,44 @@ function battleMulligan(take) {
     bLog(b, "🔄 Free mulligan — drew a fresh 7-card hand!");
     renderDraftModal(); return;
   }
-  b.phase = "main";
-  bLog(b, "▶️ Turn 1 — Your Main Phase! Play a Land or Mox to begin.");
+  const enterTurn1Main = () => {
+    b.phase = "main";
+    b.phaseOwner = 0;
+    bLog(b, "▶️ Turn 1 — Your Main Phase! Play a Land or Mox to begin.");
+    renderDraftModal();
+  };
+  if (b.alwaysStops || canPlayerActInstant(b, false)) {
+    b.phase = "upkeep_stop";
+    b.phaseOwner = 0;
+    b.stepTitle = "⏳ YOUR UPKEEP (Turn 1)";
+    b.stepBtn = "Main Phase ▶";
+    b.onPhaseContinue = enterTurn1Main;
+    bLog(b, "⏳ Turn 1 Upkeep — Cast Instants / Abilities or continue to Main Phase.");
+    renderDraftModal();
+    return;
+  }
+  enterTurn1Main();
+}
+
+function battleToggleStops() {
+  const b = UI.draftSession?.battle;
+  if (!b) return;
+  b.alwaysStops = !b.alwaysStops;
+  S.settings.cubeStops = b.alwaysStops ? "always" : "smart";
+  saveState();
+  showToast(b.alwaysStops ? "⏸️ Phase Stops: Always (every Upkeep & End Step)" : "⚡ Phase Stops: Smart (only when you have instants/abilities)");
   renderDraftModal();
+}
+
+function battleContinuePhase() {
+  const b = UI.draftSession?.battle;
+  if (!b || (b.phase !== "upkeep_stop" && b.phase !== "end_stop")) return;
+  if (b.choice || b.pendingTarget) return showToast("Finish your current selection first.");
+  const cb = b.onPhaseContinue;
+  b.onPhaseContinue = null;
+  emptyManaPool(b.p[0]);
+  emptyManaPool(b.p[1]);
+  if (cb) cb();
 }
 
 function beginTurnSequence(b, pi, onMainReady) {
@@ -6606,10 +6680,9 @@ function beginTurnSequence(b, pi, onMainReady) {
     });
   }
 
-  const runNext = () => {
+  const proceedToDrawAndMain = () => {
     cleanupStateBased(b);
     if (checkBattleWinner(b)) { renderDraftModal(); return; }
-    if (queue.length) { queue.shift()(runNext); return; }
     // 3. DRAW STEP (skip if Necropotence / Yawgmoth's Bargain!)
     const skipDraw = bp.bf.some(p => p.spec?.skipDraw);
     if (!skipDraw) {
@@ -6623,12 +6696,34 @@ function beginTurnSequence(b, pi, onMainReady) {
     }
     onMainReady();
   };
+
+  const runNext = () => {
+    cleanupStateBased(b);
+    if (checkBattleWinner(b)) { renderDraftModal(); return; }
+    if (queue.length) { queue.shift()(runNext); return; }
+    // UPKEEP PRIORITY STOP (Both Players' Turns — before Draw Step!)
+    if (b.alwaysStops || canPlayerActInstant(b, false)) {
+      b.phase = "upkeep_stop";
+      b.phaseOwner = pi;
+      b.stepTitle = pi === 0 ? "⏳ YOUR UPKEEP (Before Draw)" : `⏳ ${bp.name.toUpperCase()}'S UPKEEP (Before Draw)`;
+      b.stepBtn = pi === 0 ? "Draw Card ▶" : "Continue ▶";
+      b.onPhaseContinue = proceedToDrawAndMain;
+      bLog(b, pi === 0 ? "⏳ Your Upkeep — Cast Instants / Abilities before Draw!" : `⏳ ${bp.name}'s Upkeep — Cast Instants / Abilities (e.g. Rishadan Port, Tutors) or Continue!`);
+      renderDraftModal();
+      return;
+    }
+    proceedToDrawAndMain();
+  };
   runNext();
 }
 
 function runEndStepAndSwap(b, pi, onNextTurn) {
   const bp = b.p[pi];
-  // End-step triggers
+  // Empty Main/Combat mana pools upon entering End Step
+  emptyManaPool(b.p[0]);
+  emptyManaPool(b.p[1]);
+
+  // Beginning-of-End-Step triggers
   [...bp.bf].forEach(p => {
     if (p.endSac) { bLog(b, `🔥 ${p.name} sacrificed at end step.`); movePermToZone(b, pi, p, "grave"); }
     else if (p.endBounce) { bLog(b, `↩️ ${p.name} bounced to hand at end step.`); movePermToZone(b, pi, p, "hand"); }
@@ -6643,31 +6738,55 @@ function runEndStepAndSwap(b, pi, onNextTurn) {
     while (bp.necroExile.length) bp.hand.push(bp.necroExile.pop());
     bLog(b, `💀 Necropotence put ${n} exiled card(s) into ${bp.name}'s hand.`);
   }
-  // Cleanup temporary buffs, damage, manlands, mana pools
-  [0,1].forEach(oi => {
-    emptyManaPool(b.p[oi]);
-    b.p[oi].bf.forEach(p => {
-      p.dmg = 0; p.tempP = 0; p.tempT = 0; p.tempKw = 0; p.tempProt = [];
-      p.regen = 0; p.swappedPt = false; p.cantRegen = false; p.manland = null;
-    });
-  });
+  cleanupStateBased(b);
+  if (checkBattleWinner(b)) { renderDraftModal(); return; }
 
-  const afterHandTrim = () => {
-    if (checkBattleWinner(b)) { renderDraftModal(); return; }
-    if (bp.extraTurns > 0) {
-      bp.extraTurns--;
-      bLog(b, `⏳ ${bp.name} begins their Extra Turn!`);
-      onNextTurn(pi);
-    } else {
-      onNextTurn(1 - pi);
+  const proceedToCleanupAndNext = () => {
+    // Deliver any new Necropotence exiles activated during End Step
+    if (bp.necroExile.length) {
+      const n = bp.necroExile.length;
+      while (bp.necroExile.length) bp.hand.push(bp.necroExile.pop());
+      bLog(b, `💀 Necropotence put ${n} exiled card(s) into ${bp.name}'s hand.`);
     }
+    // Cleanup temporary buffs, damage, manlands, mana pools
+    [0,1].forEach(oi => {
+      emptyManaPool(b.p[oi]);
+      b.p[oi].bf.forEach(p => {
+        p.dmg = 0; p.tempP = 0; p.tempT = 0; p.tempKw = 0; p.tempProt = [];
+        p.regen = 0; p.swappedPt = false; p.cantRegen = false; p.manland = null;
+      });
+    });
+
+    const afterHandTrim = () => {
+      if (checkBattleWinner(b)) { renderDraftModal(); return; }
+      if (bp.extraTurns > 0) {
+        bp.extraTurns--;
+        bLog(b, `⏳ ${bp.name} begins their Extra Turn!`);
+        onNextTurn(pi);
+      } else {
+        onNextTurn(1 - pi);
+      }
+    };
+
+    if (bp.hand.length > 7) {
+      promptDiscardCards(b, pi, bp.hand.length - 7, null, afterHandTrim, "Cleanup: Discard down to 7");
+      return;
+    }
+    afterHandTrim();
   };
 
-  if (bp.hand.length > 7) {
-    promptDiscardCards(b, pi, bp.hand.length - 7, null, afterHandTrim, "Cleanup: Discard down to 7");
+  // END STEP PRIORITY STOP (Both Players' Turns — before Cleanup & Turn Pass!)
+  if (b.alwaysStops || canPlayerActInstant(b, false)) {
+    b.phase = "end_stop";
+    b.phaseOwner = pi;
+    b.stepTitle = pi === 0 ? "🌙 YOUR END STEP" : `🌙 ${bp.name.toUpperCase()}'S END STEP`;
+    b.stepBtn = pi === 0 ? "Pass Turn ▶" : "Start Your Turn ▶";
+    b.onPhaseContinue = proceedToCleanupAndNext;
+    bLog(b, pi === 0 ? "🌙 Your End Step — Cast Instants / Abilities or Pass Turn." : `🌙 ${bp.name}'s End Step — Cast Instants / Abilities before your Untap!`);
+    renderDraftModal();
     return;
   }
-  afterHandTrim();
+  proceedToCleanupAndNext();
 }
 
 // =====================================================================
@@ -6682,7 +6801,7 @@ function battleClickHandCard(bid) {
   const sp = card.spec || {};
   const isInstantSpeed = card.cat === "IN" || (card.kw & 16384) || !!sp.flashExtra;
   const isMain = b.phase === "main" && b.active === 0;
-  const canCastTiming = isMain || ((b.phase === "stack_resp" || b.phase === "combat_trick") && isInstantSpeed);
+  const canCastTiming = isMain || (isInstantPriorityPhase(b) && isInstantSpeed);
 
   // Land drop (only in your Main Phase)
   if (card.cat === "LA") {
@@ -6853,7 +6972,7 @@ function battleClickHandCard(bid) {
   }
 
   // Cycling (instant speed!)
-  if (sp.cycle && (isMain || b.phase === "stack_resp" || b.phase === "combat_trick")) {
+  if (sp.cycle && (isMain || isInstantPriorityPhase(b))) {
     const cPay = findManaPayment(b, 0, sp.cycle);
     opts.push({
       lbl: `🔄 Cycle ({${sp.cycle}}: Discard & Draw 1)`,
@@ -6926,7 +7045,7 @@ function battleClickPermanent(ownerPi, bid) {
 
   // 4. Inspect Oracle text + Activate abilities on own permanents
   const opts = [];
-  if (ownerPi === 0 && (b.phase === "main" || b.phase === "stack_resp" || b.phase === "combat_trick")) {
+  if (ownerPi === 0 && (b.phase === "main" || isInstantPriorityPhase(b))) {
     // Manual tap-for-mana option for floating mana (handy for Ritual/Lotus/Cradle/etc.!)
     if (perm.spec?.mana && !perm.tapped && !(isCreature(perm) && perm.sick && !isLand(perm)) && !isArrested(b, perm)) {
       const m = perm.spec.mana;
@@ -7023,7 +7142,7 @@ function battleOpenGraveyard() {
   p0.grave.forEach(c => {
     const sp = c.spec || {};
     if (sp.fb) {
-      const okTiming = isMain || ((b.phase === "stack_resp" || b.phase === "combat_trick") && c.cat === "IN");
+      const okTiming = isMain || (isInstantPriorityPhase(b) && c.cat === "IN");
       const pay = findManaPayment(b, 0, sp.fb);
       const lifeOk = !sp.fbLife || p0.life > sp.fbLife;
       items.push({
@@ -7051,10 +7170,11 @@ function battleOpenGraveyard() {
       });
     } else if (sp.gyAct) {
       const pay = findManaPayment(b, 0, sp.gyAct.cost);
+      const okGyTime = isMain || isInstantPriorityPhase(b);
       items.push({
         card: c,
         lbl: `⚡ ${sp.gyAct.lbl}`,
-        disabled: !pay,
+        disabled: !(pay && okGyTime),
         run: () => {
           const fp = findManaPayment(b, 0, sp.gyAct.cost);
           if (!fp) return;
@@ -7887,6 +8007,14 @@ function renderDraftModal() {
                 </div>
                 <div class="oracle-mini">${esc(b.stack[b.stack.length-1].card.oracle || b.stack[b.stack.length-1].card.typeLine)} — Tap an Instant/ability below to respond!</div>
               </div>
+            ` : (b.phase === "upkeep_stop" || b.phase === "end_stop") ? `
+              <div class="stack-banner">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <span>${esc(b.stepTitle || (b.phase === "upkeep_stop" ? "⏳ UPKEEP" : "🌙 END STEP"))}</span>
+                  <button class="btn xs primary" onclick="battleContinuePhase()">${esc(b.stepBtn || "Continue ▶")}</button>
+                </div>
+                <div class="oracle-mini">Priority stop — cast Instants, Cycle, tap Lands/Creatures, or check Graveyard, then continue!</div>
+              </div>
             ` : b.phase === "combat_trick" ? `
               <div class="stack-banner">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
@@ -7923,11 +8051,12 @@ function renderDraftModal() {
             <!-- Player Status -->
             <div class="arena-bar ${myFaceTargetable?"targetable":""}" ${myFaceTargetable?`onclick="battlePickFaceTarget(0)"`:""}>
               <div style="min-width:0;">
-                <div style="font-weight:900;font-size:13px;">Turn ${b.turn} · Mana ${myMana} · ${landSummary(p0)}</div>
+                <div style="font-weight:900;font-size:12.5px;">T${b.turn} · ${b.phase==="upkeep_stop"?(b.phaseOwner===0?"Your Upkeep":"Opp Upkeep"):b.phase==="end_stop"?(b.phaseOwner===0?"Your End":"Opp End"):b.phase==="main"?"Main":b.phase==="attack"?"Attack":b.phase==="block"?"Block":b.phase==="combat_trick"?"Tricks":b.phase==="stack_resp"?"Stack":"Duel"} · Mana ${myMana} · ${landSummary(p0)}</div>
                 <div class="list-meta">Land: ${p0.landsPlayed?"Used":"Ready"} · Deck ${p0.lib.length} ${hasThreshold(p0)?"· ✨Threshold!":""}</div>
                 ${poolPills()}
               </div>
-              <div style="display:flex;align-items:center;gap:5px;">
+              <div style="display:flex;align-items:center;gap:4px;">
+                <button class="btn xs ${b.alwaysStops?"":"amber"}" onclick="battleToggleStops()" title="Toggle Upkeep & End Step Stops">${b.alwaysStops?"⏸️ Stops":"⚡ Smart"}</button>
                 <button class="btn xs ${gyPlayable?"amber":""}" onclick="battleOpenGraveyard()">🪦 ${p0.grave.length}</button>
                 <div class="life-pill">❤️ ${p0.life}</div>
               </div>
@@ -7956,7 +8085,7 @@ function renderDraftModal() {
                 const sp = c.spec || {};
                 const isMain = b.phase === "main" && b.active === 0;
                 const isInst = c.cat === "IN" || (c.kw & 16384) || !!sp.flashExtra;
-                const okTime = isMain || ((b.phase === "stack_resp" || b.phase === "combat_trick") && isInst);
+                const okTime = isMain || (isInstantPriorityPhase(b) && isInst);
                 let playable = false;
                 if (c.cat === "LA") playable = isMain && p0.landsPlayed === 0;
                 else if (okTime) {
@@ -7967,7 +8096,7 @@ function renderDraftModal() {
                     playable = !!findManaPayment(b, 0, costStr, req.hasX ? 1 : 0) || canPayAltCost(b, 0, c);
                   }
                 }
-                if (!playable && sp.cycle && (isMain || b.phase === "stack_resp" || b.phase === "combat_trick") && findManaPayment(b, 0, sp.cycle)) playable = true;
+                if (!playable && sp.cycle && (isMain || isInstantPriorityPhase(b)) && findManaPayment(b, 0, sp.cycle)) playable = true;
 
                 return `
                   <div class="hand-card ${playable?"playable":"unplayable"}" onclick="battleClickHandCard('${c.bid}')">
