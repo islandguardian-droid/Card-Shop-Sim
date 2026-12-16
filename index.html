@@ -590,7 +590,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v2.4";
+const APP_VERSION = "v2.5";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1072,6 +1072,7 @@ function defaultState() {
     shelf: starter.shelf,
     backroom: starter.backroom,
     vault: [],
+    pendingPrizes: [],
     playEvent: "pk_league",
     binder: {},       // sparse: { [setId]: { [numStr]: count } }
     binderFoil: {},   // sparse: Rev Holos (Pokémon) / Traditional Foils (MTG)
@@ -1157,6 +1158,7 @@ function loadState() {
     merged.pricing = { ...def.pricing, ...(parsed.pricing || {}) };
     merged.binder = parsed.binder || {};
     merged.binderFoil = parsed.binderFoil || {};
+    merged.pendingPrizes = Array.isArray(parsed.pendingPrizes) ? parsed.pendingPrizes : [];
     if (!merged.news || !merged.news.length) rollMorningNews(merged);
     if (merged.phase === "open") merged.phase = "morning";
     return merged;
@@ -2370,8 +2372,9 @@ function renderTopbar() {
 
 function renderBottomNav() {
   const ripReady = Object.values(S.backroom).reduce((a,b) => a + (b || 0), 0);
+  const prizeReady = (S.pendingPrizes || []).reduce((a,p) => a + (p.count || 0), 0);
   const gradesReady = S.gradingQueue.filter(g => g.done).length;
-  const ripBadge = gradesReady > 0 ? `🏅${gradesReady}` : (ripReady > 0 ? ripReady : "");
+  const ripBadge = prizeReady > 0 ? `🎁${prizeReady}` : (gradesReady > 0 ? `🏅${gradesReady}` : (ripReady > 0 ? ripReady : ""));
 
   const tabs = [
     { id:"shop", ico:"🏪", label:"Shop" },
@@ -2442,6 +2445,29 @@ function renderMoversBlock() {
 }
 
 // ---------------- TAB 1: SHOP ----------------
+function renderPendingPrizesBanner() {
+  const list = (S.pendingPrizes || []).filter(p => p.count > 0);
+  if (!list.length) return "";
+  return list.map(p => {
+    const set = SETS_BY_ID[p.setId];
+    return `
+      <div class="card" style="border:2px solid var(--accent2);background:var(--accent2-light);">
+        <div class="card-hd" style="margin-bottom:6px;">
+          <div>
+            <div class="card-title">🎁 Unclaimed Prize Packs (${p.count}× ${esc(set ? set.short : p.setId)})</div>
+            <div class="card-sub">${esc(p.label)} — rip them now or add them to your shop inventory!</div>
+          </div>
+          <button class="btn xs amber" onclick="openPrizeClaimModal('${p.uid}')">Open</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn sm amber" onclick="claimPrizeRip('${p.uid}',false)">✨ Rip Now</button>
+          <button class="btn sm" onclick="claimPrizeToInventory('${p.uid}')">📦 Add to Inventory</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
 function viewShop() {
   const wd = weekdayInfo();
   const shelfUsed = getShelfUsed(), shelfCap = getShelfCap();
@@ -2523,6 +2549,7 @@ function viewShop() {
       ${S.news.map(n => `<div class="ticker-line"><span>•</span><span>${esc(n.text)}</span></div>`).join("")}
     </div>
 
+    ${renderPendingPrizesBanner()}
     ${newRelHtml}
     ${renderMoversBlock()}
 
@@ -2823,6 +2850,7 @@ function viewRipPacks() {
     .slice(0, 6);
 
   return `
+    ${renderPendingPrizesBanner()}
     <div class="card">
       <div class="card-hd">
         <div class="card-title">⚙️ Smart Rip Settings</div>
@@ -3536,12 +3564,28 @@ function renderRipModal() {
                 </div>
               `).join("")}
             </div>
-            <div class="btn-row">
-              <button class="btn" onclick="closeModal()">Done</button>
-              ${hasMoreOwn
-                ? `<button class="btn amber" onclick="startRip('${r.sku}','${nextSrc}')">✨ Rip Another!</button>`
-                : `<button class="btn amber" onclick="startRip('${r.sku}','buy')">⚡ Buy & Rip (${fmtMoney(getItemWholesale(r.sku))})</button>`}
-            </div>
+            ${(() => {
+              const remPrize = r.prizeUid ? (S.pendingPrizes || []).find(x => x.uid === r.prizeUid) : null;
+              if (remPrize && remPrize.count > 0) {
+                return `
+                  <div style="display:flex;flex-direction:column;gap:7px;">
+                    <button class="btn amber block" onclick="claimPrizeRip('${remPrize.uid}',false)">✨ Rip Next Prize Pack (${remPrize.count} left)</button>
+                    <div class="btn-row">
+                      ${remPrize.count > 1 ? `<button class="btn primary sm" onclick="claimPrizeRip('${remPrize.uid}',true)">💥 Crack Rest (${remPrize.count})</button>` : ""}
+                      <button class="btn sm" onclick="claimPrizeToInventory('${remPrize.uid}')">📦 Rest to Inventory</button>
+                    </div>
+                  </div>
+                `;
+              }
+              return `
+                <div class="btn-row">
+                  <button class="btn" onclick="closeModal()">Done</button>
+                  ${hasMoreOwn
+                    ? `<button class="btn amber" onclick="startRip('${r.sku}','${nextSrc}')">✨ Rip Another!</button>`
+                    : `<button class="btn amber" onclick="startRip('${r.sku}','buy')">⚡ Buy & Rip (${fmtMoney(getItemWholesale(r.sku))})</button>`}
+                </div>
+              `;
+            })()}
           `}
         </div>
       </div>
@@ -4498,9 +4542,16 @@ function finalizeCubePod() {
   S.stats.draftsPlayed = (S.stats.draftsPlayed || 0) + 1;
   if (wins === 3) S.stats.draftTrophies = (S.stats.draftTrophies || 0) + 1;
 
+  let prizeUid = null;
   if (prizePacks > 0 && ds.prizeSetId) {
-    const pSku = makeSku(ds.prizeSetId, "pack");
-    S.backroom[pSku] = (S.backroom[pSku] || 0) + prizePacks;
+    prizeUid = uid();
+    if (!Array.isArray(S.pendingPrizes)) S.pendingPrizes = [];
+    S.pendingPrizes.push({
+      uid: prizeUid,
+      setId: ds.prizeSetId,
+      count: prizePacks,
+      label: wins === 3 ? "🥇 3–0 Cube Champion" : wins === 2 ? "🥈 2–1 Cube Runner-Up" : "🥉 1–2 Cube Finish"
+    });
   }
   if (cashBonus > 0) {
     S.cash = +(S.cash + cashBonus).toFixed(2);
@@ -4509,12 +4560,127 @@ function finalizeCubePod() {
   addRep(repGain);
 
   ds.payoutSummary = {
-    wins, losses, prizePacks, prizeSet: ds.prizeSetId ? SETS_BY_ID[ds.prizeSetId] : null,
+    wins, losses, prizePacks, prizeUid,
+    prizeSet: ds.prizeSetId ? SETS_BY_ID[ds.prizeSetId] : null,
     cashBonus, repGain
   };
   ds.stage = "summary";
   saveState();
   renderAll();
+}
+
+function claimPrizeToInventory(prizeUid) {
+  if (!Array.isArray(S.pendingPrizes)) S.pendingPrizes = [];
+  const idx = S.pendingPrizes.findIndex(x => x.uid === prizeUid);
+  if (idx === -1) { closeModal(); renderAll(); return; }
+  const entry = S.pendingPrizes.splice(idx, 1)[0];
+  const sku = makeSku(entry.setId, "pack");
+  S.backroom[sku] = (S.backroom[sku] || 0) + entry.count;
+  const set = SETS_BY_ID[entry.setId];
+  saveState();
+  closeModal();
+  renderAll();
+  showToast(`📦 Added ${entry.count}× ${set ? set.short : "Prize"} Pack${entry.count>1?"s":""} to Backroom Inventory!`);
+}
+
+async function claimPrizeRip(prizeUid, crackAll = false) {
+  if (!Array.isArray(S.pendingPrizes)) S.pendingPrizes = [];
+  const idx = S.pendingPrizes.findIndex(x => x.uid === prizeUid);
+  if (idx === -1) { closeModal(); renderAll(); return; }
+  const entry = S.pendingPrizes[idx];
+  const set = SETS_BY_ID[entry.setId];
+  const sku = makeSku(entry.setId, "pack");
+  const info = parseSku(sku);
+  if (!set || !info) return;
+
+  let cards;
+  try {
+    showToast(`Loading ${set.short}...`);
+    cards = await ensureSetLoaded(entry.setId);
+  } catch (e) {
+    return showToast("❌ Could not load set data file.");
+  }
+
+  // Re-verify entry still exists after async load
+  const curIdx = S.pendingPrizes.findIndex(x => x.uid === prizeUid);
+  if (curIdx === -1) return;
+  const curEntry = S.pendingPrizes[curIdx];
+  const ripQty = crackAll ? curEntry.count : 1;
+  curEntry.count -= ripQty;
+  const remAfter = Math.max(0, curEntry.count);
+  if (curEntry.count <= 0) S.pendingPrizes.splice(curIdx, 1);
+
+  UI.draftSession = null;
+
+  if (ripQty === 1) {
+    const raw = rollOnePack(set, cards, false);
+    const processed = raw.map(processPulledCard);
+    S.stats.packsRipped += 1;
+    addRep(4);
+    UI.ripSession = {
+      mode: "single", sku, setId: entry.setId, title: `${set.short} Prize Pack`,
+      sealedVal: getItemLivePrice(sku, false),
+      cards: processed, idx: 0, flippedAll: false,
+      prizeUid: remAfter > 0 ? prizeUid : null
+    };
+  } else {
+    const allPulled = [];
+    for (let p = 0; p < ripQty; p++) {
+      rollOnePack(set, cards, false).forEach(c => allPulled.push(processPulledCard(c)));
+    }
+    S.stats.packsRipped += ripQty;
+    addRep(Math.min(45, ripQty * 2));
+    const totalVal = allPulled.reduce((a,c) => a + c.val, 0);
+    const newCount = allPulled.filter(c => c.isNew || c.isNewFoil).length;
+    const bulkAdded = allPulled.filter(c => c.dest === "bulk").length;
+    const topHits = [...allPulled]
+      .filter(c => RARITY_INFO[c.rar]?.hit || c.foil || c.val >= S.settings.minSinglesVal)
+      .sort((a,b) => b.val - a.val)
+      .slice(0, 16);
+    UI.ripSession = {
+      mode: "box", sku, setId: entry.setId, title: `${set.short} Prize Packs`,
+      packs: ripQty, sealedVal: +(getItemLivePrice(sku, false) * ripQty).toFixed(2),
+      totalVal, newCount, bulkAdded, topHits
+    };
+  }
+  saveState();
+  renderAll();
+}
+
+function openPrizeClaimModal(prizeUid) {
+  const entry = (S.pendingPrizes || []).find(x => x.uid === prizeUid);
+  if (!entry) return;
+  const set = SETS_BY_ID[entry.setId];
+  const sku = makeSku(entry.setId, "pack");
+  const packMkt = getItemLivePrice(sku, false);
+  const totalMkt = +(packMkt * entry.count).toFixed(2);
+  document.getElementById("modal-root").innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+      <div class="modal" style="text-align:center;">
+        <div class="pack-stage" style="background:linear-gradient(135deg,${set ? set.accent : '#b45309'},${set ? set.accent2 : '#7c3aed'});margin-top:0;">
+          <div style="font-size:11.5px;font-weight:800;opacity:0.92;">🎁 ${esc(entry.label)}</div>
+          <div style="font-size:22px;font-weight:900;margin:4px 0;">${entry.count}× ${esc(set ? set.name : entry.setId)}</div>
+          <div style="font-size:12px;opacity:0.94;">Sealed Prize Booster Pack${entry.count>1?"s":""} · Est. Value ${fmtMoney(totalMkt)}</div>
+        </div>
+        <div class="card-sub" style="margin-bottom:12px;">
+          Crack your prize packs open right now, or add them to your shop's Backroom inventory to sell or vault!
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn amber block" style="min-height:44px;" onclick="claimPrizeRip('${entry.uid}',false)">
+            ✨ Rip Prize Pack${entry.count>1?"s (1-by-1)":""}
+          </button>
+          ${entry.count > 1 ? `
+            <button class="btn primary block" onclick="claimPrizeRip('${entry.uid}',true)">
+              💥 Crack All ${entry.count} Prize Packs at Once
+            </button>
+          ` : ""}
+          <button class="btn block" onclick="claimPrizeToInventory('${entry.uid}')">
+            📦 Add ${entry.count} Pack${entry.count>1?"s":""} to Inventory (Backroom)
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 function abandonDraftPod() {
@@ -8119,10 +8285,14 @@ function renderDraftModal() {
     return;
   }
 
-  // STAGE 5: POD SUMMARY & CURRENT-BLOCK PRIZE PACKS
+  // STAGE 5: POD SUMMARY & PRIZE PACK DECISION POPUP
   if (ds.stage === "summary" && ds.payoutSummary) {
     const sum = ds.payoutSummary;
     const title = sum.wins === 3 ? "🥇 3–0 CUBE CHAMPION!" : sum.wins === 2 ? "🥈 2–1 RUNNER-UP!" : `🏆 POD COMPLETE (${sum.wins}–${sum.losses})`;
+    const pendingEntry = sum.prizeUid ? (S.pendingPrizes || []).find(x => x.uid === sum.prizeUid) : null;
+    const pSku = sum.prizeSet ? makeSku(sum.prizeSet.id, "pack") : null;
+    const pMkt = (pSku && pendingEntry) ? +(getItemLivePrice(pSku, false) * pendingEntry.count).toFixed(2) : 0;
+
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal draft-modal">
@@ -8130,20 +8300,39 @@ function renderDraftModal() {
             <div style="font-size:11.5px;font-weight:800;opacity:0.92;">🏆 301-CARD POWERED CLASSIC CUBE</div>
             <div style="font-size:23px;font-weight:900;margin:4px 0;">${title}</div>
             <div style="font-size:12px;opacity:0.94;">
-              ${sum.prizePacks > 0 ? `+${sum.prizePacks} ${esc(sum.prizeSet?.short || "Current Block")} Prize Pack${sum.prizePacks>1?"s":""} → Backroom · ` : ""}+${sum.repGain} Rep${sum.cashBonus > 0 ? ` · +${fmtMoney(sum.cashBonus)}` : ""}
+              +${sum.repGain} Rep${sum.cashBonus > 0 ? ` · +${fmtMoney(sum.cashBonus)} Cash` : ""}${sum.prizePacks > 0 ? ` · 🎁 ${sum.prizePacks} Prize Pack${sum.prizePacks>1?"s":""}!` : ""}
             </div>
           </div>
 
-          <div class="stat-box" style="margin-bottom:12px;">
+          <div class="stat-box" style="margin-bottom:10px;">
             <div style="font-weight:800;font-size:12.5px;margin-bottom:4px;">Match Results</div>
             ${ds.results.map(r => `<div style="font-size:12px;font-weight:700;">Round ${r.round} vs ${esc(r.opp)}: <span style="color:${r.won?'var(--accent)':'var(--danger)'};">${r.won?"WIN ✅":"LOSS ❌"}</span>${r.simmed?" (Simmed)":""}</div>`).join("")}
-            <div class="list-meta" style="margin-top:6px;">House Cube cards were sleeved &amp; returned to the Cube box — your prize packs are waiting in your Backroom to rip or sell!</div>
+            <div class="list-meta" style="margin-top:5px;">House Cube cards were sleeved &amp; returned to the Cube box.</div>
           </div>
 
-          <div class="btn-row">
-            <button class="btn amber" onclick="closeModal();UI.ripSub='rip';switchTab('rip')">✨ Rip Prize Packs</button>
-            <button class="btn primary" onclick="closeModal();renderAll()">Back to Shop</button>
-          </div>
+          ${pendingEntry ? `
+            <div class="stat-box" style="margin-bottom:12px;border:1.5px solid var(--accent2);background:var(--accent2-light);">
+              <div style="font-weight:900;font-size:13.5px;margin-bottom:2px;">🎁 You Won ${pendingEntry.count}× ${esc(sum.prizeSet?.name || "Current Block")} Pack${pendingEntry.count>1?"s":""}!</div>
+              <div class="list-meta" style="margin-bottom:9px;">
+                ${sum.prizeSet ? `${sum.prizeSet.year} · Sealed Est. ${fmtMoney(pMkt)} · ` : ""}What do you want to do with your prize packs?
+              </div>
+              <div style="display:flex;flex-direction:column;gap:7px;">
+                <button class="btn amber block" style="min-height:44px;font-size:14px;" onclick="claimPrizeRip('${pendingEntry.uid}',false)">
+                  ✨ Rip Prize Pack${pendingEntry.count>1?"s (1-by-1)":""}
+                </button>
+                ${pendingEntry.count > 1 ? `
+                  <button class="btn primary block" onclick="claimPrizeRip('${pendingEntry.uid}',true)">
+                    💥 Crack All ${pendingEntry.count} Prize Packs at Once
+                  </button>
+                ` : ""}
+                <button class="btn block" onclick="claimPrizeToInventory('${pendingEntry.uid}')">
+                  📦 Add ${pendingEntry.count} Pack${pendingEntry.count>1?"s":""} to Inventory (Backroom)
+                </button>
+              </div>
+            </div>
+          ` : `
+            <button class="btn primary block" onclick="closeModal();renderAll()">Back to Shop</button>
+          `}
         </div>
       </div>
     `;
