@@ -577,6 +577,34 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
   text-align: left; cursor: pointer; font-size: 12px;
 }
 
+
+/* Meta Card Inspector & Monthly Price Chart (v2.8) */
+.meta-card-row {
+  cursor: pointer; padding: 8px 8px; margin: 0 -8px; border-radius: 10px;
+  transition: background 0.12s ease, transform 0.08s ease;
+}
+.meta-card-row:active { background: var(--card2); transform: scale(0.99); }
+.meta-oracle-box {
+  text-align: left; padding: 10px 11px; border-radius: 12px;
+  background: var(--card2); border: 1.5px solid var(--border);
+  margin: 10px 0; font-size: 12.5px; line-height: 1.45;
+}
+.price-chart-box {
+  background: var(--card2); border: 1.5px solid var(--border);
+  border-radius: 14px; padding: 10px 10px 8px; margin: 10px 0; text-align: left;
+}
+.price-chart-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.price-month-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px;
+}
+.price-month-cell {
+  padding: 5px 4px; border-radius: 8px; background: var(--card);
+  border: 1px solid var(--border); text-align: center; font-size: 10px;
+}
+.price-month-cell.ban { border-color: var(--danger); background: var(--danger-light); }
+.price-month-cell.rumor { border-color: var(--accent2); background: var(--accent2-light); }
+.price-month-cell.cur { border-color: var(--accent); background: var(--accent-light); }
+
 </style>
 </head>
 <body class="on-start">
@@ -590,7 +618,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v2.7";
+const APP_VERSION = "v2.8";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1066,6 +1094,9 @@ const PRO_META_ERAS = [
     ]
   }
 ];
+
+
+const META_CARD_DB = {"Memory Jar":["mA","5","Artifact","{T}, Sacrifice Memory Jar: Each player exiles all cards from their hand face down and draws seven cards. At the beginning of the next end step, each player discards their hand and returns to their hand each card they exiled this way.","mtg_ulg",42.0],"Yawgmoth's Will":["mB","2B","Sorcery","Until end of turn, you may play lands and cast spells from your graveyard. If a card would be put into your graveyard from anywhere this turn, exile that card instead.","mtg_usg",185.0],"Windfall":["mU","2U","Sorcery","Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way.","mtg_usg",5.5],"Time Spiral":["mU","4UU","Sorcery","Exile Time Spiral. Each player shuffles their graveyard and hand into their library, then draws seven cards. You untap up to six lands.","mtg_usg",135.0],"Lin Sivvi, Defiant Hero":["mW","1WW","Legendary Creature — Human Rebel (1/3)","{X}, {T}: Search your library for a Rebel permanent card with mana value X or less, put it onto the battlefield, then shuffle. {3}: Put target Rebel card from your graveyard on the bottom of your library.","mtg_nms",14.0],"Replenish":["mW","3W","Sorcery","Return all enchantment cards from your graveyard to the battlefield. (Auras with nothing to enchant remain in your graveyard.)","mtg_uds",115.0],"Arcbound Ravager":["mA","2","Artifact Creature — Beast (0/0)","Sacrifice an artifact: Put a +1/+1 counter on Arcbound Ravager. Modular 1 (Enters with a +1/+1 counter; when it dies, you may put its +1/+1 counters on target artifact creature.)","mtg_dst",18.0],"Skullclamp":["mA","1","Artifact — Equipment","Equipped creature gets +1/-1. Whenever equipped creature dies, draw two cards. Equip {1}","mtg_dst",9.5],"Disciple of the Vault":["mB","B","Creature — Human Cleric (1/1)","Whenever an artifact is put into a graveyard from the battlefield, you may have target opponent lose 1 life.","mtg_mrd",2.5],"Chrome Mox":["mA","0","Artifact","Imprint — When Chrome Mox enters, you may exile a nonartifact, nonland card from your hand. {T}: Add one mana of any of the exiled card's colors.","mtg_mrd",88.0],"Aether Vial":["mA","1","Artifact","At the beginning of your upkeep, you may put a charge counter on Aether Vial. {T}: You may put a creature card with mana value equal to the number of charge counters on Aether Vial from your hand onto the battlefield.","mtg_dst",22.0],"Cranial Plating":["mA","2","Artifact — Equipment","Equipped creature gets +1/+0 for each artifact you control. {B}{B}: Attach Cranial Plating to target creature you control. Equip {1}","mtg_5dn",2.2],"Tooth and Nail":["mG","5GG","Sorcery","Choose one — Search your library for up to two creature cards, reveal them, put them into your hand, then shuffle; or put up to two creature cards from your hand onto the battlefield. Entwine {2}","mtg_mrd",16.0],"Dark Confidant":["mB","1B","Creature — Human Wizard (2/1)","At the beginning of your upkeep, reveal the top card of your library and put that card into your hand. You lose life equal to its mana value.","mtg_rav",24.0],"Lightning Helix":["mM","RW","Instant","Lightning Helix deals 3 damage to any target and you gain 3 life.","mtg_rav",2.5],"Remand":["mU","1U","Instant","Counter target spell. If that spell is countered this way, put it into its owner's hand instead of into that player's graveyard. Draw a card.","mtg_rav",3.5],"Watery Grave":["mL","","Land — Island Swamp","({T}: Add {U} or {B}.) As Watery Grave enters, you may pay 2 life. If you don't, it enters tapped.","mtg_rav",18.0],"Steam Vents":["mL","","Land — Island Mountain","({T}: Add {U} or {R}.) As Steam Vents enters, you may pay 2 life. If you don't, it enters tapped.","mtg_gpt",17.0],"Breeding Pool":["mL","","Land — Forest Island","({T}: Add {G} or {U}.) As Breeding Pool enters, you may pay 2 life. If you don't, it enters tapped.","mtg_dis",22.0],"Tarmogoyf":["mG","1G","Creature — Lhurgoyf (*/1+*)","Tarmogoyf's power is equal to the number of card types among cards in all graveyards and its toughness is equal to that number plus 1.","mtg_fut",34.0],"Bitterblossom":["mB","1B","Kindred Enchantment — Faerie","At the beginning of your upkeep, you lose 1 life and create a 1/1 black Faerie Rogue creature token with flying.","mtg_mor",28.0],"Cryptic Command":["mU","1UUU","Instant","Choose two — Counter target spell; or return target permanent to its owner's hand; or tap all creatures your opponents control; or draw a card.","mtg_lrw",14.0],"Thoughtseize":["mB","B","Sorcery","Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.","mtg_lrw",26.0],"Mutavault":["mL","","Land","{T}: Add {C}. {1}: Mutavault becomes a 2/2 creature with all creature types until end of turn. It's still a land.","mtg_mor",12.0],"Vendilion Clique":["mU","1UU","Legendary Creature — Faerie Wizard (3/1)","Flash, flying. When Vendilion Clique enters, look at target player's hand. You may choose a nonland card from it. If you do, that player reveals it, puts it on the bottom of their library, then draws a card.","mtg_mor",11.0],"Bloodbraid Elf":["mM","2RG","Creature — Elf Berserker (3/2)","Haste. Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost.)","mtg_arb",3.5],"Blightning":["mM","1BR","Sorcery","Blightning deals 3 damage to target player or planeswalker. That player or that planeswalker's controller discards two cards.","mtg_ala",1.5],"Maelstrom Pulse":["mM","1BG","Sorcery","Destroy target nonland permanent and all other permanents with the same name as that permanent.","mtg_arb",3.5],"Goblin Guide":["mR","R","Creature — Goblin Scout (2/2)","Haste. Whenever Goblin Guide attacks, defending player reveals the top card of their library. If it's a land card, that player puts it into their hand.","mtg_zen",8.5],"Scalding Tarn":["mL","","Land","{T}, Pay 1 life, Sacrifice Scalding Tarn: Search your library for an Island or Mountain card, put it onto the battlefield, then shuffle.","mtg_zen",28.0],"Verdant Catacombs":["mL","","Land","{T}, Pay 1 life, Sacrifice Verdant Catacombs: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle.","mtg_zen",24.0],"Jace, the Mind Sculptor":["mU","2UU","Legendary Planeswalker — Jace (Loyalty 3)","+2: Look at the top card of target player's library; you may put it on the bottom. 0: Draw three cards, then put two cards from your hand on top of your library. -1: Return target creature to its owner's hand. -12: Exile all cards from target player's library, then that player shuffles their hand into their library.","mtg_wwk",44.0],"Stoneforge Mystic":["mW","1W","Creature — Kor Artificer (1/2)","When Stoneforge Mystic enters, you may search your library for an Equipment card, reveal it, put it into your hand, then shuffle. {1}{W}, {T}: Put an Equipment card from your hand onto the battlefield.","mtg_wwk",26.0],"Sword of Feast and Famine":["mA","3","Artifact — Equipment","Equipped creature gets +2/+2 and has protection from black and from green. Whenever equipped creature deals combat damage to a player, that player discards a card and you untap all lands you control. Equip {2}","mtg_mbs",34.0],"Batterskull":["mA","5","Artifact — Equipment","Living weapon (Enters with a 0/0 black Germ token attached). Equipped creature gets +4/+4 and has vigilance and lifelink. {3}: Return Batterskull to its owner's hand. Equip {5}","mtg_nph",9.0],"Squadron Hawk":["mW","1W","Creature — Bird (1/1)","Flying. When Squadron Hawk enters, you may search your library for up to three cards named Squadron Hawk, reveal them, put them into your hand, then shuffle.","mtg_m11",1.2],"Snapcaster Mage":["mU","1U","Creature — Human Wizard (2/1)","Flash. When Snapcaster Mage enters, target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost.","mtg_isd",24.0],"Liliana of the Veil":["mB","1BB","Legendary Planeswalker — Liliana (Loyalty 3)","+1: Each player discards a card. -2: Target player sacrifices a creature. -6: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice.","mtg_isd",22.0],"Delver of Secrets":["mU","U","Creature — Human Wizard (1/1)","At the beginning of your upkeep, look at the top card of your library. You may reveal that card. If an instant or sorcery card is revealed this way, transform Delver of Secrets into Insectile Aberration (3/2 Flying).","mtg_isd",2.5],"Restoration Angel":["mW","3W","Creature — Angel (3/4)","Flash, flying. When Restoration Angel enters, you may exile target non-Angel creature you control, then return that card to the battlefield under your control.","mtg_avr",2.8],"Cavern of Souls":["mL","","Land","As Cavern of Souls enters, choose a creature type. {T}: Add {C}. {T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.","mtg_avr",46.0],"Geist of Saint Traft":["mM","1WU","Legendary Creature — Spirit Cleric (2/2)","Hexproof. Whenever Geist of Saint Traft attacks, create a 4/4 white Angel creature token with flying that's tapped and attacking. Exile that token at end of combat.","mtg_isd",4.5],"Siege Rhino":["mM","1WBG","Creature — Rhino (4/5)","Trample. When Siege Rhino enters the battlefield, each opponent loses 3 life and you gain 3 life.","mtg_ktk",2.2],"Thought-Knot Seer":["mA","3C","Creature — Eldrazi (4/4)","When Thought-Knot Seer enters, target opponent reveals their hand. You choose a nonland card from it and exile that card. When Thought-Knot Seer leaves the battlefield, target opponent draws a card.","mtg_ogw",7.5],"Reality Smasher":["mA","4C","Creature — Eldrazi (5/5)","Trample, haste. Whenever Reality Smasher becomes the target of a spell an opponent controls, counter that spell unless its controller discards a card.","mtg_ogw",5.5],"Eye of Ugin":["mL","","Legendary Land","Colorless Eldrazi spells you cast cost {2} less to cast. {7}, {T}: Search your library for a colorless creature card, reveal it, put it into your hand, then shuffle.","mtg_wwk",42.0],"Eldrazi Temple":["mL","","Land","{T}: Add {C}. {T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.","mtg_roe",8.5],"Collected Company":["mG","3G","Instant","Look at the top six cards of your library. Put up to two creature cards with mana value 3 or less from among them onto the battlefield. Put the rest on the bottom of your library in any order.","mtg_dtk",11.0],"Treasure Cruise":["mU","7U","Sorcery","Delve (Each card you exile from your graveyard while casting this spell pays for {1}.) Draw three cards.","mtg_ktk",1.5],"Smuggler's Copter":["mA","2","Artifact — Vehicle (3/3)","Flying. Whenever Smuggler's Copter attacks or blocks, you may draw a card. If you do, discard a card. Crew 1","mtg_kld",6.5],"Walking Ballista":["mA","XX","Artifact Creature — Construct (0/0)","Enters with X +1/+1 counters. {4}: Put a +1/+1 counter on Walking Ballista. Remove a +1/+1 counter from Walking Ballista: It deals 1 damage to any target.","mtg_aer",16.0],"Fatal Push":["mB","B","Instant","Destroy target creature if it has mana value 2 or less. Revolt — Destroy that creature if it has mana value 4 or less instead if a permanent left the battlefield under your control this turn.","mtg_aer",3.2],"Teferi, Hero of Dominaria":["mM","3WU","Legendary Planeswalker — Teferi (Loyalty 4)","+1: Draw a card. At the beginning of the next end step, untap up to two lands. -3: Put target nonland permanent into its owner's library third from the top. -8: Emblem — Whenever you draw a card, exile target permanent an opponent controls.","mtg_dom",16.0],"The Scarab God":["mM","3UB","Legendary Creature — God (5/5)","At the beginning of your upkeep, each opponent loses X life and you scry X, where X is the number of Zombies you control. {2}{U}{B}: Exile target creature card from a graveyard and create a 4/4 black Zombie copy of it. When it dies, return it to hand at end step.","mtg_hou",14.0],"Oko, Thief of Crowns":["mM","1GU","Legendary Planeswalker — Oko (Loyalty 4)","+2: Create a Food token. +1: Target artifact or creature loses all abilities and becomes a green Elk creature with base power and toughness 3/3. -5: Exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less.","mtg_eld",18.0],"Hogaak, Arisen Necropolis":["mM","5B/GB/G","Legendary Creature — Avatar (8/8)","You can't spend mana to cast this spell. Convoke, delve. You may cast Hogaak from your graveyard. Trample.","mtg_mh1",3.5],"Uro, Titan of Nature's Wrath":["mM","1GU","Legendary Creature — Elder Giant (6/6)","When Uro enters, sacrifice it unless it escaped. Whenever Uro enters or attacks, you gain 3 life and draw a card, then you may put a land card from your hand onto the battlefield. Escape — {G}{G}{U}{U}, Exile five other cards from your graveyard.","mtg_thb",10.5],"Wrenn and Six":["mM","RG","Legendary Planeswalker — Wrenn (Loyalty 3)","+1: Return up to one target land card from your graveyard to your hand. -1: Wrenn and Six deals 1 damage to any target. -7: Emblem — Instant and sorcery cards in your graveyard have retrace.","mtg_mh1",24.0],"Once Upon a Time":["mG","1G","Instant","If this spell is the first spell you've cast this game, you may cast it without paying its mana cost. Look at the top five cards of your library. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom.","mtg_eld",4.5],"Field of the Dead":["mL","","Land","Enters tapped. {T}: Add {C}. Whenever Field of the Dead or another land enters under your control, if you control seven or more lands with different names, create a 2/2 black Zombie creature token.","mtg_m20",32.0],"Ragavan, Nimble Pilferer":["mR","R","Legendary Creature — Monkey Pirate (2/1)","Whenever Ragavan deals combat damage to a player, create a Treasure token and exile the top card of that player's library. Until end of turn, you may cast that card. Dash {1}{R}","mtg_mh2",36.0],"The One Ring":["mA","4","Legendary Artifact","Indestructible. When The One Ring enters, if you cast it, you gain protection from everything until your next turn. At the beginning of your upkeep, lose 1 life for each burden counter. {T}: Put a burden counter on The One Ring, then draw a card for each burden counter on it.","mtg_ltr",78.0],"Orcish Bowmasters":["mB","1B","Creature — Orc Archer (1/1)","Flash. When Orcish Bowmasters enters and whenever an opponent draws a card except the first one they draw in each of their draw steps, it deals 1 damage to any target, then amass Orcs 1.","mtg_ltr",44.0],"Sheoldred, the Apocalypse":["mB","2BB","Legendary Creature — Phyrexian Praetor (4/5)","Deathtouch. Whenever you draw a card, you gain 2 life. Whenever an opponent draws a card, they lose 2 life.","mtg_dmu",68.0],"Fable of the Mirror-Breaker":["mR","2R","Enchantment — Saga","I: Create a 2/2 red Goblin Shaman token with 'Whenever this attacks, create a Treasure.' II: Discard up to two cards, then draw that many. III: Exile and return transformed as Reflection of Kiki-Jiki (2/2 — {1}, {T}: Copy another nonlegendary creature with haste).","mtg_neo",14.0],"Urza's Saga":["mL","","Enchantment Land — Urza's Saga","I: Gains '{T}: Add {C}.' II: Gains '{2}, {T}: Create a 0/0 Construct artifact creature token that gets +1/+1 for each artifact you control.' III: Search your library for an artifact card with mana cost {0} or {1}, put it onto the battlefield, then shuffle.","mtg_mh2",38.0],"Phlage, Titan of Fire's Fury":["mM","1RW","Legendary Creature — Elder Giant (6/6)","When Phlage enters, sacrifice it unless it escaped. Whenever Phlage enters or attacks, it deals 3 damage to any target and you gain 3 life. Escape — {R}{R}{W}{W}, Exile five other cards from your graveyard.","mtg_mh3",28.0],"Nadu, Winged Wisdom":["mM","1GU","Legendary Creature — Bird Wizard (3/4)","Flying. Creatures you control have 'Whenever this creature becomes the target of a spell or ability, reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put it into your hand.' (Twice each turn per creature.)","mtg_mh3",3.0],"Stormchaser's Talent":["mU","U","Enchantment — Class","When this Class enters, create a 1/1 blue and red Otter creature token with prowess. {3}{U}: Level 2 — Return target instant or sorcery card from your graveyard to your hand. {5}{U}: Level 3 — Whenever you cast an instant or sorcery spell, create a 1/1 Otter token with prowess.","mtg_blb",9.5],"Cori-Steel Cutter":["mR","1R","Artifact — Equipment","Equipped creature gets +1/+1 and has trample and haste. Flurry — Whenever you cast your second spell each turn, create a 1/1 white Monk creature token with prowess. You may attach Cori-Steel Cutter to it. Equip {1}{R}","mtg_tdm",14.0],"Badgermole Cub":["mG","1G","Creature — Badger Mole (2/2)","When Badgermole Cub enters, earthbend 1 (Target land you control becomes a 0/0 land creature with haste and a +1/+1 counter; when it dies or is exiled, return it tapped). Whenever you tap a creature for mana, add an additional {G}.","mtg_tla",42.0],"Basking Broodscale":["mG","1G","Creature — Eldrazi Lizard (2/2)","Devoid. {1}{G}: Adapt 1 (If this has no +1/+1 counters, put one on it). Whenever one or more +1/+1 counters are put on Basking Broodscale, you may create a 0/1 colorless Eldrazi Spawn token with 'Sacrifice: Add {C}.'","mtg_mh3",2.5],"Monstrous Rage":["mR","R","Instant","Target creature gets +2/+0 until end of turn. Create a Monster Role token attached to it (Enchanted creature gets +1/+1 and has trample).","mtg_woe",2.2],"Hitmonchan":["F","70 HP","Basic Fighting Pokémon","[F] Jab (20). [F][F][C] Special Punch (40). Classic 1999 Haymaker cornerstone that hits hard on Turn 1.","pk_base1",26.0],"Electabuzz":["L","70 HP","Basic Lightning Pokémon","[L] Thundershock (10 — flip a coin; if heads, Defending Pokémon is Paralyzed). [L][C] Thunderpunch (30+ — flip a coin; heads +10 dmg, tails 10 self dmg).","pk_base1",12.0],"Scyther":["G","70 HP","Basic Grass Pokémon (Free Retreat)","[G] Swords Dance (Next turn, Slash's base damage is 60 instead of 30). [C][C][C] Slash (30). Zero retreat cost made it the ultimate Haymaker pivot.","pk_base2",34.0],"Blastoise":["W","100 HP","Stage 2 Water Pokémon","Pokémon Power — Rain Dance: As often as you like during your turn, you may attach 1 Water Energy card to 1 of your Water Pokémon. [W][W][W] Hydro Pump (40+ — +10 for each extra Water Energy, max +20).","pk_base1",115.0],"Wigglytuff":["C","80 HP","Stage 1 Colorless Pokémon","[C] Lullaby (Defending Pokémon is now Asleep). [C][C][C] Do the Wave (10+ — does 10 plus 10 more for each of your Benched Pokémon, up to 60 for a Double Colorless Energy!).","pk_base2",24.0],"Computer Search":["T","Trainer","Item / Trainer","Discard 2 of the other cards from your hand in order to search your deck for any 1 card and put it into your hand. Shuffle your deck afterward.","pk_base1",14.0],"Sneasel":["D","60 HP","Basic Darkness Pokémon (Free Retreat)","[C] Fury Swipes (10× — flip 3 coins). [D][D] Beat Up (20× — flip a coin for each of your Pokémon in play; does 20× heads!). Infamously banned in Modified.","pk_neo1",14.0],"Slowking":["P","80 HP","Stage 1 Psychic Pokémon","Pokémon Power — Mind Games: Whenever your opponent plays a Trainer card, they flip a coin; if tails, that card does nothing and goes on top of their deck. [P][P][P] Mind Blast (20+ — flip for +10 & Confusion).","pk_neo1",55.0],"Feraligatr":["W","120 HP","Stage 2 Water Pokémon","Pokémon Power — Downpour: Discard a Water Energy from hand anytime. [W][W][W] Riptide (10+ — does 10 plus 10 for each Water Energy in your discard pile, then shuffles them back into your deck).","pk_neo1",68.0],"Cleffa":["C","30 HP","Baby Colorless Pokémon","[C] Eeeeeeek: Shuffle your hand into your deck, then draw 7 cards. The defining draw engine of the Neo format.","pk_neo1",16.0],"Steelix":["M","110 HP","Stage 1 Metal Pokémon","[C][C] Tackle (20). [M][C][C] Tail Crush (30+ — flip a coin; if heads, +20 damage). Combined with Metal Energy & Gold Berry to wall entire tournaments.","pk_neo1",42.0],"Tyranitar":["D","120 HP","Stage 2 Darkness Pokémon","[D][C][C] Slam (30× — flip 2 coins). [D][D][C][C] Trample (50 — flip a coin for each Benched Pokémon; heads deals 30 damage to it).","pk_neo2",110.0],"Gardevoir":["P","100 HP","Stage 2 Psychic Pokémon","Poké-Power — Psy Shadow: Once during your turn, search your deck for a Psychic Energy and attach it to one of your Pokémon, putting 2 damage counters on that Pokémon. [P][C] Energy Burst (10× total Energy attached).","pk_ex1",28.0],"Gardevoir ex":["P","310 HP","Stage 2 Pokémon ex","Ability — Psychic Embrace: As often as you like during your turn, attach a Basic Psychic Energy from your discard pile to 1 of your Psychic Pokémon (putting 2 damage counters on it). [P][P][C] Miracle Force (190 & recover from Special Conditions).","pk_sv1",12.0],"Lugia ex":["C","100 HP","Basic Pokémon ex","[C] Silver Spark (20). [R][W][L] Elemental Blast (200 — discard a Fire, Water, and Lightning Energy attached to Lugia ex). One-shotted anything in 2006 Worlds!","pk_ex10",280.0],"Rayquaza ex":["C","100 HP","Basic Pokémon ex","[C] Spiral Growth (Flip until tails; attach that many Basic Energy from discard). [R][L] Dragon Burst (40× — discard all Fire or all Lightning Energy attached; does 40× discarded).","pk_ex3",180.0],"Blaziken":["R","100 HP","Stage 2 Fire Pokémon","Poké-Power — Firestarter: Once per turn, attach a Fire Energy from your discard pile to 1 of your Benched Pokémon. [R][C][C] Fire Stream (50 — discard a Fire Energy; deals 10 to each opponent's Benched Pokémon).","pk_ex1",35.0],"Mew ex":["P","90 HP","Basic Pokémon ex","Poké-Body — Versatile: Mew ex can use the attacks of all Pokémon in play as its own (you still need the necessary Energy). [P][C] Power Move (Search deck for a card and switch Mew ex).","pk_ex12",95.0],"Garchomp C LV.X":["C","110 HP","Level-Up Pokémon SP","Poké-Power — Healing Breath: When you play this from hand, remove all damage counters from all your Pokémon SP. [C][C][C] Dragon Rush (Discard 2 Energy; deal 80 damage to ANY of opponent's Pokémon!).","pk_pl3",45.0],"Luxray GL LV.X":["L","110 HP","Level-Up Pokémon SP","Poké-Power — Bright Look: Once when you play this onto your Active Luxray GL, switch 1 of opponent's Benched Pokémon with their Active. [L][C] Flash Impact (60 — deal 30 to one of your own Pokémon).","pk_pl2",52.0],"Claydol":["F","80 HP","Stage 1 Fighting Pokémon","Poké-Power — Cosmic Power: Once per turn, put up to 2 cards from your hand on the bottom of your deck, then draw cards until you have 6 cards in your hand.","pk_dp4",14.0],"Uxie":["P","70 HP","Basic Psychic Pokémon","Poké-Power — Set Up: Once during your turn, when you put Uxie from your hand onto your Bench, you may draw cards until you have 7 cards in your hand.","pk_dp6",18.0],"Gardevoir LV.X":["P","130 HP","Level-Up Psychic Pokémon","Poké-Power — Teleportation: Once per turn, switch Gardevoir with 1 of your Benched Pokémon. [P][P] Bring Down (Choose 1 Pokémon with the fewest remaining HP — it is Knocked Out!).","pk_dp3",48.0],"Mewtwo-EX":["P","170 HP","Basic Pokémon-EX","[C][C] X Ball (20× the amount of Energy attached to both Active Pokémon). [P][P][C] Psydrive (120 — discard an Energy). Defined 2012 Worlds!","pk_bw4",24.0],"Darkrai-EX":["D","180 HP","Basic Pokémon-EX","Ability — Dark Cloak: Each of your Pokémon that has any Darkness Energy attached to it has no Retreat Cost. [D][D][C] Night Spear (90 — also does 30 damage to 1 of opponent's Benched Pokémon).","pk_bw5",22.0],"Keldeo-EX":["W","170 HP","Basic Pokémon-EX","Ability — Rush In: Once per turn, if Keldeo-EX is on your Bench, switch it with your Active Pokémon. [C][C][C] Secret Sword (50+ — +20 for each Water Energy attached to Keldeo-EX).","pk_bw7",14.0],"Virizion-EX":["G","170 HP","Basic Pokémon-EX","Ability — Verdant Wind: Each of your Pokémon with Grass Energy attached can't be affected by Special Conditions. [G][C] Emerald Slash (50 — search deck for up to 2 Grass Energy and attach them to 1 Benched Pokémon).","pk_bw10",16.0],"Genesect-EX":["G","170 HP","Basic Team Plasma Pokémon-EX","Ability — Red Signal: When you attach a Plasma Energy from hand to this Pokémon, switch 1 of opponent's Benched Pokémon with their Active. [G][G][C] Megalo Cannon (100 + 20 to a Benched Pokémon).","pk_bw10",18.0],"Shaymin-EX":["C","110 HP","Basic Pokémon-EX","Ability — Set Up: When you play Shaymin-EX from your hand onto your Bench, draw cards until you have 6 cards in your hand. [C][C] Sky Return (30 — return Shaymin-EX to your hand).","pk_xy6",19.0],"Seismitoad-EX":["W","180 HP","Basic Pokémon-EX","[C][C] Quaking Punch (30 — your opponent can't play any Item cards from their hand during their next turn!). [W][W][C] Grenade Hammer (130 — 30 to 2 of your Benched Pokémon).","pk_xy3",12.0],"M Rayquaza-EX":["C","220 HP","Mega Evolution Pokémon-EX","Ancient Trait — Δ Evolution (Evolve on Turn 1). [C][C][C] Emerald Break (30× the number of your Benched Pokémon — up to 240 with Sky Field!).","pk_xy6",48.0],"VS Seeker":["T","Trainer","Item","Put a Supporter card from your discard pile into your hand. 4-of staple in virtually every XY Worlds deck.","pk_xy4",5.5],"Gardevoir-EX":["P","170 HP","Basic Fairy Pokémon-EX","[C][C] Link Blast (30+ — +70 if both Active Pokémon have the same Energy). [Y][Y][C] Luminous Blade (120 — discard an Energy). Backbone of 2016 Worlds Champion Mega Gardevoir.","pk_xy5",14.0],"Tapu Lele-GX":["P","170 HP","Basic Pokémon-GX","Ability — Wonder Tag: When you play Tapu Lele-GX from hand onto your Bench, search your deck for a Supporter card and put it into your hand. [C][C] Energy Drive (20× total Energy attached to both Active Pokémon).","pk_sm2",16.0],"Zoroark-GX":["D","210 HP","Stage 1 Pokémon-GX","Ability — Trade: Once per turn, discard a card from your hand to draw 2 cards. [C][C] Riotous Beating (20× the number of your Pokémon in play).","pk_sm3pt5",14.0],"Pikachu & Zekrom-GX":["L","240 HP","TAG TEAM Basic Pokémon-GX","[L][L][L] Full Blitz (150 — search your deck for up to 3 Lightning Energy and attach them to 1 of your Pokémon). [L][L][L]+ Tag Bolt-GX (200 — if 3 extra Lightning Energy attached, also deal 170 to 1 Benched Pokémon!).","pk_sm9",28.0],"Reshiram & Charizard-GX":["R","270 HP","TAG TEAM Basic Pokémon-GX","[R][C] Outrage (30+ — +10 for each damage counter on this). [R][R][R][C] Flare Strike (230). [R][R][R]+ Double Blaze-GX (200 — +100 & shreds effects with 3 extra Fire Energy).","pk_sm10",32.0],"Mewtwo & Mew-GX":["P","270 HP","TAG TEAM Basic Pokémon-GX","Ability — Perfection: Can use the attacks of any Pokémon-GX or Pokémon-EX on your Bench or in your discard pile! [P][P][C]+ Miraculous Duo-GX (200 — heal all damage with 1 extra Energy).","pk_sm11",54.0],"Lugia VSTAR":["C","280 HP","Pokémon VSTAR","VSTAR Power — Summoning Star: Put up to 2 Colorless Pokémon that don't have a Rule Box (like Archeops!) from your discard pile onto your Bench. [C][C][C][C] Tempest Dive (220 — may discard a Stadium).","pk_swsh12",16.0],"Mew VMAX":["P","310 HP","Pokémon VMAX (Free Retreat)","[C][C] Cross Fusion Strike: Choose 1 of your Benched Fusion Strike Pokémon's attacks and use it as this attack! [P][P] Max Miracle (130 — ignores effects on opponent's Active).","pk_swsh8",18.0],"Arceus VSTAR":["C","280 HP","Pokémon VSTAR","VSTAR Power — Starbirth: Search your deck for up to 2 cards and put them into your hand. [C][C][C] Trinity Nova (200 — search deck for up to 3 Basic Energy and attach to your Pokémon V).","pk_swsh9",14.0],"Origin Forme Palkia VSTAR":["W","280 HP","Pokémon VSTAR","VSTAR Power — Star Portal: Attach up to 3 Water Energy from your discard pile to your Water Pokémon in any way you like. [W][W] Subspace Swell (60+ — +20 for each Benched Pokémon in play).","pk_swsh10",12.0],"Giratina VSTAR":["N","280 HP","Pokémon VSTAR","[G][P][C] Lost Impact (280 — put 2 Energy attached to your Pokémon into the Lost Zone). VSTAR Power — Star Requiem ([G][P]: If 10+ cards in Lost Zone, opponent's Active Pokémon is Knocked Out!).","pk_swsh11",22.0],"Zacian V":["M","220 HP","Basic Pokémon V","Ability — Intrepid Sword: Once per turn, look at the top 3 cards of your deck, attach any Metal Energy found to Zacian V, and put the rest into your hand (your turn ends). [M][M][M] Brave Blade (230).","pk_swsh1",8.5],"Charizard ex":["D","330 HP","Stage 2 Tera Pokémon ex","Ability — Infernal Reign: When evolved from hand, search your deck for up to 3 Basic Fire Energy and attach them to your Pokémon. [R][R] Burning Darkness (180+ — +30 for each Prize card your opponent has taken!).","pk_sv3",14.0],"Pidgeot ex":["C","280 HP","Stage 2 Pokémon ex (Free Retreat)","Ability — Quick Search: Once during your turn, search your deck for ANY 1 card and put it into your hand. [C][C] Blustery Wind (120 — may discard a Stadium).","pk_sv3",12.0],"Raging Bolt ex":["N","240 HP","Basic Ancient Pokémon ex","[C] Burst Roar (Discard hand, draw 6). [L][F] Bellowing Thunder (70× — discard any amount of Basic Energy from your Pokémon in play; does 70× discarded!).","pk_sv5",14.0],"Iron Thorns ex":["L","230 HP","Basic Future Pokémon ex","Ability — Initialization: As long as this is in the Active Spot, Pokémon with a Rule Box in play (except Future Pokémon) have no Abilities. [L][C][C] Volt Cyclone (140 — move an Energy to a Benched Pokémon).","pk_sv6",9.0],"Prime Catcher":["T","ACE SPEC","Trainer — Item","Switch in 1 of your opponent's Benched Pokémon to the Active Spot. If you do, switch your Active Pokémon with 1 of your Benched Pokémon. (1 ACE SPEC per deck.)","pk_sv5",18.0],"Dragapult ex":["N","320 HP","Stage 2 Tera Pokémon ex","[C] Jet Headbutt (70). [R][P] Phantom Dive (200 — put 6 damage counters on your opponent's Benched Pokémon in any way you like!). 2026 San Francisco World Champion!","pk_sv6",14.0],"Dusknoir":["P","160 HP","Stage 2 Psychic Pokémon","Ability — Cursed Blast: Once during your turn, you may put 13 damage counters on 1 of your opponent's Pokémon. If you used this Ability, this Pokémon is Knocked Out.","pk_sv6pt5",4.5],"Fezandipiti ex":["D","210 HP","Basic Pokémon ex","Ability — Flip the Script: Once during your turn, if any of your Pokémon were Knocked Out during your opponent's last turn, draw 3 cards. [C][C][C] Cruel Arrow (100 to any 1 of opponent's Pokémon).","pk_sv6pt5",16.0],"Alakazam":["P","140 HP","Stage 2 Psychic Pokémon","[P] Mind Jack / Powerful Hand (Deals huge scaling damage based on cards in hand — breakout single-prize star of the 2026 Seniors World Championships!).","pk_sv3pt5",6.0],"Dudunsparce":["C","140 HP","Stage 1 Colorless Pokémon","Ability — Run Away Draw: Once during your turn, draw 3 cards, then shuffle this Pokémon and all attached cards into your deck. [C][C][C] Land Crush (90).","pk_sv5",2.5]};
 
 const CUSTOMER_NAMES = [
   "Maya","Devon","Elena","Sam","Chloe","Marcus","Tessa","Liam","Nora","Owen",
@@ -3214,22 +3245,32 @@ function viewMetaTab() {
             </div>
           ` : ""}
 
-          ${era.cards.map(c => {
+          <div class="list-meta" style="margin-bottom:4px;font-weight:700;">👆 Tap any card below for Card Text, Live Price &amp; Monthly Price Chart</div>
+          ${era.cards.map((c, ci) => {
             const ms = getMetaStatusForCardName(c.name, refIso);
             const own = countOwnedCopiesByName(c.name);
+            const prof = getMetaCardProfile(c.name, era);
+            const liveVal = getCardLiveValue(prof.cardObj, null, false);
             const pct = ms ? Math.round((ms.mult - 1) * 100) : Math.round((c.mult - 1) * 100);
             const statusPill = ms?.kind === "banned"
-              ? `<span class="badge red">🚨 BANNED ${pct}%</span>`
+              ? `<span class="badge red">🚨 BAN ${pct}%</span>`
               : ms?.kind === "rumor"
-              ? `<span class="badge amber">💬 RUMOR +${pct}%</span>`
-              : `<span class="badge green">▲ +${pct}%</span>`;
+              ? `<span class="badge amber">💬 +${pct}%</span>`
+              : `<span class="badge green">▲+${pct}%</span>`;
             return `
-              <div class="list-row" style="padding:6px 0;">
+              <div class="list-row meta-card-row" onclick="openMetaCardInspector('${era.id}',${ci},false)">
                 <div class="list-left">
-                  <div class="list-name" style="font-size:13px;">${esc(c.name)} ${own.total > 0 ? `<span class="badge amber">Own x${own.total}</span>` : ""}</div>
-                  <div class="list-meta">${esc(c.role)}${own.singlesCnt > 0 ? ` · ${own.singlesCnt} in Singles` : ""}${own.binderCnt > 0 ? ` · ${own.binderCnt} in Binder` : ""}</div>
+                  <div class="list-name" style="font-size:13px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                    <span class="type-dot dot-${esc(prof.type)}"></span>
+                    ${cardNameHtml(prof)}
+                    ${own.total > 0 ? `<span class="badge amber">Own x${own.total}</span>` : ""}
+                  </div>
+                  <div class="list-meta">${esc(c.role)} · <b style="color:var(--accent);">${fmtMoney(liveVal)}</b>${own.singlesCnt > 0 ? ` · ${own.singlesCnt} Singles` : ""}${own.binderCnt > 0 ? ` · ${own.binderCnt} Binder` : ""}</div>
                 </div>
-                ${statusPill}
+                <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                  ${statusPill}
+                  <span style="color:var(--muted);font-weight:900;font-size:14px;">›</span>
+                </div>
               </div>
             `;
           }).join("")}
@@ -4318,6 +4359,7 @@ function closeModal() {
   UI.ripSession = null;
   UI.auctionSession = null;
   UI.draftSession = null;
+  UI.metaInspect = null;
   document.getElementById("modal-root").innerHTML = "";
 }
 
@@ -4617,6 +4659,340 @@ function renderAuctionModal() {
       </div>
     </div>
   `;
+}
+
+
+// =====================================================================
+// META CARD INSPECTOR & 12-MONTH MARKET PRICE HISTORY CHART (v2.8)
+// =====================================================================
+function findCatalogMatchForMetaCard(cardName, preferredSetIds = []) {
+  const nk = normCardKey(cardName);
+  for (const sid of preferredSetIds) {
+    const list = SET_CARDS_CACHE[sid];
+    if (!list) continue;
+    const exact = list.find(c => normCardKey(c.name) === nk);
+    if (exact) return exact;
+    if (nk.length >= 6) {
+      const pref = list.find(c => normCardKey(c.name).startsWith(nk));
+      if (pref) return pref;
+    }
+  }
+  for (const list of Object.values(SET_CARDS_CACHE)) {
+    const exact = list.find(c => normCardKey(c.name) === nk);
+    if (exact) return exact;
+  }
+  const ch = CHASE_INDEX.find(r => normCardKey(r[2]) === nk && SETS_BY_ID[r[0]] && isSetReleased(SETS_BY_ID[r[0]]));
+  if (ch) {
+    return {
+      setId: ch[0], num: String(ch[1]), name: String(ch[2]),
+      rar: String(ch[3]), type: String(ch[4]), base: Number(ch[5]) || 10, foilBase: null
+    };
+  }
+  const ownS = S.singles.find(s => normCardKey(s.name) === nk);
+  if (ownS) return ownS;
+  return null;
+}
+
+function getMetaCardProfile(cardName, era = null) {
+  const cubeMatch = CUBE_301.find(c => normCardKey(c.name) === normCardKey(cardName));
+  const dbRow = META_CARD_DB[cardName] || null;
+  const prefSets = [];
+  if (dbRow && dbRow[4] && SETS_BY_ID[dbRow[4]]) prefSets.push(dbRow[4]);
+  if (era && era.sets) era.sets.forEach(sid => { if (SETS_BY_ID[sid] && !prefSets.includes(sid)) prefSets.push(sid); });
+
+  const catMatch = findCatalogMatchForMetaCard(cardName, prefSets);
+  const chosenSetId = catMatch?.setId || prefSets.find(sid => SETS_BY_ID[sid] && isSetReleased(SETS_BY_ID[sid])) || prefSets[0] || (era?.game === "pokemon" ? "pk_base1" : "mtg_usg");
+  const set = SETS_BY_ID[chosenSetId] || null;
+
+  const type = catMatch?.type || (dbRow ? dbRow[0] : (cubeMatch ? cubeMatch.type : (era?.game === "pokemon" ? "C" : "mA")));
+  const cost = dbRow ? dbRow[1] : (cubeMatch ? (cubeMatch.cost || "") : "");
+  const typeLine = dbRow ? dbRow[2] : (cubeMatch ? (cubeMatch.cat === "CR" ? `${cubeMatch.typeLine} (${cubeMatch.pow}/${cubeMatch.tou})` : cubeMatch.typeLine) : (era?.game === "pokemon" ? "Pokémon TCG Staple" : "Magic: The Gathering Staple"));
+  const oracle = dbRow ? dbRow[3] : (cubeMatch ? (cubeMatch.oracle || "Classic tournament creature.") : "Iconic competitive tournament staple.");
+  const estBase = catMatch ? Number(catMatch.base) : (dbRow ? Number(dbRow[5]) : 12.0);
+
+  const cardObj = catMatch ? { ...catMatch } : {
+    setId: chosenSetId, num: "META", name: cardName,
+    rar: era?.game === "pokemon" ? "H" : "R",
+    type, base: estBase, foilBase: null
+  };
+  return {
+    name: cardName, type, cost, typeLine, oracle,
+    setId: chosenSetId, set, cardObj, prefSets,
+    fromCatalog: !!catMatch
+  };
+}
+
+function getMonthlyDriftSeed(cardName, ymKey) {
+  let h = 2166136261;
+  const key = normCardKey(cardName) + "|" + ymKey;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const u = ((h >>> 0) % 1000) / 1000;
+  return 0.93 + u * 0.14;
+}
+
+function computeMonthlyPriceHistory(profile, isFoil = false, refIso = getEffectiveDate(), maxMonths = 12) {
+  const curDt = parseIsoDate(refIso);
+  const set = profile.set;
+  const relIso = set?.date || "1999-01-01";
+  const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const cObj = profile.cardObj;
+
+  const modernNormal = Number(cObj.base) || 1.0;
+  let modernTarget = modernNormal;
+  if (isFoil) {
+    if (cObj.foilBase && cObj.foilBase > modernNormal) modernTarget = Number(cObj.foilBase);
+    else if (set && set.game === "mtg") modernTarget = Math.max(0.45, +(modernNormal * (cObj.rar === "M" ? 1.55 : cObj.rar === "R" ? 1.65 : 2.15)).toFixed(2));
+    else modernTarget = Math.max(0.40, +(modernNormal * (cObj.rar === "C" ? 2.35 : cObj.rar === "U" ? 2.05 : 1.80)).toFixed(2));
+  }
+
+  const pts = [];
+  for (let back = maxMonths - 1; back >= 0; back--) {
+    const dt = new Date(Date.UTC(curDt.getUTCFullYear(), curDt.getUTCMonth() - back, back === 0 ? curDt.getUTCDate() : 15));
+    const iso = formatIsoDate(dt);
+    if (back > 0 && iso < relIso) continue;
+    const ymKey = iso.slice(0, 7);
+    const lbl = `${months[dt.getUTCMonth()]} '${String(dt.getUTCFullYear()).slice(-2)}`;
+    const ms = getMetaStatusForCardName(profile.name, iso);
+    let price;
+    if (back === 0) {
+      price = getCardLiveValue(cObj, null, isFoil);
+    } else {
+      const eraBase = getHistoricalCardBase(modernTarget, set, iso);
+      const metaMult = ms ? ms.mult : 1.0;
+      const drift = getMonthlyDriftSeed(profile.name, ymKey);
+      price = +Math.max(0.10, eraBase * metaMult * drift * 1.10).toFixed(2);
+    }
+    pts.push({
+      iso, ymKey, label: lbl,
+      shortMonth: months[dt.getUTCMonth()],
+      price,
+      metaKind: ms ? ms.kind : "normal",
+      metaMult: ms ? ms.mult : 1.0,
+      isCurrent: back === 0
+    });
+  }
+  if (pts.length === 1) {
+    const p0 = pts[0];
+    const launchPrice = +(p0.price / Math.max(1.0, p0.metaMult * 0.85)).toFixed(2);
+    pts.unshift({
+      iso: relIso, ymKey: relIso.slice(0,7), label: "Launch", shortMonth: "Launch",
+      price: Math.max(0.10, launchPrice), metaKind: "normal", metaMult: 1.0, isCurrent: false
+    });
+  }
+  return pts;
+}
+
+function renderPriceHistorySvg(points, accentHex = "#1f6f54") {
+  const W = 320, H = 128, padL = 44, padR = 12, padT = 14, padB = 24;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const vals = points.map(p => p.price);
+  const rawMin = Math.min(...vals);
+  const rawMax = Math.max(...vals);
+  const span = Math.max(0.5, rawMax - rawMin);
+  const yMin = Math.max(0, rawMin - span * 0.14);
+  const yMax = rawMax + span * 0.14;
+  const ySpan = Math.max(0.25, yMax - yMin);
+
+  const coords = points.map((p, i) => {
+    const x = padL + (points.length <= 1 ? plotW / 2 : (i / (points.length - 1)) * plotW);
+    const y = padT + plotH - ((p.price - yMin) / ySpan) * plotH;
+    return { ...p, x: +x.toFixed(1), y: +y.toFixed(1) };
+  });
+
+  const linePts = coords.map(c => `${c.x},${c.y}`).join(" ");
+  const areaPts = `${coords[0].x},${padT + plotH} ${linePts} ${coords[coords.length - 1].x},${padT + plotH}`;
+  const midVal = (yMin + yMax) / 2;
+
+  const fmtAxis = (v) => v >= 1000 ? `$${(v/1000).toFixed(1)}k` : v >= 100 ? `$${Math.round(v)}` : `$${v.toFixed(v < 10 ? 2 : 0)}`;
+  const tickIndices = coords.length <= 4
+    ? coords.map((_, i) => i)
+    : [0, Math.floor((coords.length - 1) / 3), Math.floor(((coords.length - 1) * 2) / 3), coords.length - 1];
+  const uniqueTicks = [...new Set(tickIndices)];
+
+  return `
+    <svg viewBox="0 0 ${W} ${H}" class="price-chart-svg" role="img" aria-label="Monthly market price history chart">
+      <defs>
+        <linearGradient id="metaAreaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${accentHex}" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="${accentHex}" stop-opacity="0.02"/>
+        </linearGradient>
+      </defs>
+      <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="var(--border)" stroke-dasharray="3,3" stroke-width="1"/>
+      <line x1="${padL}" y1="${padT + plotH/2}" x2="${W - padR}" y2="${padT + plotH/2}" stroke="var(--border)" stroke-dasharray="3,3" stroke-width="1"/>
+      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1"/>
+      <text x="${padL - 5}" y="${padT + 3}" text-anchor="end" fill="var(--muted)" font-size="9" font-weight="700">${fmtAxis(yMax)}</text>
+      <text x="${padL - 5}" y="${padT + plotH/2 + 3}" text-anchor="end" fill="var(--muted)" font-size="9" font-weight="700">${fmtAxis(midVal)}</text>
+      <text x="${padL - 5}" y="${padT + plotH + 3}" text-anchor="end" fill="var(--muted)" font-size="9" font-weight="700">${fmtAxis(yMin)}</text>
+      <polygon points="${areaPts}" fill="url(#metaAreaGrad)"/>
+      <polyline points="${linePts}" fill="none" stroke="${accentHex}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+      ${coords.map(c => {
+        const dotCol = c.metaKind === "banned" ? "#dc2626" : c.metaKind === "rumor" ? "#d97706" : c.isCurrent ? accentHex : "#16a34a";
+        const r = c.isCurrent ? 4.4 : 2.9;
+        return `<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="${dotCol}" stroke="var(--card)" stroke-width="1.4"/>`;
+      }).join("")}
+      ${uniqueTicks.map(idx => {
+        const c = coords[idx];
+        const anchor = idx === 0 ? "start" : idx === coords.length - 1 ? "end" : "middle";
+        return `<text x="${c.x}" y="${H - 5}" text-anchor="${anchor}" fill="var(--muted)" font-size="9" font-weight="700">${esc(c.label)}</text>`;
+      }).join("")}
+    </svg>
+  `;
+}
+
+function jumpToSetOrder(setId) {
+  const set = SETS_BY_ID[setId];
+  if (!set) return;
+  UI.metaInspect = null;
+  closeModal();
+  UI.orderSub = "dist";
+  UI.distGame = set.game;
+  UI.distStatus = "all";
+  UI.distSeries = "all";
+  UI.distSearch = set.short;
+  UI.distPage = 1;
+  switchTab("order");
+}
+
+function jumpToSetBinder(setId) {
+  const set = SETS_BY_ID[setId];
+  if (!set) return;
+  UI.metaInspect = null;
+  closeModal();
+  UI.binderGame = set.game;
+  UI.binderSeries = "all";
+  UI.binderSet = set.id;
+  UI.binderSearch = "";
+  UI.binderPage = 1;
+  switchTab("binder");
+}
+
+function openMetaCardInspector(eraId, cardIdx, isFoil = false) {
+  const era = PRO_META_ERAS.find(e => e.id === eraId);
+  if (!era || !era.cards[cardIdx]) return;
+  const metaCard = era.cards[cardIdx];
+  UI.metaInspect = { eraId, cardIdx, isFoil: !!isFoil };
+
+  const renderModal = () => {
+    const mi = UI.metaInspect;
+    if (!mi || mi.eraId !== eraId || mi.cardIdx !== cardIdx) return;
+    const refIso = getEffectiveDate();
+    const profile = getMetaCardProfile(metaCard.name, era);
+    const set = profile.set;
+    const canFoil = !!(set && set.hasFoil);
+    const useFoil = canFoil && !!mi.isFoil;
+    const fLbl = set && set.game === "mtg" ? "Foil" : "Rev Holo";
+
+    const livePrice = getCardLiveValue(profile.cardObj, null, useFoil);
+    const slab10 = getCardLiveValue(profile.cardObj, 10, useFoil);
+    const ms = getMetaStatusForCardName(metaCard.name, refIso);
+    const own = countOwnedCopiesByName(metaCard.name);
+    const tp = TYPE_INFO[profile.type] || TYPE_INFO.C;
+
+    const history = computeMonthlyPriceHistory(profile, useFoil, refIso, 12);
+    const firstP = history[0]?.price || livePrice;
+    const lowP = Math.min(...history.map(h => h.price));
+    const highP = Math.max(...history.map(h => h.price));
+    const changePct = firstP > 0 ? Math.round(((livePrice - firstP) / firstP) * 100) : 0;
+    const accentHex = ms?.kind === "banned" ? "#dc2626" : (era.game === "pokemon" ? "#d97706" : "#2563eb");
+
+    const statusBanner = ms?.kind === "banned"
+      ? `<div style="padding:7px 9px;border-radius:10px;background:var(--danger-light);border:1.5px solid var(--danger);font-size:11.5px;font-weight:800;color:var(--danger);margin-bottom:8px;text-align:left;">🚨 B&amp;R Ban Crash (${Math.round((ms.mult - 1) * 100)}%): ${esc(ms.note)}</div>`
+      : ms?.kind === "rumor"
+      ? `<div style="padding:7px 9px;border-radius:10px;background:var(--accent2-light);border:1.5px solid var(--accent2);font-size:11.5px;font-weight:800;margin-bottom:8px;text-align:left;">💬 B&amp;R Rumor Warning (+${Math.round((ms.mult - 1) * 100)}% peak hype) — Ban expected ${formatPrettyDate(ms.banDate, false)}!</div>`
+      : `<div style="padding:7px 9px;border-radius:10px;background:var(--accent-light);border:1px solid var(--accent);font-size:11.5px;font-weight:800;color:var(--accent);margin-bottom:8px;text-align:left;">🏆 Active ${esc(era.format)} Surge (+${Math.round(((ms?.mult || metaCard.mult) - 1) * 100)}%): ${esc(metaCard.role)} in ${esc(era.title)}</div>`;
+
+    document.getElementById("modal-root").innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this){UI.metaInspect=null;closeModal();}">
+        <div class="modal">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">
+            <div style="text-align:left;min-width:0;">
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                <span class="type-dot dot-${esc(profile.type)}" style="width:12px;height:12px;"></span>
+                <span style="font-size:18px;font-weight:900;">${cardNameHtml(profile)}</span>
+                ${profile.cost ? `<span class="mana-pill">${esc(profile.cost)}</span>` : ""}
+              </div>
+              <div class="list-meta" style="margin-top:2px;">
+                ${esc(tp.name)} · ${esc(profile.typeLine)}${set ? ` · ${esc(set.short)} (${set.year})` : ""}
+              </div>
+            </div>
+            <button class="btn xs" onclick="UI.metaInspect=null;closeModal()">✕</button>
+          </div>
+
+          ${statusBanner}
+
+          <div class="meta-oracle-box">
+            <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.4px;color:var(--muted);margin-bottom:4px;">📜 Card Text</div>
+            <div>${esc(profile.oracle)}</div>
+          </div>
+
+          <div class="stat-box" style="margin-bottom:8px;text-align:left;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+              <div>
+                <div style="font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;">Current Market Price (${formatPrettyDate(refIso)})</div>
+                <div style="font-size:23px;font-weight:900;color:var(--accent);line-height:1.15;">
+                  ${fmtMoney(livePrice)}
+                  <span style="font-size:12px;margin-left:4px;" class="${changePct >= 0 ? 'trend-up' : 'trend-dn'}">${changePct >= 0 ? '▲+' : '▼'}${changePct}% (${history.length}mo)</span>
+                </div>
+              </div>
+              ${canFoil ? `
+                <div class="price-seg">
+                  <button class="${!useFoil?'active':''}" onclick="openMetaCardInspector('${eraId}',${cardIdx},false)">Normal</button>
+                  <button class="${useFoil?'active':''}" onclick="openMetaCardInspector('${eraId}',${cardIdx},true)">✨ ${fLbl}</button>
+                </div>
+              ` : `<span class="badge">Classic Non-Foil</span>`}
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);flex-wrap:wrap;gap:6px;">
+              <span>🏅 Est. Grade 10: <b>${fmtMoney(slab10)}</b></span>
+              <span>📦 You Own: <b>${own.total}</b> (${own.singlesCnt} Singles · ${own.binderCnt} Binder)</span>
+            </div>
+          </div>
+
+          <div class="price-chart-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+              <div style="font-size:12px;font-weight:800;">📈 Monthly Market Price History (${history.length} mo)</div>
+              <div style="font-size:10.5px;color:var(--muted);font-weight:700;">Low ${fmtMoney(lowP)} · High ${fmtMoney(highP)}</div>
+            </div>
+            ${renderPriceHistorySvg(history, accentHex)}
+            <div style="display:flex;gap:8px;justify-content:center;font-size:9.5px;color:var(--muted);font-weight:700;margin-top:2px;">
+              <span>🟢 Meta Surge</span><span>🟠 B&amp;R Rumor</span><span>🔴 B&amp;R Ban</span>
+            </div>
+            <div class="price-month-grid">
+              ${history.slice(-8).map(h => `
+                <div class="price-month-cell ${h.isCurrent ? 'cur' : h.metaKind === 'banned' ? 'ban' : h.metaKind === 'rumor' ? 'rumor' : ''}">
+                  <div style="font-weight:800;color:var(--muted);">${esc(h.label)}</div>
+                  <div style="font-weight:900;font-size:10.5px;color:var(--ink);">${fmtMoney(h.price)}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top:10px;">
+            ${set && isSetReleased(set) ? `
+              <button class="btn sm primary" onclick="jumpToSetOrder('${set.id}')">🛒 Order ${esc(set.short)}</button>
+              <button class="btn sm" onclick="jumpToSetBinder('${set.id}')">📘 Binder</button>
+            ` : ""}
+            <button class="btn sm" onclick="UI.metaInspect=null;closeModal()">Close</button>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  renderModal();
+
+  const initProf = getMetaCardProfile(metaCard.name, era);
+  const toLoad = initProf.prefSets.find(sid => SETS_BY_ID[sid] && !SET_CARDS_CACHE[sid]);
+  if (toLoad && !initProf.fromCatalog) {
+    ensureSetLoaded(toLoad).then(() => {
+      if (UI.metaInspect && UI.metaInspect.eraId === eraId && UI.metaInspect.cardIdx === cardIdx) {
+        renderModal();
+      }
+    }).catch(() => {});
+  }
 }
 
 function openCardInspectorEnc(setId, numEnc) {
