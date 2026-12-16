@@ -605,6 +605,26 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 .price-month-cell.rumor { border-color: var(--accent2); background: var(--accent2-light); }
 .price-month-cell.cur { border-color: var(--accent); background: var(--accent-light); }
 
+
+/* Pack Rip Lineup Queue Strip (v2.10) */
+.rip-queue-wrap {
+  background: var(--card2); border: 1.5px solid var(--border);
+  border-radius: 12px; padding: 7px 9px; margin-bottom: 8px; text-align: left;
+}
+.rip-queue-strip {
+  display: flex; gap: 4px; overflow-x: auto; padding-top: 5px; scrollbar-width: none;
+}
+.rip-queue-strip::-webkit-scrollbar { display: none; }
+.rip-q-chip {
+  flex: 0 0 auto; min-width: 30px; height: 26px; padding: 0 6px;
+  border-radius: 7px; font-size: 10.5px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--border); background: var(--card); color: var(--muted);
+}
+.rip-q-chip.done { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+.rip-q-chip.cur { background: var(--accent2); border-color: var(--accent2); color: #fff; box-shadow: 0 2px 6px rgba(217,119,6,0.32); }
+.rip-q-chip.wait { opacity: 0.72; }
+
 </style>
 </head>
 <body class="on-start">
@@ -618,7 +638,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v2.9";
+const APP_VERSION = "v2.10";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1753,6 +1773,8 @@ let UI = {
   distPage: 1,
   ripSub: "rip",
   ripGame: "pokemon",
+  quickRipQty: 1,
+  ripPicker: null,
   binderGame: "pokemon",
   binderSeries: "all",
   binderSet: "",
@@ -2227,15 +2249,114 @@ function processPulledCard(c) {
   return { ...c, val, dest, isNew, isNewFoil, isBigHit };
 }
 
-async function startRip(sku, source, vaultUid = null) {
+function openMultiRipPicker(sku, source = "owned") {
   const info = parseSku(sku);
   if (!info) return;
+  const isBuy = source === "buy";
+  const unitCost = getItemWholesale(sku);
+  const ownedAvail = (S.backroom[sku] || 0) + (S.shelf[sku] || 0);
+  const maxQty = isBuy
+    ? Math.min(36, Math.floor(S.cash / Math.max(0.01, unitCost)))
+    : Math.min(36, ownedAvail);
+  if (maxQty < 1) {
+    return showToast(isBuy ? `Need ${fmtMoney(unitCost)} cash for 1 pack.` : "No packs in stock!");
+  }
+  const initQty = Math.min(maxQty, Math.max(1, maxQty >= 5 ? 5 : maxQty));
+  UI.ripPicker = { sku, source, qty: initQty, maxQty };
+  renderMultiRipPickerModal();
+}
 
-  if (source === "backroom" && (S.backroom[sku] || 0) < 1) return showToast("None in backroom!");
-  if (source === "shelf" && (S.shelf[sku] || 0) < 1) return showToast("None on shelf!");
-  if (source === "buy") {
-    const cost = getItemWholesale(sku);
-    if (S.cash < cost) return showToast(`Need ${fmtMoney(cost)} cash.`);
+function setMultiRipPickerQty(n) {
+  if (!UI.ripPicker) return;
+  UI.ripPicker.qty = Math.max(1, Math.min(UI.ripPicker.maxQty, Math.round(Number(n) || 1)));
+  renderMultiRipPickerModal();
+}
+
+function confirmMultiRipPicker() {
+  if (!UI.ripPicker) return;
+  const { sku, source, qty } = UI.ripPicker;
+  UI.ripPicker = null;
+  document.getElementById("modal-root").innerHTML = "";
+  startRip(sku, source, null, qty, true);
+}
+
+function renderMultiRipPickerModal() {
+  const rp = UI.ripPicker;
+  if (!rp) return;
+  const info = parseSku(rp.sku);
+  if (!info) return;
+  const isBuy = rp.source === "buy";
+  const unitVal = isBuy ? getItemWholesale(rp.sku) : getItemLivePrice(rp.sku, false);
+  const totalVal = +(unitVal * rp.qty).toFixed(2);
+  const presets = [...new Set([1, 3, 5, 10, rp.maxQty].filter(n => n >= 1 && n <= rp.maxQty))];
+
+  document.getElementById("modal-root").innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this){UI.ripPicker=null;closeModal();}">
+      <div class="modal" style="text-align:center;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span class="badge">${info.game === "pokemon" ? "🃏 Pokémon" : "🧙 Magic"}</span>
+          <span style="font-weight:800;font-size:12px;color:var(--muted);">Line Up Packs (Open 1-by-1)</span>
+          <button class="btn xs" onclick="UI.ripPicker=null;closeModal()">✕</button>
+        </div>
+
+        <div class="pack-stage" style="background:linear-gradient(135deg,${info.set.accent},${info.set.accent2});padding:13px;margin:6px 0 12px;">
+          <div style="font-size:11.5px;font-weight:800;opacity:0.92;">${esc(info.name)} (${info.set.year})</div>
+          <div style="font-size:28px;font-weight:900;margin:2px 0;">📦 ${rp.qty} Pack${rp.qty > 1 ? "s" : ""} Lined Up</div>
+          <div style="font-size:12px;opacity:0.94;">
+            ${isBuy ? `Wholesale Cost: <b>${fmtMoney(totalVal)}</b> (Cash: ${fmtMoney(S.cash)})` : `Sealed Mkt Value: <b>${fmtMoney(totalVal)}</b> (${rp.maxQty} available)`}
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+          <button class="btn sm" style="flex:0 0 40px;" onclick="setMultiRipPickerQty(${rp.qty - 1})" ${rp.qty <= 1 ? "disabled" : ""}>−</button>
+          <input type="range" min="1" max="${rp.maxQty}" step="1" value="${rp.qty}" style="flex:1;accent-color:var(--accent2);"
+            oninput="setMultiRipPickerQty(this.value)">
+          <button class="btn sm" style="flex:0 0 40px;" onclick="setMultiRipPickerQty(${rp.qty + 1})" ${rp.qty >= rp.maxQty ? "disabled" : ""}>+</button>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:12px;">
+          ${presets.map(n => `
+            <button class="btn xs ${rp.qty===n?'primary':''}" onclick="setMultiRipPickerQty(${n})">${n === rp.maxQty && n > 10 ? `Max (${n})` : `${n}x`}</button>
+          `).join("")}
+        </div>
+
+        <div class="list-meta" style="margin-bottom:12px;">
+          Open packs one at a time in sequence — stop early anytime and unopened packs tuck safely into your Backroom!
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="UI.ripPicker=null;closeModal()">Cancel</button>
+          <button class="btn amber" style="flex:2;" onclick="confirmMultiRipPicker()">✨ Line Up ${rp.qty} Pack${rp.qty > 1 ? "s" : ""}!</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function quickBuySetRip(sku) {
+  if (UI.quickRipQty === "custom") {
+    openMultiRipPicker(sku, "buy");
+  } else {
+    const qty = Math.max(1, Number(UI.quickRipQty) || 1);
+    startRip(sku, "buy", null, qty, qty > 1);
+  }
+}
+
+async function startRip(sku, source, vaultUid = null, qty = 1, forceLineup = false) {
+  const info = parseSku(sku);
+  if (!info) return;
+  const reqQty = Math.max(1, Math.min(36, Math.round(Number(qty) || 1)));
+
+  if (source === "owned") {
+    const avail = (S.backroom[sku] || 0) + (S.shelf[sku] || 0);
+    if (avail < reqQty) return showToast(`Only ${avail} in stock!`);
+  } else if (source === "backroom") {
+    if ((S.backroom[sku] || 0) < reqQty) return showToast("Not enough in backroom!");
+  } else if (source === "shelf") {
+    if ((S.shelf[sku] || 0) < reqQty) return showToast("Not enough on shelf!");
+  } else if (source === "buy") {
+    const totalCost = +(getItemWholesale(sku) * reqQty).toFixed(2);
+    if (S.cash < totalCost) return showToast(`Need ${fmtMoney(totalCost)} cash for ${reqQty}x ${info.name}.`);
   }
 
   let cards;
@@ -2247,28 +2368,56 @@ async function startRip(sku, source, vaultUid = null) {
   }
 
   // Deduct stock/cash only after set data loads cleanly
-  if (source === "backroom") S.backroom[sku]--;
-  else if (source === "shelf") S.shelf[sku]--;
-  else if (source === "vault") {
+  if (source === "owned") {
+    let left = reqQty;
+    const takeBk = Math.min(S.backroom[sku] || 0, left);
+    if (takeBk > 0) { S.backroom[sku] -= takeBk; left -= takeBk; }
+    if (left > 0) {
+      if ((S.shelf[sku] || 0) < left) return showToast("Stock changed — try again.");
+      S.shelf[sku] -= left;
+    }
+  } else if (source === "backroom") {
+    if ((S.backroom[sku] || 0) < reqQty) return showToast("None in backroom!");
+    S.backroom[sku] -= reqQty;
+  } else if (source === "shelf") {
+    if ((S.shelf[sku] || 0) < reqQty) return showToast("None on shelf!");
+    S.shelf[sku] -= reqQty;
+  } else if (source === "vault") {
     const idx = S.vault.findIndex(v => v.uid === vaultUid);
     if (idx === -1) return;
     S.vault[idx].qty--;
     if (S.vault[idx].qty <= 0) S.vault.splice(idx, 1);
   } else if (source === "buy") {
-    const cost = getItemWholesale(sku);
-    if (S.cash < cost) return showToast(`Need ${fmtMoney(cost)} cash.`);
-    S.cash = +(S.cash - cost).toFixed(2);
+    const totalCost = +(getItemWholesale(sku) * reqQty).toFixed(2);
+    if (S.cash < totalCost) return showToast(`Need ${fmtMoney(totalCost)} cash.`);
+    S.cash = +(S.cash - totalCost).toFixed(2);
   }
 
-  if (info.packs === 1) {
+  const totalLineupPacks = info.packs === 1 ? reqQty : info.packs;
+  const packUnitSku = info.packs === 1 ? sku : makeSku(info.setId, info.col ? "cpack" : "pack");
+
+  if (info.packs === 1 || forceLineup) {
     const raw = rollOnePack(info.set, cards, info.col);
     const processed = raw.map(processPulledCard);
     S.stats.packsRipped += 1;
     addRep(4);
+    const unitSealed = getItemLivePrice(packUnitSku, false);
+    const totalSealed = info.packs === 1 ? +(unitSealed * totalLineupPacks).toFixed(2) : getItemLivePrice(sku, false);
     UI.ripSession = {
-      mode: "single", sku, setId: info.setId, title: info.name,
-      sealedVal: getItemLivePrice(sku, false),
-      cards: processed, idx: 0, flippedAll: false
+      mode: "single",
+      sku: packUnitSku,
+      origSku: sku,
+      setId: info.setId,
+      isCol: !!info.col,
+      title: totalLineupPacks > 1 ? `${info.set.short} (${totalLineupPacks}-Pack Lineup)` : info.name,
+      sealedVal: unitSealed,
+      sessionSealedVal: totalSealed,
+      cards: processed,
+      idx: 0,
+      flippedAll: false,
+      queueTotal: totalLineupPacks,
+      queueIdx: 1,
+      sessionPulled: [...processed]
     };
   } else {
     const allPulled = [];
@@ -2291,6 +2440,77 @@ async function startRip(sku, source, vaultUid = null) {
     };
   }
   saveState();
+  renderAll();
+}
+
+function openNextQueuedPack() {
+  const r = UI.ripSession;
+  if (!r || r.mode !== "single") return;
+  const total = r.queueTotal || 1;
+  const curIdx = r.queueIdx || 1;
+  if (curIdx >= total) return showRipSessionRecap();
+  const set = SETS_BY_ID[r.setId];
+  const cards = SET_CARDS_CACHE[r.setId];
+  if (!set || !cards) return showToast("Set data unavailable.");
+
+  const raw = rollOnePack(set, cards, !!r.isCol);
+  const processed = raw.map(processPulledCard);
+  S.stats.packsRipped += 1;
+  addRep(4);
+  r.queueIdx = curIdx + 1;
+  r.cards = processed;
+  r.idx = 0;
+  r.flippedAll = false;
+  if (!Array.isArray(r.sessionPulled)) r.sessionPulled = [];
+  r.sessionPulled.push(...processed);
+  saveState();
+  renderTopbar();
+  renderRipModal();
+}
+
+function fastFinishRipQueue() {
+  const r = UI.ripSession;
+  if (!r || r.mode !== "single") return;
+  const total = r.queueTotal || 1;
+  const curIdx = r.queueIdx || 1;
+  const remaining = Math.max(0, total - curIdx);
+  const set = SETS_BY_ID[r.setId];
+  const cards = SET_CARDS_CACHE[r.setId];
+  if (!Array.isArray(r.sessionPulled)) r.sessionPulled = [...(r.cards || [])];
+
+  if (remaining > 0 && set && cards) {
+    for (let p = 0; p < remaining; p++) {
+      rollOnePack(set, cards, !!r.isCol).forEach(c => r.sessionPulled.push(processPulledCard(c)));
+    }
+    S.stats.packsRipped += remaining;
+    addRep(Math.min(45, remaining * 2));
+    r.queueIdx = total;
+  }
+  saveState();
+  showRipSessionRecap();
+}
+
+function showRipSessionRecap() {
+  const r = UI.ripSession;
+  if (!r) return;
+  const allPulled = Array.isArray(r.sessionPulled) && r.sessionPulled.length ? r.sessionPulled : (r.cards || []);
+  const packsDone = r.queueIdx || 1;
+  const totalVal = allPulled.reduce((a,c) => a + c.val, 0);
+  const newCount = allPulled.filter(c => c.isNew || c.isNewFoil).length;
+  const bulkAdded = allPulled.filter(c => c.dest === "bulk").length;
+  const topHits = [...allPulled]
+    .filter(c => RARITY_INFO[c.rar]?.hit || c.foil || c.val >= S.settings.minSinglesVal)
+    .sort((a,b) => b.val - a.val)
+    .slice(0, 20);
+  UI.ripSession = {
+    mode: "box",
+    sku: r.sku,
+    setId: r.setId,
+    title: r.title,
+    packs: packsDone,
+    sealedVal: r.sessionSealedVal || +(r.sealedVal * packsDone).toFixed(2),
+    totalVal, newCount, bulkAdded, topHits
+  };
   renderAll();
 }
 
@@ -3725,7 +3945,8 @@ function viewStockManager() {
             </div>
             <div style="display:flex;gap:4px;">
               <button class="btn xs amber" onclick="startRip('${sku}','${ripSrc}')">✨ Rip</button>
-              <button class="btn xs" onclick="moveStockToVault('${sku}','${ripSrc}')">🔐 Vault</button>
+              ${it.packs === 1 && (sh + bk) >= 2 ? `<button class="btn xs primary" onclick="openMultiRipPicker('${sku}','owned')">📦 X</button>` : ""}
+              <button class="btn xs" onclick="moveStockToVault('${sku}','${ripSrc}')">🔐</button>
             </div>
           </div>
         `;
@@ -3838,37 +4059,55 @@ function viewRipPacks() {
       </div>
       ${owned.length ? owned.map(x => {
         const src = x.bk > 0 ? "backroom" : "shelf";
+        const totalOwn = x.bk + x.sh;
         return `
           <div class="list-row">
             <div class="list-left">
               <div class="list-name">${x.it.game === "pokemon" ? "🃏" : "🧙"} ${esc(x.it.name)}</div>
               <div class="list-meta">Backroom: ${x.bk} · Shelf: ${x.sh} · Mkt ${fmtMoney(getItemLivePrice(x.sku, false))}</div>
             </div>
-            <button class="btn xs amber" onclick="startRip('${x.sku}','${src}')">
-              ✨ Rip ${x.it.packs > 1 ? `(${x.it.packs}p)` : "Pack"}
-            </button>
+            <div style="display:flex;gap:4px;flex-shrink:0;">
+              ${x.it.packs > 1 ? `
+                <button class="btn xs amber" onclick="startRip('${x.sku}','${src}',null,1,true)">✨ 1-by-1</button>
+                <button class="btn xs" onclick="startRip('${x.sku}','${src}',null,1,false)">💥 Fast (${x.it.packs}p)</button>
+              ` : `
+                <button class="btn xs amber" onclick="startRip('${x.sku}','${src}',null,1,false)">✨ Rip 1</button>
+                ${totalOwn >= 2 ? `<button class="btn xs primary" onclick="openMultiRipPicker('${x.sku}','owned')">📦 Rip X</button>` : ""}
+              `}
+            </div>
           </div>
         `;
       }).join("") : `<div style="text-align:center;color:var(--muted);padding:12px;font-size:12.5px;">No sealed stock — grab a quick pack below or order boxes in Order!</div>`}
     </div>
 
     <div class="card">
-      <div class="card-hd">
+      <div class="card-hd" style="margin-bottom:6px;">
         <div class="card-title">⚡ Quick Buy & Rip (Latest Released)</div>
         <div style="display:flex;gap:4px;">
           <button class="btn xs ${UI.ripGame==='pokemon'?'primary':''}" onclick="UI.ripGame='pokemon';renderMain()">🃏 PKM</button>
           <button class="btn xs ${UI.ripGame==='mtg'?'primary':''}" onclick="UI.ripGame='mtg';renderMain()">🧙 MTG</button>
         </div>
       </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:9px;flex-wrap:wrap;">
+        <span style="font-size:11.5px;font-weight:800;color:var(--muted);">📦 Lineup Qty:</span>
+        <div class="price-seg">
+          ${[1, 3, 5, 10, "custom"].map(q => `
+            <button class="${UI.quickRipQty===q?'active':''}" onclick="UI.quickRipQty=${q==='custom'?"'custom'":q};renderMain()">${q==='custom'?'Pick X':`${q}x`}</button>
+          `).join("")}
+        </div>
+      </div>
       <div class="grid2">
         ${quickSets.map(st => {
           const sku = makeSku(st.id, "pack");
-          const cost = getItemWholesale(sku);
+          const unitCost = getItemWholesale(sku);
+          const isCust = UI.quickRipQty === "custom";
+          const mult = isCust ? 1 : Number(UI.quickRipQty) || 1;
+          const totalCost = +(unitCost * mult).toFixed(2);
           return `
             <button class="btn sm" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:4px solid ${st.accent};height:auto;padding:9px 10px;text-align:left;"
-              onclick="startRip('${sku}','buy')">
-              <span style="font-weight:800;font-size:12px;">${esc(st.short)}</span>
-              <span style="font-size:10.5px;color:var(--muted);">${st.year} · ${fmtMoney(cost)}</span>
+              onclick="quickBuySetRip('${sku}')">
+              <span style="font-weight:800;font-size:12px;">${esc(st.short)}${mult > 1 ? ` ×${mult}` : ""}</span>
+              <span style="font-size:10.5px;color:var(--muted);">${st.year} · ${isCust ? `${fmtMoney(unitCost)}/ea · Pick X` : fmtMoney(totalCost)}</span>
             </button>
           `;
         }).join("")}
@@ -4395,7 +4634,16 @@ function viewManage() {
 // =====================================================================
 function closeModal() {
   if (UI.auctionSession?.timer) clearInterval(UI.auctionSession.timer);
+  if (UI.ripSession && UI.ripSession.mode === "single") {
+    const rem = Math.max(0, (UI.ripSession.queueTotal || 1) - (UI.ripSession.queueIdx || 1));
+    if (rem > 0 && UI.ripSession.sku) {
+      S.backroom[UI.ripSession.sku] = (S.backroom[UI.ripSession.sku] || 0) + rem;
+      saveState();
+      showToast(`📦 Tucked ${rem} unopened pack${rem > 1 ? "s" : ""} safely into your Backroom!`);
+    }
+  }
   UI.ripSession = null;
+  UI.ripPicker = null;
   UI.auctionSession = null;
   UI.draftSession = null;
   UI.metaInspect = null;
@@ -4468,14 +4716,45 @@ function renderRipModal() {
     const hasMoreOwn = (S.backroom[r.sku] || 0) + (S.shelf[r.sku] || 0) > 0;
     const nextSrc = (S.backroom[r.sku] || 0) > 0 ? "backroom" : "shelf";
 
+    const qTotal = r.queueTotal || 1;
+    const qIdx = r.queueIdx || 1;
+    const qRem = Math.max(0, qTotal - qIdx);
+    const isLineup = qTotal > 1;
+    const sessPulled = Array.isArray(r.sessionPulled) && r.sessionPulled.length ? r.sessionPulled : r.cards;
+    const sessVal = sessPulled.reduce((a,c) => a + c.val, 0);
+    const sessNew = sessPulled.filter(c => c.isNew || c.isNewFoil).length;
+
+    let queueHtml = "";
+    if (isLineup) {
+      const pctDone = Math.round((qIdx / qTotal) * 100);
+      const chips = qTotal <= 12
+        ? Array.from({ length: qTotal }, (_, i) => {
+            const num = i + 1;
+            const cls = num < qIdx ? "done" : num === qIdx ? "cur" : "wait";
+            const ico = num < qIdx ? "✓" : num === qIdx ? "✨" : "📦";
+            return `<span class="rip-q-chip ${cls}">${ico}${num}</span>`;
+          }).join("")
+        : `<div class="prog-bar" style="margin-top:5px;"><div class="prog-fill" style="width:${pctDone}%;background:var(--accent2);"></div></div>`;
+      queueHtml = `
+        <div class="rip-queue-wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:800;">
+            <span>📦 Pack ${qIdx} of ${qTotal}${qRem > 0 ? ` (${qRem} lined up)` : " — Final Pack!"}</span>
+            <span style="color:var(--accent);">Session: ${fmtMoney(sessVal)} · 🆕 ${sessNew}</span>
+          </div>
+          ${qTotal <= 12 ? `<div class="rip-queue-strip">${chips}</div>` : chips}
+        </div>
+      `;
+    }
+
     document.getElementById("modal-root").innerHTML = `
       <div class="modal-backdrop">
         <div class="modal" style="text-align:center;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <span class="badge">${esc(set.short)}</span>
+            <span class="badge">${esc(set.short)}${isLineup ? ` · #${qIdx}/${qTotal}` : ""}</span>
             <span style="font-size:12px;font-weight:800;color:var(--muted);">${r.flippedAll ? "Pack Summary" : `Card ${r.idx+1} of ${r.cards.length}`}</span>
             <button class="btn xs" onclick="closeModal()">✕</button>
           </div>
+          ${queueHtml}
 
           ${!r.flippedAll ? `
             <div class="poke-card owned big-reveal-card ${foilCls}" onclick="advanceRipCard()">
@@ -4532,6 +4811,32 @@ function renderRipModal() {
                     <div class="btn-row">
                       ${remPrize.count > 1 ? `<button class="btn primary sm" onclick="claimPrizeRip('${remPrize.uid}',true)">💥 Crack Rest (${remPrize.count})</button>` : ""}
                       <button class="btn sm" onclick="claimPrizeToInventory('${remPrize.uid}')">📦 Rest to Inventory</button>
+                    </div>
+                  </div>
+                `;
+              }
+              if (isLineup && qRem > 0) {
+                return `
+                  <div style="display:flex;flex-direction:column;gap:7px;">
+                    <button class="btn amber block" style="min-height:44px;font-size:14.5px;" onclick="openNextQueuedPack()">
+                      ▶ Open Pack ${qIdx + 1} of ${qTotal} (${qRem} left)
+                    </button>
+                    <div class="btn-row">
+                      <button class="btn sm primary" onclick="fastFinishRipQueue()">💥 Fast-Finish Rest (${qRem})</button>
+                      <button class="btn sm" onclick="closeModal()">Stop &amp; Save Rest</button>
+                    </div>
+                  </div>
+                `;
+              }
+              if (isLineup && qRem === 0) {
+                return `
+                  <div style="display:flex;flex-direction:column;gap:7px;">
+                    <button class="btn primary block" style="min-height:44px;" onclick="showRipSessionRecap()">
+                      🏆 View Full ${qTotal}-Pack Recap (${fmtMoney(sessVal)})
+                    </button>
+                    <div class="btn-row">
+                      <button class="btn sm" onclick="closeModal()">Done</button>
+                      <button class="btn sm amber" onclick="openMultiRipPicker('${r.sku}','${hasMoreOwn ? "owned" : "buy"}')">📦 Line Up More</button>
                     </div>
                   </div>
                 `;
