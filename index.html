@@ -625,6 +625,16 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 .rip-q-chip.cur { background: var(--accent2); border-color: var(--accent2); color: #fff; box-shadow: 0 2px 6px rgba(217,119,6,0.32); }
 .rip-q-chip.wait { opacity: 0.72; }
 
+
+/* Customer Draw & Promote Hub (v2.11) */
+.promo-pill-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.wall-hit-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 11px; background: var(--card2);
+  border: 1.5px solid var(--border); margin-bottom: 6px;
+}
+.wall-hit-card.hot { border-color: var(--accent2); background: var(--accent2-light); }
+
 </style>
 </head>
 <body class="on-start">
@@ -638,7 +648,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v2.10";
+const APP_VERSION = "v2.11";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1638,6 +1648,251 @@ function bookWeekendConvention() {
   showToast("🎪 Booked Weekend Convention Pop-Up Booth! Huge crowds incoming today!");
 }
 
+
+// =====================================================================
+// CUSTOMER DRAW & HYPE ENGINE: ADS, WALL OF HITS, RELEASE PARTIES (v2.11)
+// =====================================================================
+const AD_TIERS = [
+  {
+    id: "grassroots", tier: 1, cost: 75, days: 4,
+    trafficMult: 1.25, singlesMult: 1.08, tableMult: 1.12, highMult: 1.00, markupTol: 1.00,
+    minRep: 1, minNw: 0,
+    eras: [
+      { maxYear: 2004, icon: "📰", name: "Local Newspaper & Mall Flyers", desc: "Classified ad + flyers on strip-mall corkboards (+25% traffic, +12% tables for 4 shifts)." },
+      { maxYear: 2013, icon: "💻", name: "Forum Banners & Campus Flyers", desc: "Banner ads on local TCG forums & corkboards (+25% traffic, +12% tables for 4 shifts)." },
+      { maxYear: 9999, icon: "📱", name: "Local Social Posts & Group Promos", desc: "Targeted neighborhood posts & Discord alerts (+25% traffic, +12% tables for 4 shifts)." }
+    ]
+  },
+  {
+    id: "regional", tier: 2, cost: 190, days: 4,
+    trafficMult: 1.45, singlesMult: 1.22, tableMult: 1.20, highMult: 1.10, markupTol: 1.05,
+    minRep: 1, minNw: 0,
+    eras: [
+      { maxYear: 2004, icon: "📻", name: "Local Radio Spot & Comic Inserts", desc: "Drive-time radio shoutouts & comic shop inserts (+45% traffic, +22% Singles Case for 4 shifts)." },
+      { maxYear: 2013, icon: "🎙️", name: "Radio Ad & Regional Event Sponsor", desc: "Sponsor regional deck techs & radio spots (+45% traffic, +22% Singles Case for 4 shifts)." },
+      { maxYear: 9999, icon: "🎬", name: "Short-Form Reels & Creator Collab", desc: "Pack-cracking Reels with local TCG creators (+45% traffic, +22% Singles Case for 4 shifts)." }
+    ]
+  },
+  {
+    id: "blockbuster", tier: 3, cost: 420, days: 5,
+    trafficMult: 1.65, singlesMult: 1.38, tableMult: 1.30, highMult: 1.25, markupTol: 1.14,
+    minRep: 3, minNw: 12000,
+    eras: [
+      { maxYear: 2004, icon: "📺", name: "Local TV Spot & Magazine Feature", desc: "Cable TV ad + Scrye/Beckett shop spotlight (+65% traffic, +38% Singles & big boxes for 5 shifts)." },
+      { maxYear: 2013, icon: "🎥", name: "YouTube Box-Break Sponsorship", desc: "Sponsor a huge YouTube box-break channel (+65% traffic, +38% Singles & big boxes for 5 shifts)." },
+      { maxYear: 9999, icon: "📡", name: "Viral Pack-Break Livestream Push", desc: "Live rip-and-ship collab & viral clip campaign (+65% traffic, +38% Singles & Collector Boosters for 5 shifts)." }
+    ]
+  }
+];
+const RELEASE_PARTY_FEE = 120;
+const BULK_NIGHT_CARDS = 25;
+const MAX_COMMUNITY_REGS = 15;
+
+function getEraAdInfo(tierObj, refIso = getEffectiveDate()) {
+  const yr = Number(String(refIso || "1999").slice(0, 4)) || 1999;
+  const match = tierObj.eras.find(e => yr <= e.maxYear) || tierObj.eras[tierObj.eras.length - 1];
+  return { ...tierObj, ...match };
+}
+
+function getActiveAdBonus() {
+  const ad = S?.adCampaign;
+  if (!ad || (ad.daysLeft || 0) <= 0) return null;
+  const base = AD_TIERS.find(t => t.id === ad.id);
+  if (!base) return null;
+  return { ...base, ...ad };
+}
+
+function getActiveWallHype() {
+  const wh = S?.wallHype;
+  if (!wh || (wh.daysLeft || 0) <= 0) return null;
+  return wh;
+}
+
+function getActiveReleaseParty() {
+  const rp = S?.releaseParty;
+  if (!rp || !rp.setId) return null;
+  return rp;
+}
+
+function getCustomerDrawSummary() {
+  const ad = getActiveAdBonus();
+  const wh = getActiveWallHype();
+  const rp = getActiveReleaseParty();
+  const regs = Math.min(MAX_COMMUNITY_REGS, Number(S?.communityRegs) || 0);
+  const bulkToday = (S?.bulkNightUsedDay === S?.day);
+  const loyaltyOn = !!S?.loyaltyOn;
+
+  const trafficMult =
+    (ad ? ad.trafficMult : 1.0) *
+    (wh ? 1.20 : 1.0) *
+    (rp ? 1.55 : 1.0) *
+    (loyaltyOn ? 1.18 : 1.0) *
+    (1 + regs * 0.02) *
+    (bulkToday ? 1.15 : 1.0);
+
+  const singlesMult =
+    (ad ? ad.singlesMult : 1.0) *
+    (wh ? 1.25 : 1.0) *
+    (rp ? 1.20 : 1.0);
+
+  const tableMult =
+    (ad ? ad.tableMult : 1.0) *
+    (rp ? 1.35 : 1.0) *
+    (loyaltyOn ? 1.20 : 1.0);
+
+  const markupTol =
+    (ad ? ad.markupTol : 1.0) *
+    (loyaltyOn ? 1.12 : 1.0);
+
+  const highTicketBonus = ad ? ad.highMult : 1.0;
+
+  return {
+    ad, wh, rp, regs, bulkToday, loyaltyOn,
+    trafficMult: +trafficMult.toFixed(2),
+    singlesMult: +singlesMult.toFixed(2),
+    tableMult: +tableMult.toFixed(2),
+    markupTol: +markupTol.toFixed(2),
+    highTicketBonus: +highTicketBonus.toFixed(2)
+  };
+}
+
+function startAdCampaign(tierId) {
+  const tier = AD_TIERS.find(t => t.id === tierId);
+  if (!tier) return;
+  const info = getEraAdInfo(tier);
+  const nw = getShopNetWorthBreakdown().total;
+  if (!S.settings.sandboxAll && (S.repLevel || 1) < tier.minRep && nw < tier.minNw) {
+    return showToast(`Unlocks at Rep Lv.${tier.minRep} or ${fmtShort(tier.minNw)} Net Worth!`);
+  }
+  if (S.cash < tier.cost) return showToast(`Need ${fmtMoney(tier.cost)} cash for ${info.name}.`);
+  S.cash = +(S.cash - tier.cost).toFixed(2);
+  S.adCampaign = {
+    id: tier.id, name: info.name, icon: info.icon,
+    daysLeft: tier.days, totalDays: tier.days
+  };
+  addRep(10);
+  saveState();
+  renderAll();
+  showToast(`${info.icon} Launched ${info.name} for ${tier.days} shifts!`);
+}
+
+function postCardToWallOfHits(cardObj, grade = null, keyTag = "") {
+  if (!cardObj || !cardObj.setId) return;
+  const set = SETS_BY_ID[cardObj.setId];
+  if (!set) return;
+  const hitKey = keyTag || `${cardObj.setId}:${cardObj.num}:${cardObj.foil ? 1 : 0}:${grade || 0}:d${S.day}`;
+  if (!Array.isArray(S.postedHitIds)) S.postedHitIds = [];
+  if (S.postedHitIds.includes(hitKey)) {
+    return showToast("Already posted this hit to your Wall of Hits!");
+  }
+  const val = getCardLiveValue(cardObj, grade, !!cardObj.foil);
+  const entry = {
+    uid: uid(),
+    key: hitKey,
+    setId: cardObj.setId,
+    setShort: set.short,
+    game: set.game,
+    name: cardObj.name,
+    type: cardObj.type || "C",
+    rar: cardObj.rar || "R",
+    foil: !!cardObj.foil,
+    grade: grade || null,
+    val,
+    date: formatPrettyDate(getEffectiveDate())
+  };
+  S.postedHitIds.unshift(hitKey);
+  if (S.postedHitIds.length > 60) S.postedHitIds.length = 60;
+  if (!Array.isArray(S.wallOfHits)) S.wallOfHits = [];
+  S.wallOfHits.unshift(entry);
+  if (S.wallOfHits.length > 6) S.wallOfHits.length = 6;
+  S.wallHype = {
+    setId: cardObj.setId,
+    setShort: set.short,
+    cardName: cardObj.name,
+    val,
+    grade: grade || null,
+    daysLeft: 2
+  };
+  addRep(8);
+  saveState();
+  showToast(`📸 Posted ${cardObj.name} to Wall of Hits! 2-shift Pack Fever on ${set.short}!`);
+  if (UI.ripSession) renderRipModal();
+  else renderAll();
+}
+
+function postRipSessionHit(idx = -1) {
+  const r = UI.ripSession;
+  if (!r) return;
+  let card = null;
+  if (r.mode === "single") {
+    card = idx >= 0 ? r.cards[idx] : [...r.cards].sort((a,b) => b.val - a.val)[0];
+  } else if (r.mode === "box" && r.topHits && r.topHits.length) {
+    card = r.topHits[0];
+  }
+  if (!card) return;
+  const tag = `rip:${r.setId}:${card.num}:${card.foil?1:0}:${S.stats.packsRipped}`;
+  postCardToWallOfHits(card, null, tag);
+}
+
+function postSlabHitFromReveal(idx) {
+  const list = UI._lastRevealedSlabs || [];
+  const g = list[idx];
+  if (!g) return;
+  const tag = `slab:${g.cert || g.uid}`;
+  postCardToWallOfHits(g, g.grade, tag);
+  openSlabRevealModal(list);
+}
+
+function postOwnedSingleToWall(singleUid) {
+  const s = S.singles.find(x => x.uid === singleUid);
+  if (!s) return;
+  postCardToWallOfHits(s, s.grade, `single:${s.uid}`);
+}
+
+function hostReleaseParty(setId) {
+  if (S.phase !== "morning") return showToast("Book Release-Day Parties during Morning before opening!");
+  if (S.releaseParty) return showToast("You already have a Release Party booked for today!");
+  const set = SETS_BY_ID[setId];
+  if (!set || !isSetReleased(set)) return showToast("That set isn't released yet!");
+  if (S.cash < RELEASE_PARTY_FEE) return showToast(`Need ${fmtMoney(RELEASE_PARTY_FEE)} cash for pizza, promos & setup.`);
+  S.cash = +(S.cash - RELEASE_PARTY_FEE).toFixed(2);
+  S.releaseParty = {
+    setId: set.id, setName: set.name, setShort: set.short, game: set.game,
+    isFreshRelease: (S.newReleases || []).includes(set.id)
+  };
+  addRep(28);
+  saveState();
+  renderAll();
+  showToast(`🎉 Release-Day Party booked for ${set.short}! Huge crowd incoming!`);
+}
+
+function toggleLoyaltyProgram() {
+  S.loyaltyOn = !S.loyaltyOn;
+  saveState();
+  renderAll();
+  showToast(S.loyaltyOn
+    ? "🎟️ Loyalty Punch Cards ON! (+18% traffic, +12% markup tolerance, +20% tables, -4% rebate)"
+    : "🎟️ Loyalty Punch Cards paused.");
+}
+
+function hostBulkLearnToPlayNight() {
+  if (S.bulkNightUsedDay === S.day) return showToast("Already hosted Learn-to-Play Night today!");
+  if ((S.bulkCount || 0) < BULK_NIGHT_CARDS) {
+    return showToast(`Need at least ${BULK_NIGHT_CARDS} cards in your Bulk Box (you have ${S.bulkCount || 0}).`);
+  }
+  S.bulkCount -= BULK_NIGHT_CARDS;
+  S.bulkNightUsedDay = S.day;
+  const prevRegs = Number(S.communityRegs) || 0;
+  const gainedReg = prevRegs < MAX_COMMUNITY_REGS;
+  if (gainedReg) S.communityRegs = prevRegs + 1;
+  addRep(18);
+  saveState();
+  renderAll();
+  showToast(gainedReg
+    ? `🧒 Built starter decks from ${BULK_NIGHT_CARDS} bulk cards! +18 Rep, +15% traffic today & +1 Permanent Regular (${S.communityRegs}/${MAX_COMMUNITY_REGS})!`
+    : `🧒 Built starter decks from ${BULK_NIGHT_CARDS} bulk cards! +18 Rep & +15% traffic today!`);
+}
+
 function getItemLivePrice(sku, applyShopPreset = true) {
   const it = parseSku(sku);
   if (!it) return 1;
@@ -1723,6 +1978,14 @@ function defaultState() {
     unlockedLocations: ["strip_mall"],
     conventionToday: false,
     seenBans: [],
+    adCampaign: null,
+    wallOfHits: [],
+    wallHype: null,
+    releaseParty: null,
+    loyaltyOn: false,
+    communityRegs: 0,
+    bulkNightUsedDay: 0,
+    postedHitIds: [],
     playEvent: "pk_league",
     binder: {},       // sparse: { [setId]: { [numStr]: count } }
     binderFoil: {},   // sparse: Rev Holos (Pokémon) / Traditional Foils (MTG)
@@ -1817,6 +2080,14 @@ function loadState() {
     merged.unlockedLocations = Array.isArray(parsed.unlockedLocations) && parsed.unlockedLocations.length ? parsed.unlockedLocations : ["strip_mall"];
     merged.conventionToday = !!parsed.conventionToday;
     merged.seenBans = Array.isArray(parsed.seenBans) ? parsed.seenBans : [];
+    merged.adCampaign = parsed.adCampaign || null;
+    merged.wallOfHits = Array.isArray(parsed.wallOfHits) ? parsed.wallOfHits : [];
+    merged.wallHype = parsed.wallHype || null;
+    merged.releaseParty = parsed.releaseParty || null;
+    merged.loyaltyOn = !!parsed.loyaltyOn;
+    merged.communityRegs = Math.max(0, Math.min(MAX_COMMUNITY_REGS, Number(parsed.communityRegs) || 0));
+    merged.bulkNightUsedDay = Number(parsed.bulkNightUsedDay) || 0;
+    merged.postedHitIds = Array.isArray(parsed.postedHitIds) ? parsed.postedHitIds : [];
     if (!merged.news || !merged.news.length) rollMorningNews(merged);
     if (merged.phase === "open") merged.phase = "morning";
     return merged;
@@ -2713,12 +2984,14 @@ function skipToClose() {
 function simulateOneHour() {
   const wd = weekdayInfo();
   const loc = getCurrentLocation();
+  const draw = getCustomerDrawSummary();
   const convMult = S.conventionToday ? 1.85 : 1.0;
+  const loyaltyRebate = draw.loyaltyOn ? 0.96 : 1.0;
   const ev = PLAY_EVENTS.find(e => e.id === S.playEvent) || PLAY_EVENTS[0];
   const trafficBoost = (S.staff.clerk ? 1.30 : 1.0) *
                        (S.news.some(n => n.target === "traffic") ? 1.25 : 1.0) *
                        (1 + (S.repLevel - 1) * 0.08) *
-                       loc.trafficMult * convMult;
+                       loc.trafficMult * convMult * draw.trafficMult;
   const arrivals = Math.max(1, Math.round((1.7 + Math.random() * 2.0) * trafficBoost));
   const shelfSkus = Object.keys(S.shelf).filter(k => S.shelf[k] > 0 && parseSku(k));
 
@@ -2726,10 +2999,10 @@ function simulateOneHour() {
     UI.shiftStats.customers++;
     const cust = randChoice(CUSTOMER_NAMES);
 
-    // 1. Glass Singles Case Check (Location + Pro Tour Meta + Convention boosted!)
+    // 1. Glass Singles Case Check (Location + Pro Tour Meta + Customer Draw + Convention boosted!)
     const caseItems = S.singles.filter(s => s.loc === "case");
     const baseSinglesChance = (wd.dept === "singles" || wd.dept === "auctions") ? 0.28 : 0.17;
-    const singlesChance = Math.min(0.65, baseSinglesChance * loc.singlesMult * (S.conventionToday ? 1.45 : 1.0));
+    const singlesChance = Math.min(0.72, baseSinglesChance * loc.singlesMult * draw.singlesMult * (S.conventionToday ? 1.45 : 1.0));
     if (caseItems.length > 0 && Math.random() < singlesChance) {
       // Weight active Pro Tour/Worlds Meta cards & Gem 10 slabs higher!
       const wCase = caseItems.map(item => {
@@ -2744,11 +3017,11 @@ function simulateOneHour() {
       let pick = wCase[0].item;
       for (const wc of wCase) { cr -= wc.w; if (cr <= 0) { pick = wc.item; break; } }
       const pickMeta = getMetaStatusForCardName(pick.name);
-      const val = +(getCardLiveValue(pick, pick.grade, pick.foil) * (S.pricing.singles || 1)).toFixed(2);
+      const val = +(getCardLiveValue(pick, pick.grade, pick.foil) * (S.pricing.singles || 1) * loyaltyRebate).toFixed(2);
       const preset = S.pricing.singles || 1;
-      const baseProb = preset <= 0.96 ? 0.92 : preset <= 1.02 ? 0.80 : (0.64 * loc.markupTol);
+      const baseProb = preset <= 0.96 ? 0.92 : preset <= 1.02 ? 0.80 : (0.64 * loc.markupTol * draw.markupTol);
       const metaBuyBoost = (pickMeta && (pickMeta.kind === "surge" || pickMeta.kind === "rumor")) ? 1.22 : (pickMeta?.kind === "banned" ? 0.65 : 1.0);
-      const highCap = val > 250 ? Math.min(0.98, 0.72 * loc.highTicketBonus) : 1.0;
+      const highCap = val > 250 ? Math.min(0.98, 0.72 * loc.highTicketBonus * draw.highTicketBonus) : 1.0;
       const buyProb = Math.min(0.98, baseProb * metaBuyBoost * highCap);
       if (Math.random() < buyProb) {
         S.singles = S.singles.filter(x => x.uid !== pick.uid);
@@ -2778,11 +3051,13 @@ function simulateOneHour() {
       if (ev.game === it.game || ev.game === "both") w *= (S.staff.host ? 1.55 : 1.30);
       if (loc.id === "strip_mall" && it.game === "pokemon" && getSetStatus(it.set) === "inprint") w *= 1.15;
       if (getSetMetaBoost(it.setId)) w *= 1.45 * loc.metaMult;
+      if (draw.wh && draw.wh.setId === it.setId) w *= 1.40;
+      if (draw.rp && draw.rp.setId === it.setId) w *= 2.25;
       if (getSetStatus(it.set) === "oop") w *= loc.oopMult;
-      if (it.col) w *= loc.singlesMult;
+      if (it.col) w *= loc.singlesMult * draw.highTicketBonus;
       const live = getItemLivePrice(sku, true);
-      if (live > 200) w *= Math.min(0.95, 0.40 * loc.highTicketBonus);
-      else if (live > 80) w *= Math.min(0.98, 0.72 * loc.highTicketBonus);
+      if (live > 200) w *= Math.min(0.95, 0.40 * loc.highTicketBonus * draw.highTicketBonus);
+      else if (live > 80) w *= Math.min(0.98, 0.72 * loc.highTicketBonus * draw.highTicketBonus);
       weighted.push({ sku, it, w });
     });
     if (!weighted.length) continue;
@@ -2791,9 +3066,9 @@ function simulateOneHour() {
     for (const item of weighted) { r -= item.w; if (r <= 0) { picked = item; break; } }
 
     const preset = S.pricing[picked.it.game] || 1;
-    const buyProb = Math.min(0.98, preset <= 0.96 ? 0.95 : preset <= 1.02 ? 0.85 : (0.70 * loc.markupTol));
+    const buyProb = Math.min(0.98, preset <= 0.96 ? 0.95 : preset <= 1.02 ? 0.85 : (0.70 * loc.markupTol * draw.markupTol));
     if (Math.random() <= buyProb && S.shelf[picked.sku] > 0) {
-      const unitPrice = getItemLivePrice(picked.sku, true);
+      const unitPrice = +(getItemLivePrice(picked.sku, true) * loyaltyRebate).toFixed(2);
       const maxPackQty = (picked.it.packs === 1 && unitPrice < 14 && S.shelf[picked.sku] >= 2 && Math.random() < 0.45)
         ? Math.min(S.shelf[picked.sku], Math.random() < 0.35 ? 3 : 2) : 1;
       const total = +(unitPrice * maxPackQty).toFixed(2);
@@ -2813,7 +3088,7 @@ function simulateOneHour() {
 
   // 3. Play Table Hourly Seat Fees
   const tables = getTablesCount();
-  const tableMult = (S.staff.host ? 1.50 : 1.0) * (["Tue","Wed","Fri","Sat"].includes(wd.name) ? 1.35 : 1.0) * loc.tableMult;
+  const tableMult = (S.staff.host ? 1.50 : 1.0) * (["Tue","Wed","Fri","Sat"].includes(wd.name) ? 1.35 : 1.0) * loc.tableMult * draw.tableMult;
   const fee = +(tables * (2.8 + Math.random() * 2.2) * tableMult).toFixed(2);
   S.cash = +(S.cash + fee).toFixed(2);
   UI.shiftStats.tables += fee;
@@ -2852,13 +3127,15 @@ function closeShopDay() {
   const paid = Math.min(S.cash, totalOverhead);
   S.cash = +(S.cash - paid).toFixed(2);
   const wasConv = !!S.conventionToday;
+  const partyShort = S.releaseParty ? S.releaseParty.setShort : null;
   S.conventionToday = false;
+  S.releaseParty = null;
 
   const st = UI.shiftStats || { pokemon:0, mtg:0, singles:0, online:0, tables:0, customers:0 };
   const gross = st.pokemon + st.mtg + st.singles + st.online + st.tables;
   S.dailySummary = {
     day: S.day, weekday: weekdayInfo().full, simDate: S.simDate,
-    locName: loc.name, locIcon: loc.icon, wasConv,
+    locName: loc.name, locIcon: loc.icon, wasConv, partyShort,
     ...st, gross: +gross.toFixed(2), rent, utilities, wages, net: +(gross - paid).toFixed(2)
   };
   saveState();
@@ -2874,6 +3151,17 @@ function startNextDay() {
   S.dailySummary = null;
   S.dailyPrompt = null;
   if (weekdayInfo().name === "Mon") S.weeklyAuctionUsed = false;
+
+  // Tick down multi-day Ad Campaign & Wall of Hits Pack Fever
+  if (S.adCampaign) {
+    S.adCampaign.daysLeft--;
+    if (S.adCampaign.daysLeft <= 0) S.adCampaign = null;
+  }
+  if (S.wallHype) {
+    S.wallHype.daysLeft--;
+    if (S.wallHype.daysLeft <= 0) S.wallHype = null;
+  }
+  S.releaseParty = null;
 
   // Detect brand-new historical set releases!
   const newlyReleased = SETS_LIST.filter(s => s.date > prevDate && s.date <= S.simDate);
@@ -3421,14 +3709,18 @@ function viewShop() {
   const bans = getRecentActiveBans();
   const loc = getCurrentLocation();
   const nw = getShopNetWorthBreakdown();
+  const draw = getCustomerDrawSummary();
+  const activePromoCount = (draw.ad ? 1 : 0) + (draw.wh ? 1 : 0) + (draw.rp ? 1 : 0) + (draw.loyaltyOn ? 1 : 0);
   const hasNewLocReady = SHOP_LOCATIONS.some(l => l.id !== S.location && !(S.unlockedLocations || []).includes(l.id) && isLocationEligible(l, nw.total));
   const metaAlert = bans.length ? "🚨" : rumors.length ? "💬" : "";
   const subs = [
     { id:"floor", label:"🏪 Floor" },
+    { id:"promote", label:`📣 Promote${activePromoCount ? ` (${activePromoCount})` : (S.newReleases?.length ? " 🎉" : "")}` },
     { id:"meta", label:`🏆 Meta (${activeEras.length})${metaAlert ? " " + metaAlert : ""}` },
     { id:"location", label:`${loc.icon} Location${hasNewLocReady ? " 🆕" : ""}` }
   ];
-  const body = UI.shopSub === "meta" ? viewMetaTab() :
+  const body = UI.shopSub === "promote" ? viewPromoteTab() :
+               UI.shopSub === "meta" ? viewMetaTab() :
                UI.shopSub === "location" ? viewLocationTab() :
                viewShopFloor();
   return `
@@ -3436,6 +3728,169 @@ function viewShop() {
       ${subs.map(s => `<button class="pill ${UI.shopSub===s.id?'active':''}" onclick="UI.shopSub='${s.id}';renderMain()">${s.label}</button>`).join("")}
     </div>
     ${body}
+  `;
+}
+
+function viewPromoteTab() {
+  const refIso = getEffectiveDate();
+  const draw = getCustomerDrawSummary();
+  const nw = getShopNetWorthBreakdown().total;
+  const trafficPct = Math.round((draw.trafficMult - 1) * 100);
+
+  // Eligible Release Party sets: fresh newReleases first, plus top 4 newest In-Print sets
+  const freshSets = (S.newReleases || []).map(id => SETS_BY_ID[id]).filter(Boolean);
+  const recentInPrint = SETS_LIST
+    .filter(s => getSetStatus(s) === "inprint" && !freshSets.some(f => f.id === s.id))
+    .sort((a,b) => b.date.localeCompare(a.date))
+    .slice(0, 4);
+  const partyCandidates = [...freshSets, ...recentInPrint].slice(0, 4);
+
+  // Postable hits from player's Singles Tray/Case ($15+ or Grade 9/10)
+  const postableSingles = S.singles
+    .filter(s => !(S.postedHitIds || []).includes(`single:${s.uid}`) && ((s.grade && s.grade >= 9) || getCardLiveValue(s, s.grade, s.foil) >= 15))
+    .sort((a,b) => getCardLiveValue(b, b.grade, b.foil) - getCardLiveValue(a, a.grade, a.foil))
+    .slice(0, 4);
+
+  return `
+    <div class="card" style="border-top:4px solid var(--accent2);">
+      <div class="card-hd" style="margin-bottom:4px;">
+        <div>
+          <div class="card-title">📣 Customer Draw &amp; Shop Hype</div>
+          <div class="card-sub">Stack ads, pull buzz, parties &amp; community nights to pack your aisles!</div>
+        </div>
+        <span class="badge ${trafficPct > 0 ? 'green' : ''}">Traffic ${trafficPct >= 0 ? '+' : ''}${trafficPct}%</span>
+      </div>
+      <div class="promo-pill-row">
+        ${draw.ad ? `<span class="badge green">${draw.ad.icon} ${esc(draw.ad.name)} (${draw.ad.daysLeft}d)</span>` : `<span class="badge">📣 No Ad Running</span>`}
+        ${draw.wh ? `<span class="badge amber">📸 ${esc(draw.wh.setShort)} Pack Fever (${draw.wh.daysLeft}d)</span>` : ""}
+        ${draw.rp ? `<span class="badge green">🎉 ${esc(draw.rp.setShort)} Party Today!</span>` : ""}
+        ${draw.loyaltyOn ? `<span class="badge green">🎟️ Loyalty Club ON</span>` : ""}
+        ${draw.regs > 0 ? `<span class="badge">🧒 ${draw.regs} Permanent Regulars (+${draw.regs * 2}%)</span>` : ""}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd" style="margin-bottom:6px;">
+        <div>
+          <div class="card-title">📣 Era Ad Campaigns (${refIso.slice(0,4)})</div>
+          <div class="card-sub">Marketing channels evolve automatically from 1999 flyers to 2026 livestreams!</div>
+        </div>
+        ${draw.ad ? `<span class="badge green">${draw.ad.daysLeft}d left</span>` : ""}
+      </div>
+      ${AD_TIERS.map(t => {
+        const info = getEraAdInfo(t, refIso);
+        const isRunning = draw.ad && draw.ad.id === t.id;
+        const locked = !S.settings.sandboxAll && (S.repLevel || 1) < t.minRep && nw < t.minNw;
+        return `
+          <div class="stat-box" style="margin-bottom:8px;border:${isRunning?'2px solid var(--accent)':'1px solid var(--border)'};background:${isRunning?'var(--accent-light)':'var(--card2)'};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">
+              <div style="font-weight:800;font-size:13px;">${info.icon} ${esc(info.name)}</div>
+              <span class="badge ${isRunning?'green':''}">${t.days} Shifts · ${fmtMoney(t.cost)}</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:7px;">${esc(info.desc)}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span class="list-meta">${locked ? `🔒 Rep Lv.${t.minRep} or ${fmtShort(t.minNw)} Net Worth` : isRunning ? `✅ Active (${draw.ad.daysLeft} shift${draw.ad.daysLeft>1?'s':''} left)` : `Ready to launch`}</span>
+              <button class="btn xs ${isRunning?'':'primary'}" onclick="startAdCampaign('${t.id}')" ${(locked || isRunning || S.cash < t.cost) ? "disabled" : ""}>
+                ${isRunning ? "Running" : `Run (${fmtMoney(t.cost)})`}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+
+    <div class="card" style="border-color:${draw.rp?'var(--accent)':'var(--border)'};background:${draw.rp?'var(--accent-light)':'var(--card)'};">
+      <div class="card-hd" style="margin-bottom:6px;">
+        <div>
+          <div class="card-title">🎉 Release-Day &amp; Prerelease Parties</div>
+          <div class="card-sub">+55% crowd, 2.25× featured set demand, +35% Play Tables &amp; +28 Rep!</div>
+        </div>
+        <span class="badge ${draw.rp?'green':'amber'}">${draw.rp ? "TODAY!" : fmtMoney(RELEASE_PARTY_FEE)}</span>
+      </div>
+      ${draw.rp ? `
+        <div style="font-size:12.5px;font-weight:800;color:var(--accent);padding:6px 0;">
+          🎉 ${esc(draw.rp.setName)} Release Party is booked for today — stock shelves &amp; open shop!
+        </div>
+      ` : partyCandidates.length ? partyCandidates.map(st => {
+        const isFresh = (S.newReleases || []).includes(st.id);
+        return `
+          <div class="list-row" style="padding:6px 0;">
+            <div class="list-left">
+              <div class="list-name" style="font-size:13px;">${st.game === "pokemon" ? "🃏" : "🧙"} ${esc(st.name)} ${isFresh ? `<span class="badge green">NEW!</span>` : ""}</div>
+              <div class="list-meta">${st.year} · ${isFresh ? "Official Launch Day Party!" : "In-Print Prerelease / Set Spotlight"}</div>
+            </div>
+            <button class="btn xs amber" onclick="hostReleaseParty('${st.id}')" ${(S.phase !== "morning" || S.cash < RELEASE_PARTY_FEE) ? "disabled" : ""}>
+              ${S.phase !== "morning" ? "Morning Only" : `Host (${fmtMoney(RELEASE_PARTY_FEE)})`}
+            </button>
+          </div>
+        `;
+      }).join("") : `<div class="list-meta">Advance days for fresh In-Print set releases!</div>`}
+    </div>
+
+    <div class="card">
+      <div class="card-hd" style="margin-bottom:6px;">
+        <div>
+          <div class="card-title">📸 Wall of Hits (Pull Hype)</div>
+          <div class="card-sub">Post big pulls or Grade 9/10 slabs to spark 2-shift Pack Fever (+20% traffic, +40% set demand)!</div>
+        </div>
+        ${draw.wh ? `<span class="badge amber">${draw.wh.daysLeft}d Fever</span>` : ""}
+      </div>
+      ${postableSingles.length ? `
+        <div style="font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:5px;">✨ Ready to Post from Your Singles/Slabs:</div>
+        ${postableSingles.map(s => {
+          const val = getCardLiveValue(s, s.grade, s.foil);
+          const set = SETS_BY_ID[s.setId];
+          return `
+            <div class="wall-hit-card">
+              <div style="min-width:0;">
+                <div style="font-size:12.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                  <span class="type-dot dot-${esc(s.type)}"></span>
+                  ${cardNameHtml(s)} ${s.grade ? `<span class="badge amber">Grade ${s.grade}</span>` : ""}
+                </div>
+                <div class="list-meta">${esc(set ? set.short : s.setId)} · ${fmtMoney(val)}</div>
+              </div>
+              <button class="btn xs amber" onclick="postOwnedSingleToWall('${s.uid}')">📸 Post (+8 Rep)</button>
+            </div>
+          `;
+        }).join("")}
+      ` : ""}
+      ${(S.wallOfHits && S.wallOfHits.length) ? `
+        <div style="font-size:11.5px;font-weight:800;color:var(--muted);margin:8px 0 5px;">🏆 Recent Shop Wall of Hits:</div>
+        ${S.wallOfHits.map((h, i) => `
+          <div class="wall-hit-card ${i === 0 && draw.wh ? 'hot' : ''}">
+            <div style="min-width:0;">
+              <div style="font-size:12.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                <span class="type-dot dot-${esc(h.type)}"></span>
+                ${cardNameHtml(h)} ${h.grade ? `<span class="badge amber">Grade ${h.grade}</span>` : ""} ${h.foil ? `<span class="badge rev">${foilLabelForSet(h.setId)}</span>` : ""}
+              </div>
+              <div class="list-meta">${esc(h.setShort)} · ${esc(h.date)} · ${i === 0 && draw.wh ? `🔥 Pack Fever Active (${draw.wh.daysLeft}d)` : "Hall of Pulls"}</div>
+            </div>
+            <b style="color:var(--accent);">${fmtMoney(h.val)}</b>
+          </div>
+        `).join("")}
+      ` : `<div class="list-meta">Rip a chase hit or grade a Mint 9/10 slab and tap 📸 Post to start your Wall of Hits!</div>`}
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:6px;">🤝 Community Builders &amp; Regulars</div>
+      <div class="switch-row">
+        <div>
+          <div style="font-weight:800;font-size:13px;">🎟️ Loyalty Punch Cards</div>
+          <div class="list-meta">+18% traffic, +20% Play Tables &amp; +12% markup tolerance (4% member rebate)</div>
+        </div>
+        <button class="btn xs ${S.loyaltyOn?'primary':''}" onclick="toggleLoyaltyProgram()">${S.loyaltyOn ? "ON" : "OFF"}</button>
+      </div>
+      <div class="divider"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-weight:800;font-size:13px;">🧒 Bulk Learn-to-Play Night (${S.communityRegs || 0}/${MAX_COMMUNITY_REGS} Regulars)</div>
+          <div class="list-meta">Give away ${BULK_NIGHT_CARDS} Bulk Box cards (have ${S.bulkCount || 0}) → +18 Rep, +15% traffic today &amp; +2% permanent traffic!</div>
+        </div>
+        <button class="btn xs amber" style="flex-shrink:0;" onclick="hostBulkLearnToPlayNight()" ${(S.bulkNightUsedDay === S.day || (S.bulkCount || 0) < BULK_NIGHT_CARDS) ? "disabled" : ""}>
+          ${S.bulkNightUsedDay === S.day ? "Hosted ✓" : `Give ${BULK_NIGHT_CARDS} Bulk`}
+        </button>
+      </div>
+    </div>
   `;
 }
 
@@ -3678,7 +4133,10 @@ function viewShopFloor() {
     <div class="card" style="border-color:var(--accent);background:var(--accent-light);">
       <div class="card-hd" style="margin-bottom:4px;">
         <div class="card-title">🆕 Fresh Set Release${S.newReleases.length > 1 ? "s" : ""} (${formatPrettyDate(S.simDate)})!</div>
-        <button class="btn xs primary" onclick="UI.orderSub='dist';UI.distStatus='inprint';switchTab('order')">Order Now</button>
+        <div style="display:flex;gap:4px;">
+          ${!S.releaseParty && S.phase === "morning" ? `<button class="btn xs amber" onclick="hostReleaseParty('${S.newReleases[0]}')">🎉 Party ($${RELEASE_PARTY_FEE})</button>` : ""}
+          <button class="btn xs primary" onclick="UI.orderSub='dist';UI.distStatus='inprint';switchTab('order')">Order</button>
+        </div>
       </div>
       <div style="font-size:12px;font-weight:700;">
         ${S.newReleases.map(id => {
@@ -3723,6 +4181,16 @@ function viewShopFloor() {
         if (rumors.length) return `<div class="ticker-line" style="color:var(--accent2);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>💬</span><span>B&amp;R Rumor Watch: ${rumors[0].ban.cards.filter(bn => isMetaCardReleased(bn, rumors[0])).slice(0,2).map(esc).join(", ")} could face bans soon! (Tap Meta →)</span></div>`;
         if (eras.length) return `<div class="ticker-line" style="color:var(--accent);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>🏆</span><span>Pro Meta Live: ${eras.map(e => esc(e.title)).join(" · ")} (Tap Meta →)</span></div>`;
         return "";
+      })()}
+      ${(() => {
+        const d = getCustomerDrawSummary();
+        const parts = [];
+        if (d.rp) parts.push(`🎉 ${esc(d.rp.setShort)} Release Party`);
+        if (d.ad) parts.push(`${d.ad.icon} ${esc(d.ad.name)} (${d.ad.daysLeft}d)`);
+        if (d.wh) parts.push(`📸 ${esc(d.wh.setShort)} Pack Fever (${d.wh.daysLeft}d)`);
+        if (d.loyaltyOn) parts.push("🎟️ Loyalty Club");
+        if (!parts.length) return "";
+        return `<div class="ticker-line" style="color:var(--accent);font-weight:800;cursor:pointer;" onclick="UI.shopSub='promote';renderMain()"><span>📣</span><span>${parts.join(" · ")} (+${Math.round((d.trafficMult - 1) * 100)}% crowd)</span></div>`;
       })()}
     </div>
 
@@ -4786,6 +5254,13 @@ function renderRipModal() {
               <div style="font-size:22px;font-weight:900;margin:2px 0;">${fmtMoney(packVal)} Pull Value</div>
               <div style="font-size:11.5px;opacity:0.92;">vs. ${fmtMoney(r.sealedVal)} Sealed · ${r.cards.filter(c=>c.isNew||c.isNewFoil).length} New Binder</div>
             </div>
+            ${(() => {
+              const best = [...r.cards].sort((a,b) => b.val - a.val)[0];
+              if (!best || (!best.isBigHit && best.val < 15)) return "";
+              const tag = `rip:${r.setId}:${best.num}:${best.foil?1:0}:${S.stats.packsRipped}`;
+              const posted = (S.postedHitIds || []).includes(tag);
+              return `<button class="btn xs ${posted?'':'amber'} block" style="margin-bottom:8px;" onclick="postRipSessionHit(-1)" ${posted?'disabled':''}>${posted ? `📸 Posted ${esc(best.name)} to Wall of Hits!` : `📸 Post ${esc(best.name)} (${fmtMoney(best.val)}) to Wall of Hits! (+2d Pack Fever)`}</button>`;
+            })()}
             <div style="max-height:245px;overflow-y:auto;text-align:left;margin-bottom:12px;">
               ${[...r.cards].reverse().map(c => `
                 <div class="list-row" style="padding:6px 0;">
@@ -4880,6 +5355,13 @@ function renderRipModal() {
               </div>
             `).join("") : `<div class="list-meta">No major hits this box — check your Binder & Bulk Box!</div>`}
           </div>
+          ${(() => {
+            const best = r.topHits && r.topHits[0];
+            if (!best || (!best.isBigHit && best.val < 15)) return "";
+            const tag = `rip:${r.setId}:${best.num}:${best.foil?1:0}:${S.stats.packsRipped}`;
+            const posted = (S.postedHitIds || []).includes(tag);
+            return `<button class="btn sm ${posted?'':'amber'} block" style="margin-bottom:8px;" onclick="postRipSessionHit(0)" ${posted?'disabled':''}>${posted ? `📸 Posted ${esc(best.name)} to Wall of Hits!` : `📸 Post Top Pull (${esc(best.name)}) to Wall of Hits!`}</button>`;
+          })()}
           <button class="btn primary block" onclick="closeModal()">Awesome!</button>
         </div>
       </div>
@@ -4926,23 +5408,26 @@ function openClosingModal() {
 }
 
 function openSlabRevealModal(slabs) {
+  UI._lastRevealedSlabs = slabs;
   document.getElementById("modal-root").innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
       <div class="modal">
         <h2 class="modal-title" style="text-align:center;">🏅 Grading Results!</h2>
         <div style="display:flex;flex-direction:column;gap:10px;margin:12px 0;">
-          ${slabs.map(g => {
+          ${slabs.map((g, gi) => {
             const set = SETS_BY_ID[g.setId];
             const val = getCardLiveValue(g, g.grade, g.foil);
             const cls = g.grade===10?"slab-10":g.grade===9?"slab-9":g.grade===8?"slab-8":"slab-low";
             const lbl = g.grade===10?"GEM MINT 10":g.grade===9?"MINT 9":g.grade===8?"NM-MT 8":"NM 7";
+            const tag = `slab:${g.cert || g.uid}`;
+            const posted = (S.postedHitIds || []).includes(tag);
             return `
               <div class="slab">
                 <div class="slab-top ${cls}">
                   <span>${lbl}</span>
                   <span>${esc(g.cert)}</span>
                 </div>
-                <div style="padding:10px;display:flex;justify-content:space-between;align-items:center;">
+                <div style="padding:10px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
                   <div>
                     <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                       <span class="type-dot dot-${esc(g.type)}"></span>
@@ -4950,7 +5435,10 @@ function openSlabRevealModal(slabs) {
                     </div>
                     <div class="list-meta">${esc(set ? set.short : g.setId)} #${esc(g.num)}</div>
                   </div>
-                  <div style="font-size:16px;font-weight:900;color:var(--accent);">${fmtMoney(val)}</div>
+                  <div style="text-align:right;">
+                    <div style="font-size:16px;font-weight:900;color:var(--accent);">${fmtMoney(val)}</div>
+                    ${g.grade >= 9 ? `<button class="btn xs ${posted?'':'amber'}" style="margin-top:4px;" onclick="postSlabHitFromReveal(${gi})" ${posted?'disabled':''}>${posted ? "Posted ✓" : "📸 Wall of Hits"}</button>` : ""}
+                  </div>
                 </div>
               </div>
             `;
