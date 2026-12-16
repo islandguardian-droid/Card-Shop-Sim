@@ -618,7 +618,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v2.8";
+const APP_VERSION = "v2.9";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -756,9 +756,9 @@ const CONVENTION_FEE = 350;
 const PRO_META_ERAS = [
   // --- MAGIC: THE GATHERING PRO TOURS & B&R HISTORY ---
   {
-    id: "mtg_combo_winter", game: "mtg", title: "Combo Winter & Memory Jar", format: "Pro Tour Standard",
+    id: "mtg_combo_winter", game: "mtg", title: "Combo Winter (Urza's Block)", format: "Pro Tour Standard",
     start: "1999-01-01", end: "1999-10-31", sets: ["mtg_usg","mtg_ulg","mtg_uds"],
-    summary: "Tolarian Academy and emergency-banned Memory Jar shatter turn-1 Magic across Urza's Block.",
+    summary: "Tolarian Academy and explosive fast-mana Urza's Block combo engines shatter turn-1 Magic!",
     cards: [
       { name:"Tolarian Academy", mult:2.10, role:"Engine" },
       { name:"Memory Jar", mult:2.40, role:"Combo" },
@@ -1418,8 +1418,40 @@ function normCardKey(name) {
   return String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+function getMetaCardPrimarySetId(cardName, era = null) {
+  const dbRow = META_CARD_DB[cardName];
+  if (dbRow && dbRow[4]) return dbRow[4];
+  if (typeof CUBE_301 !== "undefined") {
+    const nk = normCardKey(cardName);
+    const cm = CUBE_301.find(c => normCardKey(c.name) === nk);
+    if (cm && cm.set) return "mtg_" + String(cm.set).toLowerCase();
+  }
+  return (era && era.sets && era.sets[0]) || null;
+}
+
+function isMetaCardReleased(cardName, era = null, refIso = getEffectiveDate()) {
+  if (S?.settings?.sandboxAll) return true;
+  const sid = getMetaCardPrimarySetId(cardName, era);
+  const set = sid ? SETS_BY_ID[sid] : null;
+  if (set) return set.date <= refIso;
+  if (era && era.sets) {
+    const known = era.sets.map(id => SETS_BY_ID[id]).filter(Boolean);
+    if (known.length) return known.some(s => s.date <= refIso);
+  }
+  return !era || era.start <= refIso;
+}
+
+function getReleasedMetaCardsForEra(era, refIso = getEffectiveDate()) {
+  if (!era || !Array.isArray(era.cards)) return [];
+  const out = [];
+  era.cards.forEach((c, idx) => {
+    if (isMetaCardReleased(c.name, era, refIso)) out.push({ card: c, origIdx: idx });
+  });
+  return out;
+}
+
 function getActiveMetaEras(refIso = getEffectiveDate()) {
-  return PRO_META_ERAS.filter(e => refIso >= e.start && refIso <= e.end);
+  return PRO_META_ERAS.filter(e => refIso >= e.start && refIso <= e.end && getReleasedMetaCardsForEra(e, refIso).length > 0);
 }
 
 function getMetaStatusForCardName(cardName, refIso = getEffectiveDate()) {
@@ -1429,9 +1461,9 @@ function getMetaStatusForCardName(cardName, refIso = getEffectiveDate()) {
   for (const era of PRO_META_ERAS) {
     // Check B&R Ban Crash window first (takes precedence over hype!)
     if (era.ban && refIso >= era.ban.banDate && refIso <= era.ban.crashEnd) {
-      const hitBan = era.ban.cards.some(bn => {
+      const hitBan = era.ban.cards.find(bn => {
         const bnk = normCardKey(bn);
-        return nk === bnk || (bnk.length >= 6 && nk.startsWith(bnk));
+        return (nk === bnk || (bnk.length >= 6 && nk.startsWith(bnk))) && isMetaCardReleased(bn, era, refIso);
       });
       if (hitBan) {
         return { kind: "banned", mult: era.ban.crashMult, era, note: era.ban.note };
@@ -1440,7 +1472,7 @@ function getMetaStatusForCardName(cardName, refIso = getEffectiveDate()) {
     if (refIso >= era.start && refIso <= era.end) {
       const match = era.cards.find(c => {
         const cnk = normCardKey(c.name);
-        return nk === cnk || (cnk.length >= 6 && nk.startsWith(cnk));
+        return (nk === cnk || (cnk.length >= 6 && nk.startsWith(cnk))) && isMetaCardReleased(c.name, era, refIso);
       });
       if (match) {
         const isRumor = !!(era.ban && refIso >= era.ban.rumorDate && refIso < era.ban.banDate &&
@@ -1458,6 +1490,8 @@ function getMetaStatusForCardName(cardName, refIso = getEffectiveDate()) {
 }
 
 function getSetMetaBoost(setId, refIso = getEffectiveDate()) {
+  const set = SETS_BY_ID[setId];
+  if (set && !isSetReleased(set)) return null;
   const eras = getActiveMetaEras(refIso);
   for (const era of eras) {
     if (era.sets && era.sets.includes(setId)) return { mult: 1.22, era };
@@ -1466,11 +1500,13 @@ function getSetMetaBoost(setId, refIso = getEffectiveDate()) {
 }
 
 function getActiveBanRumors(refIso = getEffectiveDate()) {
-  return PRO_META_ERAS.filter(e => e.ban && refIso >= e.ban.rumorDate && refIso < e.ban.banDate);
+  return PRO_META_ERAS.filter(e => e.ban && refIso >= e.ban.rumorDate && refIso < e.ban.banDate &&
+    e.ban.cards.some(bn => isMetaCardReleased(bn, e, refIso)));
 }
 
 function getRecentActiveBans(refIso = getEffectiveDate()) {
-  return PRO_META_ERAS.filter(e => e.ban && refIso >= e.ban.banDate && refIso <= e.ban.crashEnd);
+  return PRO_META_ERAS.filter(e => e.ban && refIso >= e.ban.banDate && refIso <= e.ban.crashEnd &&
+    e.ban.cards.some(bn => isMetaCardReleased(bn, e, refIso)));
 }
 
 function countOwnedCopiesByName(cardName) {
@@ -3207,7 +3243,7 @@ function viewMetaTab() {
           <span class="badge amber">Warning</span>
         </div>
         <div style="font-size:12px;margin-bottom:6px;">
-          Pro players are buzzing that <b>${r.ban.cards.map(esc).join(", ")}</b> could get hit in the upcoming <b>${formatPrettyDate(r.ban.banDate)}</b> Banned &amp; Restricted announcement!
+          Pro players are buzzing that <b>${r.ban.cards.filter(bn => isMetaCardReleased(bn, r, refIso)).map(esc).join(", ")}</b> could get hit in the upcoming <b>${formatPrettyDate(r.ban.banDate)}</b> Banned &amp; Restricted announcement!
         </div>
         <div class="list-meta">Prices are still at peak tournament hype right now — cash out extras in your Glass Case or hold for vintage nostalgia!</div>
       </div>
@@ -3220,13 +3256,15 @@ function viewMetaTab() {
           <span class="badge red">${formatPrettyDate(b.ban.banDate)}</span>
         </div>
         <div style="font-size:12px;font-weight:700;margin-bottom:4px;">${esc(b.ban.note)}</div>
-        <div class="list-meta">Affected cards (${b.ban.cards.map(esc).join(", ")}) temporarily dropped ~${Math.round((1 - b.ban.crashMult) * 100)}% until collector demand recovers.</div>
+        <div class="list-meta">Affected cards (${b.ban.cards.filter(bn => isMetaCardReleased(bn, b, refIso)).map(esc).join(", ")}) temporarily dropped ~${Math.round((1 - b.ban.crashMult) * 100)}% until collector demand recovers.</div>
       </div>
     `).join("")}
 
     ${activeEras.length ? activeEras.map(era => {
       const ico = era.game === "pokemon" ? "🃏" : "🧙";
       const hotSets = (era.sets || []).map(id => SETS_BY_ID[id]).filter(s => s && isSetReleased(s));
+      const relEntries = getReleasedMetaCardsForEra(era, refIso);
+      const hiddenCount = era.cards.length - relEntries.length;
       return `
         <div class="card" style="border-top:4px solid ${era.game==='pokemon'?'#d97706':'#2563eb'};">
           <div class="card-hd" style="margin-bottom:4px;">
@@ -3246,7 +3284,7 @@ function viewMetaTab() {
           ` : ""}
 
           <div class="list-meta" style="margin-bottom:4px;font-weight:700;">👆 Tap any card below for Card Text, Live Price &amp; Monthly Price Chart</div>
-          ${era.cards.map((c, ci) => {
+          ${relEntries.map(({ card: c, origIdx }) => {
             const ms = getMetaStatusForCardName(c.name, refIso);
             const own = countOwnedCopiesByName(c.name);
             const prof = getMetaCardProfile(c.name, era);
@@ -3258,14 +3296,14 @@ function viewMetaTab() {
               ? `<span class="badge amber">💬 +${pct}%</span>`
               : `<span class="badge green">▲+${pct}%</span>`;
             return `
-              <div class="list-row meta-card-row" onclick="openMetaCardInspector('${era.id}',${ci},false)">
+              <div class="list-row meta-card-row" onclick="openMetaCardInspector('${era.id}',${origIdx},false)">
                 <div class="list-left">
                   <div class="list-name" style="font-size:13px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                     <span class="type-dot dot-${esc(prof.type)}"></span>
                     ${cardNameHtml(prof)}
                     ${own.total > 0 ? `<span class="badge amber">Own x${own.total}</span>` : ""}
                   </div>
-                  <div class="list-meta">${esc(c.role)} · <b style="color:var(--accent);">${fmtMoney(liveVal)}</b>${own.singlesCnt > 0 ? ` · ${own.singlesCnt} Singles` : ""}${own.binderCnt > 0 ? ` · ${own.binderCnt} Binder` : ""}</div>
+                  <div class="list-meta">${esc(c.role)}${prof.set ? ` · ${esc(prof.set.short)}` : ""} · <b style="color:var(--accent);">${fmtMoney(liveVal)}</b>${own.singlesCnt > 0 ? ` · ${own.singlesCnt} Singles` : ""}${own.binderCnt > 0 ? ` · ${own.binderCnt} Binder` : ""}</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
                   ${statusPill}
@@ -3274,6 +3312,7 @@ function viewMetaTab() {
               </div>
             `;
           }).join("")}
+          ${hiddenCount > 0 ? `<div class="list-meta" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);font-style:italic;">🔒 +${hiddenCount} more meta card${hiddenCount > 1 ? "s" : ""} will unlock as upcoming sets release.</div>` : ""}
         </div>
       `;
     }).join("") : `
@@ -3461,7 +3500,7 @@ function viewShopFloor() {
         const bans = getRecentActiveBans();
         const eras = getActiveMetaEras();
         if (bans.length) return `<div class="ticker-line" style="color:var(--danger);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>🚨</span><span>${esc(bans[0].ban.note)} (Tap Meta tab →)</span></div>`;
-        if (rumors.length) return `<div class="ticker-line" style="color:var(--accent2);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>💬</span><span>B&amp;R Rumor Watch: ${rumors[0].ban.cards.slice(0,2).map(esc).join(", ")} could face bans soon! (Tap Meta →)</span></div>`;
+        if (rumors.length) return `<div class="ticker-line" style="color:var(--accent2);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>💬</span><span>B&amp;R Rumor Watch: ${rumors[0].ban.cards.filter(bn => isMetaCardReleased(bn, rumors[0])).slice(0,2).map(esc).join(", ")} could face bans soon! (Tap Meta →)</span></div>`;
         if (eras.length) return `<div class="ticker-line" style="color:var(--accent);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>🏆</span><span>Pro Meta Live: ${eras.map(e => esc(e.title)).join(" · ")} (Tap Meta →)</span></div>`;
         return "";
       })()}
@@ -4697,7 +4736,9 @@ function getMetaCardProfile(cardName, era = null) {
   const cubeMatch = CUBE_301.find(c => normCardKey(c.name) === normCardKey(cardName));
   const dbRow = META_CARD_DB[cardName] || null;
   const prefSets = [];
-  if (dbRow && dbRow[4] && SETS_BY_ID[dbRow[4]]) prefSets.push(dbRow[4]);
+  const primarySid = getMetaCardPrimarySetId(cardName, era);
+  if (primarySid && SETS_BY_ID[primarySid]) prefSets.push(primarySid);
+  if (dbRow && dbRow[4] && SETS_BY_ID[dbRow[4]] && !prefSets.includes(dbRow[4])) prefSets.push(dbRow[4]);
   if (era && era.sets) era.sets.forEach(sid => { if (SETS_BY_ID[sid] && !prefSets.includes(sid)) prefSets.push(sid); });
 
   const catMatch = findCatalogMatchForMetaCard(cardName, prefSets);
