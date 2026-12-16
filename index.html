@@ -590,7 +590,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v2.5";
+const APP_VERSION = "v2.7";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -682,6 +682,389 @@ const NEWS_POOL = [
   { text:"Rainy cozy weekend forecast — extra foot traffic & full Play Tables!", target:"traffic", mult:1.25 },
   { text:"Distributor Overstock Rebate — 10% off In-Print Pokémon & MTG wholesale today!", target:"inprint_disc", mult:0.90 },
   { text:"Dual-TCG Pack-Cracking Streamer visits town — Booster Boxes +30%!", target:"both", mult:1.30 }
+];
+
+
+// =====================================================================
+// SHOP LOCATIONS & NET WORTH / TIMELINE PROGRESSION (v2.6)
+// =====================================================================
+const SHOP_LOCATIONS = [
+  {
+    id: "strip_mall", name: "Small-Town Strip Mall", short: "Strip Mall", icon: "🏘️",
+    rent: 12, moveFee: 0, unlockNetWorth: 0, unlockYear: 1999, unlockDay: 1,
+    trafficMult: 1.00, singlesMult: 1.00, metaMult: 1.00, tableMult: 1.00,
+    oopMult: 1.00, markupTol: 1.00, highTicketBonus: 1.00, auctionMult: 1.00,
+    vibe: "Cozy local regulars & families. Forgiving low rent with +15% Pokémon & in-print booster buzz."
+  },
+  {
+    id: "college_town", name: "College Town Commons", short: "College Town", icon: "🎓",
+    rent: 38, moveFee: 750, unlockNetWorth: 10000, unlockYear: 2001, unlockDay: 24,
+    trafficMult: 1.25, singlesMult: 1.18, metaMult: 1.45, tableMult: 1.45,
+    oopMult: 1.05, markupTol: 1.00, highTicketBonus: 1.05, auctionMult: 1.05,
+    vibe: "Packed campus LGS! +25% foot traffic, +45% active Pro Tour/Worlds Meta Singles demand, and +45% Play Table seat fees."
+  },
+  {
+    id: "metro_downtown", name: "Metro Downtown Flagship", short: "Metro Flagship", icon: "🏙️",
+    rent: 95, moveFee: 2500, unlockNetWorth: 35000, unlockYear: 2005, unlockDay: 60,
+    trafficMult: 1.45, singlesMult: 1.40, metaMult: 1.35, tableMult: 1.25,
+    oopMult: 1.25, markupTol: 1.14, highTicketBonus: 1.20, auctionMult: 1.10,
+    vibe: "High-spending city collectors! +45% traffic, +40% Glass Singles Case & Slab sales, and shoppers happily pay +15% markup."
+  },
+  {
+    id: "collector_district", name: "Upscale Collector District", short: "Collector Dist.", icon: "💼",
+    rent: 180, moveFee: 7500, unlockNetWorth: 100000, unlockYear: 2012, unlockDay: 120,
+    trafficMult: 1.60, singlesMult: 1.65, metaMult: 1.40, tableMult: 1.30,
+    oopMult: 1.65, markupTol: 1.20, highTicketBonus: 1.40, auctionMult: 1.20,
+    vibe: "Whales & vintage investors! +65% OOP Vintage Sealed & Gem Mint 10 Slab demand, +20% Sunday Auction whale bids, $250+ grails fly."
+  }
+];
+const SHOP_LOC_BY_ID = {};
+SHOP_LOCATIONS.forEach(l => { SHOP_LOC_BY_ID[l.id] = l; });
+const CONVENTION_FEE = 350;
+
+// =====================================================================
+// REAL-LIFE PRO TOUR & POKÉMON WORLDS META ENGINE (1999–2026)
+// =====================================================================
+const PRO_META_ERAS = [
+  // --- MAGIC: THE GATHERING PRO TOURS & B&R HISTORY ---
+  {
+    id: "mtg_combo_winter", game: "mtg", title: "Combo Winter & Memory Jar", format: "Pro Tour Standard",
+    start: "1999-01-01", end: "1999-10-31", sets: ["mtg_usg","mtg_ulg","mtg_uds"],
+    summary: "Tolarian Academy and emergency-banned Memory Jar shatter turn-1 Magic across Urza's Block.",
+    cards: [
+      { name:"Tolarian Academy", mult:2.10, role:"Engine" },
+      { name:"Memory Jar", mult:2.40, role:"Combo" },
+      { name:"Yawgmoth's Will", mult:1.85, role:"Wincon" },
+      { name:"Stroke of Genius", mult:1.65, role:"Finisher" },
+      { name:"Windfall", mult:1.75, role:"Draw 7" },
+      { name:"Grim Monolith", mult:1.75, role:"Fast Mana" },
+      { name:"Time Spiral", mult:1.80, role:"Draw 7" }
+    ],
+    ban: { rumorDate:"1999-02-15", banDate:"1999-03-15", crashEnd:"1999-09-15", cards:["Memory Jar","Tolarian Academy","Windfall","Time Spiral"], crashMult:0.48, note:"Emergency B&R: Memory Jar, Tolarian Academy & Windfall banned in Standard!" }
+  },
+  {
+    id: "mtg_rebels_replenish", game: "mtg", title: "Lin Sivvi Rebels & Replenish", format: "Pro Tour Standard",
+    start: "1999-11-01", end: "2000-10-31", sets: ["mtg_mmq","mtg_nms","mtg_pcy","mtg_uds"],
+    summary: "Rishadan Port tempo locks and Replenish enchantment combos headline 2000 Pro Tour tables.",
+    cards: [
+      { name:"Rishadan Port", mult:2.05, role:"Land Lock" },
+      { name:"Lin Sivvi, Defiant Hero", mult:1.85, role:"Rebel Tutor" },
+      { name:"Replenish", mult:1.95, role:"Combo" },
+      { name:"Parallax Wave", mult:1.70, role:"Control" },
+      { name:"Tangle Wire", mult:1.75, role:"Tempo" },
+      { name:"Masticore", mult:1.80, role:"Finisher" }
+    ]
+  },
+  {
+    id: "mtg_fires_fof", game: "mtg", title: "Fires of Yavimaya & Fact or Fiction", format: "Pro Tour Standard",
+    start: "2000-11-01", end: "2001-10-31", sets: ["mtg_inv","mtg_pls","mtg_apc"],
+    summary: "Hasty Blastoderms, Flametongue Kavu blowouts, and End-Step Fact or Fiction dominate Invasion Block.",
+    cards: [
+      { name:"Fires of Yavimaya", mult:1.85, role:"Engine" },
+      { name:"Flametongue Kavu", mult:1.75, role:"2-for-1" },
+      { name:"Fact or Fiction", mult:1.85, role:"Card Draw" },
+      { name:"Blastoderm", mult:1.60, role:"Beater" },
+      { name:"Spiritmonger", mult:1.90, role:"Finisher" },
+      { name:"Pernicious Deed", mult:1.85, role:"Sweeper" },
+      { name:"Vindicate", mult:1.75, role:"Removal" }
+    ]
+  },
+  {
+    id: "mtg_tog_madness", game: "mtg", title: "Psychatog & U/G Odyssey Madness", format: "Worlds & Pro Tour",
+    start: "2001-11-01", end: "2003-09-30", sets: ["mtg_ody","mtg_tor","mtg_jud","mtg_ons"],
+    summary: "Dr. Teeth (Psychatog + Upheaval) battles budget powerhouse U/G Madness across Odyssey & Onslaught!",
+    cards: [
+      { name:"Psychatog", mult:2.20, role:"World Champ" },
+      { name:"Upheaval", mult:1.90, role:"Reset" },
+      { name:"Wild Mongrel", mult:1.85, role:"Madness Enabler" },
+      { name:"Basking Rootwalla", mult:1.70, role:"Madness" },
+      { name:"Arrogant Wurm", mult:1.75, role:"Madness" },
+      { name:"Circular Logic", mult:1.80, role:"Counter" },
+      { name:"Wonder", mult:1.75, role:"Incarnation" },
+      { name:"Hapless Researcher", mult:1.90, role:"Cult Looter!" },
+      { name:"Mirari's Wake", mult:1.85, role:"Ramp" }
+    ]
+  },
+  {
+    id: "mtg_affinity_clamp", game: "mtg", title: "Mirrodin Affinity & Skullclamp", format: "Pro Tour Standard",
+    start: "2003-10-01", end: "2005-09-30", sets: ["mtg_mrd","mtg_dst","mtg_5dn"],
+    summary: "Arcbound Ravager and Skullclamp warp Standard into one of the fastest artifact metas ever.",
+    cards: [
+      { name:"Arcbound Ravager", mult:2.35, role:"Affinity Star" },
+      { name:"Skullclamp", mult:2.55, role:"Broken Draw" },
+      { name:"Disciple of the Vault", mult:1.90, role:"Combo Kill" },
+      { name:"Chrome Mox", mult:1.85, role:"Fast Mana" },
+      { name:"Aether Vial", mult:1.90, role:"Tempo" },
+      { name:"Cranial Plating", mult:1.75, role:"Equipment" },
+      { name:"Tooth and Nail", mult:1.75, role:"Ramp" }
+    ],
+    ban: { rumorDate:"2004-04-15", banDate:"2004-06-01", crashEnd:"2005-01-15", cards:["Skullclamp","Arcbound Ravager","Disciple of the Vault"], crashMult:0.46, note:"B&R Hammer: Skullclamp & Ravager Affinity pieces banned in Standard!" }
+  },
+  {
+    id: "mtg_ravnica_bob", game: "mtg", title: "Ravnica Shocklands & Dark Confidant", format: "Pro Tour Standard",
+    start: "2005-10-01", end: "2007-04-30", sets: ["mtg_rav","mtg_gpt","mtg_dis","mtg_tsp"],
+    summary: "Shocklands, Dark Confidant, and Lightning Helix fuel golden-age multicolor Standard decks.",
+    cards: [
+      { name:"Dark Confidant", mult:2.15, role:"Card Engine" },
+      { name:"Lightning Helix", mult:1.70, role:"Removal" },
+      { name:"Remand", mult:1.75, role:"Tempo" },
+      { name:"Watery Grave", mult:1.70, role:"Shockland" },
+      { name:"Steam Vents", mult:1.70, role:"Shockland" },
+      { name:"Breeding Pool", mult:1.70, role:"Shockland" }
+    ]
+  },
+  {
+    id: "mtg_goyf_faeries", game: "mtg", title: "Tarmogoyf & Lorwyn Faeries", format: "Pro Tour Standard",
+    start: "2007-05-01", end: "2009-09-30", sets: ["mtg_fut","mtg_lrw","mtg_mor","mtg_shm"],
+    summary: "Tarmogoyf rockets from bulk rare to $100+ legend while Bitterblossom & Cryptic Command rule Pro Tours.",
+    cards: [
+      { name:"Tarmogoyf", mult:2.60, role:"Format King" },
+      { name:"Bitterblossom", mult:2.15, role:"Faeries Engine" },
+      { name:"Cryptic Command", mult:1.95, role:"Control" },
+      { name:"Thoughtseize", mult:2.05, role:"Disruption" },
+      { name:"Mutavault", mult:1.85, role:"Manland" },
+      { name:"Vendilion Clique", mult:1.85, role:"Flash Threat" }
+    ]
+  },
+  {
+    id: "mtg_jund_cascade", game: "mtg", title: "Alara–Zendikar Jund Cascade", format: "Pro Tour Standard",
+    start: "2009-10-01", end: "2010-09-30", sets: ["mtg_arb","mtg_zen","mtg_wwk"],
+    summary: "Bloodbraid Elf cascading into Blightning and Zendikar Fetchlands define 2009–2010 Standard.",
+    cards: [
+      { name:"Bloodbraid Elf", mult:2.05, role:"Cascade" },
+      { name:"Blightning", mult:1.70, role:"Value" },
+      { name:"Maelstrom Pulse", mult:1.85, role:"Removal" },
+      { name:"Goblin Guide", mult:1.85, role:"Red Aggro" },
+      { name:"Scalding Tarn", mult:1.80, role:"Fetchland" },
+      { name:"Verdant Catacombs", mult:1.80, role:"Fetchland" }
+    ]
+  },
+  {
+    id: "mtg_caw_blade", game: "mtg", title: "Caw-Blade Dominance", format: "Pro Tour Standard",
+    start: "2010-10-01", end: "2011-09-30", sets: ["mtg_wwk","mtg_som","mtg_mbs","mtg_nph"],
+    summary: "Jace, the Mind Sculptor + Stoneforge Mystic + Sword of Feast and Famine sweep Top 8s worldwide.",
+    cards: [
+      { name:"Jace, the Mind Sculptor", mult:2.45, role:"Planeswalker" },
+      { name:"Stoneforge Mystic", mult:2.25, role:"Tutor" },
+      { name:"Sword of Feast and Famine", mult:1.95, role:"Equipment" },
+      { name:"Batterskull", mult:1.85, role:"Living Weapon" },
+      { name:"Squadron Hawk", mult:1.65, role:"Engine" }
+    ],
+    ban: { rumorDate:"2011-05-01", banDate:"2011-06-20", crashEnd:"2011-12-31", cards:["Jace, the Mind Sculptor","Stoneforge Mystic"], crashMult:0.48, note:"Historic Standard B&R: Jace, the Mind Sculptor & Stoneforge Mystic banned!" }
+  },
+  {
+    id: "mtg_innistrad_delver", game: "mtg", title: "Innistrad Delver & Liliana Midrange", format: "Pro Tour Standard",
+    start: "2011-10-01", end: "2014-08-31", sets: ["mtg_isd","mtg_dka","mtg_avr","mtg_rtr"],
+    summary: "Delver of Secrets, Snapcaster Mage, Liliana of the Veil, and Restoration Angel define a beloved era.",
+    cards: [
+      { name:"Snapcaster Mage", mult:2.20, role:"Flashback Star" },
+      { name:"Liliana of the Veil", mult:2.15, role:"Planeswalker" },
+      { name:"Delver of Secrets", mult:1.85, role:"Tempo Flip" },
+      { name:"Restoration Angel", mult:1.75, role:"Flash Blink" },
+      { name:"Cavern of Souls", mult:1.90, role:"Tribal Land" },
+      { name:"Geist of Saint Traft", mult:1.75, role:"Hexproof" }
+    ]
+  },
+  {
+    id: "mtg_khans_eldrazi", game: "mtg", title: "Khans Rhinos & Eldrazi Winter", format: "Pro Tour Modern",
+    start: "2014-09-01", end: "2016-09-30", sets: ["mtg_ktk","mtg_ogw","mtg_dtk","mtg_wwk"],
+    summary: "Siege Rhino & Delve spells roll straight into Pro Tour Oath of the Gatewatch's infamous Eldrazi Winter!",
+    cards: [
+      { name:"Siege Rhino", mult:1.95, role:"Abzan Finisher" },
+      { name:"Thought-Knot Seer", mult:2.15, role:"Eldrazi" },
+      { name:"Reality Smasher", mult:1.95, role:"Eldrazi" },
+      { name:"Eye of Ugin", mult:2.40, role:"Broken Land" },
+      { name:"Eldrazi Temple", mult:2.05, role:"Sol Land" },
+      { name:"Collected Company", mult:1.90, role:"Instant Value" },
+      { name:"Treasure Cruise", mult:1.85, role:"Delve Draw" }
+    ],
+    ban: { rumorDate:"2016-03-01", banDate:"2016-04-04", crashEnd:"2016-10-15", cards:["Eye of Ugin"], crashMult:0.45, note:"Eldrazi Winter Ended: Eye of Ugin banned in Modern!" }
+  },
+  {
+    id: "mtg_kaladesh_teferi", game: "mtg", title: "Kaladesh Vehicles, Push & Teferi", format: "Pro Tour Standard",
+    start: "2016-10-01", end: "2019-05-31", sets: ["mtg_kld","mtg_aer","mtg_akh","mtg_dom"],
+    summary: "Smuggler's Copter, Walking Ballista, Fatal Push, and Teferi, Hero of Dominaria dominate competitive tables.",
+    cards: [
+      { name:"Smuggler's Copter", mult:2.25, role:"Looter Scooter" },
+      { name:"Walking Ballista", mult:1.95, role:"Artifact Finisher" },
+      { name:"Fatal Push", mult:1.85, role:"Removal" },
+      { name:"Teferi, Hero of Dominaria", mult:2.10, role:"UW Control" },
+      { name:"The Scarab God", mult:1.85, role:"Midrange" }
+    ],
+    ban: { rumorDate:"2016-12-15", banDate:"2017-01-09", crashEnd:"2017-07-01", cards:["Smuggler's Copter"], crashMult:0.46, note:"Standard B&R: Smuggler's Copter grounded!" }
+  },
+  {
+    id: "mtg_hogaak_oko", game: "mtg", title: "Hogaak Summer & Oko Eldraine", format: "Pro Tour & Mythic Champ",
+    start: "2019-06-01", end: "2021-05-31", sets: ["mtg_mh1","mtg_eld","mtg_thb","mtg_iko"],
+    summary: "Hogaak breaks Modern and Oko turns every permanent across Standard, Pioneer & Modern into a 3/3 Elk.",
+    cards: [
+      { name:"Oko, Thief of Crowns", mult:2.55, role:"3/3 Elk King" },
+      { name:"Hogaak, Arisen Necropolis", mult:2.35, role:"Graveyard Combo" },
+      { name:"Uro, Titan of Nature's Wrath", mult:2.25, role:"Value Engine" },
+      { name:"Wrenn and Six", mult:2.05, role:"Modern Staple" },
+      { name:"Once Upon a Time", mult:1.90, role:"Free Dig" },
+      { name:"Field of the Dead", mult:1.95, role:"Land Engine" }
+    ],
+    ban: { rumorDate:"2019-10-20", banDate:"2019-11-18", crashEnd:"2020-06-01", cards:["Oko, Thief of Crowns","Once Upon a Time","Hogaak, Arisen Necropolis"], crashMult:0.44, note:"B&R Massacre: Oko, Once Upon a Time & Hogaak banned across formats!" }
+  },
+  {
+    id: "mtg_mh2_ring", game: "mtg", title: "MH2 Ragavan, Sheoldred & The One Ring", format: "Pro Tour Modern & Std",
+    start: "2021-06-01", end: "2024-05-31", sets: ["mtg_mh2","mtg_neo","mtg_dmu","mtg_ltr"],
+    summary: "Ragavan, Fable of the Mirror-Breaker, Sheoldred, Orcish Bowmasters, and The One Ring rule tournament play.",
+    cards: [
+      { name:"Ragavan, Nimble Pilferer", mult:2.15, role:"1-Drop Star" },
+      { name:"The One Ring", mult:2.35, role:"Format Staple" },
+      { name:"Orcish Bowmasters", mult:2.10, role:"Punisher" },
+      { name:"Sheoldred, the Apocalypse", mult:2.10, role:"Standard Boss" },
+      { name:"Fable of the Mirror-Breaker", mult:2.20, role:"Red Midrange" },
+      { name:"Urza's Saga", mult:1.90, role:"Saga Land" }
+    ],
+    ban: { rumorDate:"2023-05-01", banDate:"2023-05-29", crashEnd:"2023-11-30", cards:["Fable of the Mirror-Breaker"], crashMult:0.54, note:"Standard B&R: Fable of the Mirror-Breaker banned!" }
+  },
+  {
+    id: "mtg_2025_2026_pro", game: "mtg", title: "Boros Energy, Izzet Spells & 2026 Pro Tour", format: "2025–26 Pro Tour",
+    start: "2024-06-01", end: "2026-12-31", sets: ["mtg_mh3","mtg_blb","mtg_dsk","mtg_tdm"],
+    summary: "Nadu, Phlage Boros Energy, Cori-Steel Cutter, and 2026 Standard breakouts trigger major B&R shakeups!",
+    cards: [
+      { name:"Phlage, Titan of Fire's Fury", mult:2.25, role:"Boros Energy" },
+      { name:"Nadu, Winged Wisdom", mult:2.15, role:"Combo" },
+      { name:"Stormchaser's Talent", mult:1.95, role:"Izzet Prowess" },
+      { name:"Cori-Steel Cutter", mult:2.10, role:"Standard Aggro" },
+      { name:"Badgermole Cub", mult:2.05, role:"Green Ramp" },
+      { name:"Basking Broodscale", mult:1.85, role:"Modern Combo" },
+      { name:"Monstrous Rage", mult:1.75, role:"Prowess" }
+    ],
+    ban: { rumorDate:"2026-04-15", banDate:"2026-05-18", crashEnd:"2026-12-31", cards:["Phlage, Titan of Fire's Fury","Stormchaser's Talent","Badgermole Cub","Basking Broodscale","Nadu, Winged Wisdom"], crashMult:0.46, note:"2026 B&R Wave: Phlage banned in Modern (May) & Stormchaser's Talent / Badgermole Cub banned in Standard (Aug)!" }
+  },
+
+  // --- POKÉMON TCG WORLD CHAMPIONSHIPS & META HISTORY ---
+  {
+    id: "pk_haymaker", game: "pokemon", title: "Haymaker & Rain Dance Classic", format: "Pokémon Tour '99",
+    start: "1999-01-01", end: "2000-09-30", sets: ["pk_base1","pk_base2","pk_base3"],
+    summary: "Hitmonchan, Electabuzz, Scyther, and Blastoise Rain Dance tear up early Pokémon League tournaments!",
+    cards: [
+      { name:"Hitmonchan", mult:1.85, role:"Haymaker" },
+      { name:"Electabuzz", mult:1.80, role:"Haymaker" },
+      { name:"Scyther", mult:1.90, role:"Haymaker" },
+      { name:"Blastoise", mult:2.05, role:"Rain Dance" },
+      { name:"Wigglytuff", mult:1.75, role:"Do the Wave" },
+      { name:"Computer Search", mult:1.95, role:"Staple Trainer" }
+    ]
+  },
+  {
+    id: "pk_sneasel_slowking", game: "pokemon", title: "Neo Sneasel & Slowking Lock", format: "Pokémon Modified",
+    start: "2000-10-01", end: "2003-06-30", sets: ["pk_neo1","pk_neo2","pk_neo3","pk_neo4"],
+    summary: "Neo Genesis Sneasel's Beat Up and Slowking's Mind Games dominate Modified before drawing historic bans.",
+    cards: [
+      { name:"Sneasel", mult:2.30, role:"Beat Up Aggro" },
+      { name:"Slowking", mult:2.25, role:"Trainer Lock" },
+      { name:"Feraligatr", mult:1.85, role:"Riptide" },
+      { name:"Cleffa", mult:1.80, role:"Eeeeeeek Draw" },
+      { name:"Steelix", mult:1.75, role:"Tank" },
+      { name:"Tyranitar", mult:1.90, role:"Dark Finisher" }
+    ],
+    ban: { rumorDate:"2002-02-01", banDate:"2002-04-01", crashEnd:"2002-10-31", cards:["Sneasel","Slowking"], crashMult:0.50, note:"Modified Ban: Neo Genesis Sneasel & Slowking banned from competitive play!" }
+  },
+  {
+    id: "pk_ex_gardevoir", game: "pokemon", title: "EX Era — Gardevoir & Lugia ex", format: "Pokémon Worlds",
+    start: "2003-07-01", end: "2007-04-30", sets: ["pk_ex1","pk_ex3","pk_ex10","pk_ex14","pk_ex15"],
+    summary: "Gardevoir ex, Lugia ex, Rayquaza ex, and Holon engines shine across the first Pokémon World Championships.",
+    cards: [
+      { name:"Gardevoir", mult:1.85, role:"Psychic Engine" },
+      { name:"Gardevoir ex", mult:2.10, role:"World Champ" },
+      { name:"Lugia ex", mult:2.15, role:"Silver Spark" },
+      { name:"Rayquaza ex", mult:2.10, role:"Dragon Burst" },
+      { name:"Blaziken", mult:1.80, role:"Fire Starter" },
+      { name:"Mew ex", mult:2.00, role:"Toolbox" }
+    ]
+  },
+  {
+    id: "pk_dp_luxchomp", game: "pokemon", title: "DP–HGSS Luxchomp & Claydol", format: "Pokémon Worlds",
+    start: "2007-05-01", end: "2011-03-31", sets: ["pk_dp1","pk_dp4","pk_pl2","pk_pl3","pk_hgss1"],
+    summary: "Luxray GL LV.X, Garchomp C LV.X, and Claydol Cosmic Power define one of Pokémon's most skillful Worlds eras.",
+    cards: [
+      { name:"Garchomp C LV.X", mult:2.20, role:"Luxchomp" },
+      { name:"Luxray GL LV.X", mult:2.25, role:"Luxchomp" },
+      { name:"Claydol", mult:1.95, role:"Draw Engine" },
+      { name:"Uxie", mult:2.05, role:"Set Up" },
+      { name:"Gardevoir LV.X", mult:2.00, role:"Telepass" }
+    ]
+  },
+  {
+    id: "pk_bw_mewtwo", game: "pokemon", title: "BW Mewtwo-EX & Darkrai-EX", format: "Pokémon Worlds",
+    start: "2011-04-01", end: "2014-08-31", sets: ["pk_bw4","pk_bw5","pk_bw7","pk_bw10"],
+    summary: "Mewtwo-EX X-Ball wars and Darkrai-EX Dark Cloak sweep Worlds and Regionals!",
+    cards: [
+      { name:"Mewtwo-EX", mult:2.20, role:"X-Ball King" },
+      { name:"Darkrai-EX", mult:2.15, role:"Dark Cloak" },
+      { name:"Keldeo-EX", mult:1.90, role:"Rush In" },
+      { name:"Virizion-EX", mult:1.85, role:"Emerald Slash" },
+      { name:"Genesect-EX", mult:1.95, role:"G Booster" }
+    ]
+  },
+  {
+    id: "pk_xy_shaymin", game: "pokemon", title: "XY Night March & Shaymin-EX", format: "Pokémon Worlds",
+    start: "2014-09-01", end: "2017-01-31", sets: ["pk_xy3","pk_xy4","pk_xy6","pk_xy11"],
+    summary: "Shaymin-EX Set Up turbo-charges Seismitoad-EX locks and explosive Night March decks!",
+    cards: [
+      { name:"Shaymin-EX", mult:2.35, role:"Universal Draw" },
+      { name:"Seismitoad-EX", mult:1.95, role:"Item Lock" },
+      { name:"M Rayquaza-EX", mult:2.10, role:"Emerald Break" },
+      { name:"VS Seeker", mult:1.90, role:"Staple" },
+      { name:"Gardevoir-EX", mult:1.90, role:"Worlds Winner" }
+    ]
+  },
+  {
+    id: "pk_sm_tagteam", game: "pokemon", title: "Tapu Lele-GX & Tag Team Worlds", format: "Pokémon Worlds",
+    start: "2017-02-01", end: "2020-01-31", sets: ["pk_sm2","pk_sm3pt5","pk_sm9","pk_sm10","pk_sm11"],
+    summary: "Tapu Lele-GX, Zoroark-GX, and powerhouse Tag Teams (Pikachu & Zekrom, ReshiZard, MewMew) rule Worlds.",
+    cards: [
+      { name:"Tapu Lele-GX", mult:2.15, role:"Wonder Tag" },
+      { name:"Zoroark-GX", mult:2.10, role:"Trade Engine" },
+      { name:"Pikachu & Zekrom-GX", mult:2.20, role:"Tag Team" },
+      { name:"Reshiram & Charizard-GX", mult:2.20, role:"Tag Team" },
+      { name:"Mewtwo & Mew-GX", mult:2.25, role:"World Champ" }
+    ]
+  },
+  {
+    id: "pk_swsh_vstar", game: "pokemon", title: "Arceus, Mew VMAX & Lugia VSTAR", format: "Pokémon Worlds",
+    start: "2020-02-01", end: "2024-03-31", sets: ["pk_swsh1","pk_swsh8","pk_swsh9","pk_swsh10","pk_swsh12"],
+    summary: "Zacian V, Mew VMAX, Arceus VSTAR, and Silver Tempest Lugia VSTAR define the V/VSTAR era.",
+    cards: [
+      { name:"Lugia VSTAR", mult:2.25, role:"Summoning Star" },
+      { name:"Mew VMAX", mult:2.10, role:"Fusion Strike" },
+      { name:"Arceus VSTAR", mult:2.05, role:"Starbirth" },
+      { name:"Origin Forme Palkia VSTAR", mult:1.95, role:"Water Engine" },
+      { name:"Giratina VSTAR", mult:2.15, role:"Lost Zone" },
+      { name:"Zacian V", mult:1.85, role:"Intrepid Sword" }
+    ]
+  },
+  {
+    id: "pk_sv_charizard", game: "pokemon", title: "Charizard ex & Raging Bolt Worlds", format: "Pokémon Worlds",
+    start: "2024-04-01", end: "2025-07-31", sets: ["pk_sv3","pk_sv5","pk_sv6","pk_sv1"],
+    summary: "Dark Tera Charizard ex, Pidgeot ex, Gardevoir ex, and Raging Bolt ex lead Scarlet & Violet competition.",
+    cards: [
+      { name:"Charizard ex", mult:2.15, role:"Infernal Reign" },
+      { name:"Pidgeot ex", mult:1.90, role:"Quick Search" },
+      { name:"Gardevoir ex", mult:2.05, role:"Psychic Embrace" },
+      { name:"Raging Bolt ex", mult:1.95, role:"Big Basic" },
+      { name:"Iron Thorns ex", mult:1.95, role:"World Champ" },
+      { name:"Prime Catcher", mult:2.05, role:"ACE SPEC" }
+    ]
+  },
+  {
+    id: "pk_worlds_2026", game: "pokemon", title: "2026 Worlds — Dragapult ex & Dusknoir", format: "2026 SF Worlds",
+    start: "2025-08-01", end: "2026-12-31", sets: ["pk_sv6","pk_sv6pt5","pk_sv8","pk_sv8pt5"],
+    summary: "Dragapult ex sweeps Masters & Juniors at the 2026 San Francisco World Championships alongside Dusknoir!",
+    cards: [
+      { name:"Dragapult ex", mult:2.35, role:"2026 World Champ!" },
+      { name:"Dusknoir", mult:2.05, role:"Cursed Blast" },
+      { name:"Gardevoir ex", mult:1.95, role:"Psychic Staple" },
+      { name:"Fezandipiti ex", mult:2.10, role:"Flip the Script" },
+      { name:"Alakazam", mult:1.80, role:"2026 Seniors Champ" },
+      { name:"Dudunsparce", mult:1.75, role:"Draw Engine" }
+    ]
+  }
 ];
 
 const CUSTOMER_NAMES = [
@@ -805,9 +1188,11 @@ function formatIsoDate(dt) {
   return `${y}-${m}-${d}`;
 }
 
-function formatPrettyDate(iso) {
+function formatPrettyDate(iso, showDay = null) {
   const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const dt = parseIsoDate(iso);
+  const wantDay = showDay !== null ? showDay : ((S?.settings?.daysPerShift || 7) <= 14);
+  if (wantDay) return `${months[dt.getUTCMonth()]} ${dt.getUTCDate()}, ${dt.getUTCFullYear()}`;
   return `${months[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
 }
 
@@ -994,6 +1379,178 @@ function parseSku(sku) {
   };
 }
 
+
+// =====================================================================
+// PRO TOUR META + SHOP LOCATION + NET WORTH ENGINE HELPERS (v2.6)
+// =====================================================================
+function normCardKey(name) {
+  return String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function getActiveMetaEras(refIso = getEffectiveDate()) {
+  return PRO_META_ERAS.filter(e => refIso >= e.start && refIso <= e.end);
+}
+
+function getMetaStatusForCardName(cardName, refIso = getEffectiveDate()) {
+  const nk = normCardKey(cardName);
+  if (!nk) return null;
+  let best = null;
+  for (const era of PRO_META_ERAS) {
+    // Check B&R Ban Crash window first (takes precedence over hype!)
+    if (era.ban && refIso >= era.ban.banDate && refIso <= era.ban.crashEnd) {
+      const hitBan = era.ban.cards.some(bn => {
+        const bnk = normCardKey(bn);
+        return nk === bnk || (bnk.length >= 6 && nk.startsWith(bnk));
+      });
+      if (hitBan) {
+        return { kind: "banned", mult: era.ban.crashMult, era, note: era.ban.note };
+      }
+    }
+    if (refIso >= era.start && refIso <= era.end) {
+      const match = era.cards.find(c => {
+        const cnk = normCardKey(c.name);
+        return nk === cnk || (cnk.length >= 6 && nk.startsWith(cnk));
+      });
+      if (match) {
+        const isRumor = !!(era.ban && refIso >= era.ban.rumorDate && refIso < era.ban.banDate &&
+          era.ban.cards.some(bn => normCardKey(bn) === normCardKey(match.name)));
+        const cand = {
+          kind: isRumor ? "rumor" : "surge",
+          mult: match.mult, role: match.role, era,
+          banDate: isRumor ? era.ban.banDate : null
+        };
+        if (!best || cand.mult > best.mult) best = cand;
+      }
+    }
+  }
+  return best;
+}
+
+function getSetMetaBoost(setId, refIso = getEffectiveDate()) {
+  const eras = getActiveMetaEras(refIso);
+  for (const era of eras) {
+    if (era.sets && era.sets.includes(setId)) return { mult: 1.22, era };
+  }
+  return null;
+}
+
+function getActiveBanRumors(refIso = getEffectiveDate()) {
+  return PRO_META_ERAS.filter(e => e.ban && refIso >= e.ban.rumorDate && refIso < e.ban.banDate);
+}
+
+function getRecentActiveBans(refIso = getEffectiveDate()) {
+  return PRO_META_ERAS.filter(e => e.ban && refIso >= e.ban.banDate && refIso <= e.ban.crashEnd);
+}
+
+function countOwnedCopiesByName(cardName) {
+  const nk = normCardKey(cardName);
+  let singlesCnt = 0, binderCnt = 0;
+  S.singles.forEach(s => {
+    const sk = normCardKey(s.name);
+    if (sk === nk || (nk.length >= 6 && sk.startsWith(nk))) singlesCnt++;
+  });
+  Object.entries(SET_CARDS_CACHE).forEach(([sid, cards]) => {
+    const b = S.binder[sid] || {}, bf = S.binderFoil[sid] || {};
+    cards.forEach(c => {
+      const ck = normCardKey(c.name);
+      if (ck === nk || (nk.length >= 6 && ck.startsWith(nk))) {
+        binderCnt += (b[c.num] || 0) + (bf[c.num] || 0);
+      }
+    });
+  });
+  return { singlesCnt, binderCnt, total: singlesCnt + binderCnt };
+}
+
+function getCurrentLocation() {
+  return SHOP_LOC_BY_ID[S?.location] || SHOP_LOCATIONS[0];
+}
+
+function getShopNetWorthBreakdown() {
+  const cash = Number(S.cash) || 0;
+  let sealed = 0;
+  const allSkus = new Set([...Object.keys(S.shelf || {}), ...Object.keys(S.backroom || {})]);
+  allSkus.forEach(sku => {
+    const qty = (S.shelf[sku] || 0) + (S.backroom[sku] || 0);
+    if (qty > 0 && parseSku(sku)) sealed += getItemLivePrice(sku, false) * qty;
+  });
+  let vault = 0;
+  (S.vault || []).forEach(v => {
+    vault += getItemLivePrice(v.sku, false) * (v.valueMult || 1) * (v.qty || 1);
+  });
+  let singles = 0;
+  (S.singles || []).forEach(s => { singles += getCardLiveValue(s, s.grade, s.foil); });
+  (S.gradingQueue || []).forEach(g => { singles += getCardLiveValue(g, g.done ? g.grade : null, g.foil); });
+
+  let binder = 0;
+  const sids = new Set([...Object.keys(S.binder || {}), ...Object.keys(S.binderFoil || {})]);
+  sids.forEach(sid => {
+    const b = S.binder[sid] || {}, bf = S.binderFoil[sid] || {};
+    const byNum = SET_CARDS_BY_NUM[sid];
+    if (byNum) {
+      Object.entries(b).forEach(([num, cnt]) => { if (cnt > 0 && byNum[num]) binder += getCardLiveValue(byNum[num], null, false) * cnt; });
+      Object.entries(bf).forEach(([num, cnt]) => { if (cnt > 0 && byNum[num]) binder += getCardLiveValue(byNum[num], null, true) * cnt; });
+    } else {
+      Object.values(b).forEach(cnt => { if (cnt > 0) binder += cnt * 2.25; });
+      Object.values(bf).forEach(cnt => { if (cnt > 0) binder += cnt * 4.50; });
+    }
+  });
+  const total = +(cash + sealed + vault + singles + binder).toFixed(2);
+  return {
+    cash: +cash.toFixed(2), sealed: +sealed.toFixed(2), vault: +vault.toFixed(2),
+    singles: +singles.toFixed(2), binder: +binder.toFixed(2), total
+  };
+}
+
+function isLocationEligible(loc, nwTotal = null) {
+  if (!loc) return false;
+  if ((S.unlockedLocations || []).includes(loc.id)) return true;
+  if (S.settings.sandboxAll) return true;
+  const nw = nwTotal !== null ? nwTotal : getShopNetWorthBreakdown().total;
+  const curYear = Number(String(S.simDate || "1999").slice(0, 4));
+  return nw >= loc.unlockNetWorth || curYear >= loc.unlockYear || (S.day || 1) >= loc.unlockDay;
+}
+
+function moveToShopLocation(locId) {
+  const loc = SHOP_LOC_BY_ID[locId];
+  if (!loc) return;
+  if (S.phase === "open") return showToast("Wait until after closing to relocate your storefront!");
+  if (S.location === locId) return;
+  const nw = getShopNetWorthBreakdown().total;
+  if (!isLocationEligible(loc, nw)) {
+    return showToast(`Unlock at ${fmtShort(loc.unlockNetWorth)} Net Worth or Year ${loc.unlockYear} (Day ${loc.unlockDay}).`);
+  }
+  const alreadyOwned = (S.unlockedLocations || []).includes(locId);
+  if (!alreadyOwned && loc.moveFee > 0) {
+    if (S.cash < loc.moveFee) return showToast(`Need ${fmtMoney(loc.moveFee)} cash for relocation & storefront buildout.`);
+    S.cash = +(S.cash - loc.moveFee).toFixed(2);
+    if (!Array.isArray(S.unlockedLocations)) S.unlockedLocations = ["strip_mall"];
+    S.unlockedLocations.push(locId);
+    addRep(40);
+  }
+  S.location = locId;
+  saveState();
+  renderAll();
+  showToast(`${loc.icon} Relocated ${S.shopName} to ${loc.name}!`);
+}
+
+function bookWeekendConvention() {
+  if (S.phase !== "morning") return showToast("Book the Weekend Convention Booth before opening your doors!");
+  const wd = weekdayInfo().name;
+  if (wd !== "Sat" && wd !== "Sun") return showToast("Convention Pop-Up Booths run on Saturdays & Sundays!");
+  if (S.conventionToday) return showToast("Your Convention Booth is already booked for today!");
+  const nw = getShopNetWorthBreakdown().total;
+  if (nw < 15000 && (S.repLevel || 1) < 4 && !S.settings.sandboxAll) {
+    return showToast("Unlocks at $15k Net Worth or Rep Lv.4!");
+  }
+  if (S.cash < CONVENTION_FEE) return showToast(`Need ${fmtMoney(CONVENTION_FEE)} cash for the booth fee.`);
+  S.cash = +(S.cash - CONVENTION_FEE).toFixed(2);
+  S.conventionToday = true;
+  addRep(18);
+  saveState();
+  renderAll();
+  showToast("🎪 Booked Weekend Convention Pop-Up Booth! Huge crowds incoming today!");
+}
+
 function getItemLivePrice(sku, applyShopPreset = true) {
   const it = parseSku(sku);
   if (!it) return 1;
@@ -1001,6 +1558,8 @@ function getItemLivePrice(sku, applyShopPreset = true) {
   const oopM = getSetOopMultiplier(it.set);
   let m = (S.deptMults[it.game] || 1) * oopM;
   if (status === "oop" && S.news.some(n => n.target === "oop")) m *= 1.22;
+  const metaSet = getSetMetaBoost(it.setId);
+  if (metaSet) m *= metaSet.mult;
   const preset = applyShopPreset ? (S.pricing[it.game] || 1) : 1;
   return +(it.baseMsrp * m * preset).toFixed(2);
 }
@@ -1073,6 +1632,10 @@ function defaultState() {
     backroom: starter.backroom,
     vault: [],
     pendingPrizes: [],
+    location: "strip_mall",
+    unlockedLocations: ["strip_mall"],
+    conventionToday: false,
+    seenBans: [],
     playEvent: "pk_league",
     binder: {},       // sparse: { [setId]: { [numStr]: count } }
     binderFoil: {},   // sparse: Rev Holos (Pokémon) / Traditional Foils (MTG)
@@ -1083,7 +1646,7 @@ function defaultState() {
       autoBinder: true,
       minSinglesVal: 5,
       autoReorder: false,
-      daysPerShift: 30, // 14 (~2w), 30 (~1mo), 90 (~3mo)
+      daysPerShift: 7, // 7 (1w), 14 (2w), 30 (1mo), 90 (3mo)
       sandboxAll: false,
       cubeStops: "always"
     },
@@ -1113,6 +1676,8 @@ let UI = {
   catalogError: false,
   onStartScreen: true,
   tab: "shop",
+  shopSub: "floor",
+  metaGame: "all",
   orderSub: "dist",
   distGame: "pokemon",
   distStatus: "inprint",
@@ -1159,6 +1724,10 @@ function loadState() {
     merged.binder = parsed.binder || {};
     merged.binderFoil = parsed.binderFoil || {};
     merged.pendingPrizes = Array.isArray(parsed.pendingPrizes) ? parsed.pendingPrizes : [];
+    merged.location = (parsed.location && SHOP_LOC_BY_ID[parsed.location]) ? parsed.location : "strip_mall";
+    merged.unlockedLocations = Array.isArray(parsed.unlockedLocations) && parsed.unlockedLocations.length ? parsed.unlockedLocations : ["strip_mall"];
+    merged.conventionToday = !!parsed.conventionToday;
+    merged.seenBans = Array.isArray(parsed.seenBans) ? parsed.seenBans : [];
     if (!merged.news || !merged.news.length) rollMorningNews(merged);
     if (merged.phase === "open") merged.phase = "morning";
     return merged;
@@ -1248,22 +1817,32 @@ function getCardDailyDrift(setId, numStr) {
   return 0.89 + h * 0.25;
 }
 
-function getCardMarketMod(setId, numStr, typeCode) {
+function getCardMarketMod(setId, numStr, typeCode, cardName = "") {
   let m = getCardDailyDrift(setId, numStr);
   const set = SETS_BY_ID[setId];
   if (set) m *= (S.deptMults[set.game] || 1);
   if (S.typeSurge && S.typeSurge.type === typeCode) m *= S.typeSurge.mult;
   const hot = (S.hotSingles || []).find(x => x.setId === setId && x.num === String(numStr));
   if (hot) m *= hot.mult;
+  const nm = cardName || SET_CARDS_BY_NUM[setId]?.[String(numStr)]?.name || "";
+  if (nm) {
+    const ms = getMetaStatusForCardName(nm);
+    if (ms) m *= ms.mult;
+  }
   return m;
 }
 
-function getCardTrendPct(setId, numStr, typeCode) {
-  return Math.round((getCardMarketMod(setId, numStr, typeCode) - 1) * 100);
+function getCardTrendPct(setId, numStr, typeCode, cardName = "") {
+  return Math.round((getCardMarketMod(setId, numStr, typeCode, cardName) - 1) * 100);
 }
 
-function trendBadgeHtml(setId, numStr, typeCode) {
-  const pct = getCardTrendPct(setId, numStr, typeCode);
+function trendBadgeHtml(setId, numStr, typeCode, cardName = "") {
+  const nm = cardName || SET_CARDS_BY_NUM[setId]?.[String(numStr)]?.name || "";
+  const ms = nm ? getMetaStatusForCardName(nm) : null;
+  const pct = getCardTrendPct(setId, numStr, typeCode, nm);
+  if (ms && ms.kind === "banned") return `<span class="trend-dn">🚨BAN ${pct}%</span>`;
+  if (ms && ms.kind === "rumor") return `<span class="trend-up">💬▲${pct}%</span>`;
+  if (ms && ms.kind === "surge") return `<span class="trend-up">🏆▲${pct}%</span>`;
   if (pct >= 12) return `<span class="trend-up">▲${pct}%</span>`;
   if (pct <= -8) return `<span class="trend-dn">▼${Math.abs(pct)}%</span>`;
   return "";
@@ -1284,7 +1863,7 @@ function getCardLiveValue(cardObj, grade = null, isFoil = false) {
   }
   // Dynamically scale modern baseline price to the exact historical year you are playing in!
   const eraBase = getHistoricalCardBase(modernTarget, set, getEffectiveDate());
-  let val = eraBase * getCardMarketMod(cardObj.setId, cardObj.num, cardObj.type) * 1.10;
+  let val = eraBase * getCardMarketMod(cardObj.setId, cardObj.num, cardObj.type, cardObj.name) * 1.10;
   if (grade) {
     const curY = isoToDecimalYear(getEffectiveDate());
     const setAge = set ? Math.max(0, curY - isoToDecimalYear(set.date)) : 0;
@@ -1724,7 +2303,35 @@ function openShopDay() {
 }
 
 function maybeRollDailyPrompt() {
-  if (Math.random() > 0.62) { S.dailyPrompt = null; return; }
+  // Occasional Tournament Grinder Meta Request (~22% chance when you own an active surging Meta card!)
+  if (Math.random() < 0.22) {
+    const ownedMeta = [];
+    S.singles.filter(s => s.loc !== "auction").forEach(s => {
+      const ms = getMetaStatusForCardName(s.name);
+      if (ms && (ms.kind === "surge" || ms.kind === "rumor")) {
+        ownedMeta.push({ src: "single", uid: s.uid, card: s, ms });
+      }
+    });
+    if (ownedMeta.length) {
+      const pick = randChoice(ownedMeta);
+      const mkt = getCardLiveValue(pick.card, pick.card.grade, pick.card.foil);
+      const mult = +(1.22 + Math.random() * 0.13).toFixed(2);
+      const offer = +(mkt * mult).toFixed(2);
+      const pctBonus = Math.round((mult - 1) * 100);
+      const grinder = randChoice(CUSTOMER_NAMES);
+      S.dailyPrompt = {
+        title: `🏆 Grinder Meta Request (${pick.ms.era.format})`,
+        body: `${grinder} needs ${pick.card.name} for tonight's ${pick.ms.era.title} list and offers ${fmtMoney(offer)} (+${pctBonus}% over live meta market of ${fmtMoney(mkt)}!) right out of your ${pick.card.loc === "case" ? "Glass Case" : "Singles Tray"}!`,
+        opts: [
+          { label: `Sell ${pick.card.name} for ${fmtMoney(offer)} (+16 Rep)`, cash: offer, consumeSingleUid: pick.uid, rep: 16, msg: `Sold ${pick.card.name} to ${grinder} for ${fmtMoney(offer)}!` },
+          { label: "Keep Card (+4 Rep for chatting)", cash: 0, rep: 4, msg: `${grinder} respected your collection and wished you luck!` }
+        ]
+      };
+      return;
+    }
+  }
+
+  if (Math.random() > 0.56) { S.dailyPrompt = null; return; }
   const oopSets = SETS_LIST.filter(s => getSetStatus(s) === "oop");
   const inSets = SETS_LIST.filter(s => getSetStatus(s) === "inprint");
   const prompts = [];
@@ -1761,10 +2368,19 @@ function resolveDailyPrompt(idx) {
   const opt = S.dailyPrompt.opts[idx];
   if (opt.cost && S.cash < opt.cost) return showToast(`Need ${fmtMoney(opt.cost)} cash.`);
   if (opt.cost) S.cash = +(S.cash - opt.cost).toFixed(2);
+  if (opt.consumeSingleUid) {
+    const sIdx = S.singles.findIndex(x => x.uid === opt.consumeSingleUid);
+    if (sIdx === -1) { S.dailyPrompt = null; saveState(); renderAll(); return showToast("That card was already sold!"); }
+    S.singles.splice(sIdx, 1);
+    S.stats.singlesSold++;
+  }
   if (opt.cash) {
     S.cash = +(S.cash + opt.cash).toFixed(2);
     S.stats.totalRev = +(S.stats.totalRev + opt.cash).toFixed(2);
-    if (UI.shiftStats) UI.shiftStats.tables += opt.cash;
+    if (UI.shiftStats) {
+      if (opt.consumeSingleUid) UI.shiftStats.singles += opt.cash;
+      else UI.shiftStats.tables += opt.cash;
+    }
   }
   if (opt.rewardSku) S.backroom[opt.rewardSku] = (S.backroom[opt.rewardSku] || 0) + 1;
   if (opt.rep) addRep(opt.rep);
@@ -1809,10 +2425,13 @@ function skipToClose() {
 
 function simulateOneHour() {
   const wd = weekdayInfo();
+  const loc = getCurrentLocation();
+  const convMult = S.conventionToday ? 1.85 : 1.0;
   const ev = PLAY_EVENTS.find(e => e.id === S.playEvent) || PLAY_EVENTS[0];
   const trafficBoost = (S.staff.clerk ? 1.30 : 1.0) *
                        (S.news.some(n => n.target === "traffic") ? 1.25 : 1.0) *
-                       (1 + (S.repLevel - 1) * 0.08);
+                       (1 + (S.repLevel - 1) * 0.08) *
+                       loc.trafficMult * convMult;
   const arrivals = Math.max(1, Math.round((1.7 + Math.random() * 2.0) * trafficBoost));
   const shelfSkus = Object.keys(S.shelf).filter(k => S.shelf[k] > 0 && parseSku(k));
 
@@ -1820,14 +2439,30 @@ function simulateOneHour() {
     UI.shiftStats.customers++;
     const cust = randChoice(CUSTOMER_NAMES);
 
-    // 1. Glass Singles Case Check
+    // 1. Glass Singles Case Check (Location + Pro Tour Meta + Convention boosted!)
     const caseItems = S.singles.filter(s => s.loc === "case");
-    const singlesChance = (wd.dept === "singles" || wd.dept === "auctions") ? 0.28 : 0.17;
+    const baseSinglesChance = (wd.dept === "singles" || wd.dept === "auctions") ? 0.28 : 0.17;
+    const singlesChance = Math.min(0.65, baseSinglesChance * loc.singlesMult * (S.conventionToday ? 1.45 : 1.0));
     if (caseItems.length > 0 && Math.random() < singlesChance) {
-      const pick = randChoice(caseItems);
+      // Weight active Pro Tour/Worlds Meta cards & Gem 10 slabs higher!
+      const wCase = caseItems.map(item => {
+        const ms = getMetaStatusForCardName(item.name);
+        let w = 1.0;
+        if (ms && (ms.kind === "surge" || ms.kind === "rumor")) w *= 2.2 * loc.metaMult;
+        else if (ms && ms.kind === "banned") w *= 0.45;
+        if (item.grade === 10) w *= loc.oopMult;
+        return { item, w };
+      });
+      let cr = Math.random() * wCase.reduce((a,b) => a + b.w, 0);
+      let pick = wCase[0].item;
+      for (const wc of wCase) { cr -= wc.w; if (cr <= 0) { pick = wc.item; break; } }
+      const pickMeta = getMetaStatusForCardName(pick.name);
       const val = +(getCardLiveValue(pick, pick.grade, pick.foil) * (S.pricing.singles || 1)).toFixed(2);
       const preset = S.pricing.singles || 1;
-      const buyProb = (preset <= 0.96 ? 0.92 : preset <= 1.02 ? 0.80 : 0.64) * (val > 250 ? 0.72 : 1.0);
+      const baseProb = preset <= 0.96 ? 0.92 : preset <= 1.02 ? 0.80 : (0.64 * loc.markupTol);
+      const metaBuyBoost = (pickMeta && (pickMeta.kind === "surge" || pickMeta.kind === "rumor")) ? 1.22 : (pickMeta?.kind === "banned" ? 0.65 : 1.0);
+      const highCap = val > 250 ? Math.min(0.98, 0.72 * loc.highTicketBonus) : 1.0;
+      const buyProb = Math.min(0.98, baseProb * metaBuyBoost * highCap);
       if (Math.random() < buyProb) {
         S.singles = S.singles.filter(x => x.uid !== pick.uid);
         S.cash = +(S.cash + val).toFixed(2);
@@ -1854,9 +2489,13 @@ function simulateOneHour() {
       let w = 1.6;
       if (wd.dept === it.game) w *= wd.mult;
       if (ev.game === it.game || ev.game === "both") w *= (S.staff.host ? 1.55 : 1.30);
+      if (loc.id === "strip_mall" && it.game === "pokemon" && getSetStatus(it.set) === "inprint") w *= 1.15;
+      if (getSetMetaBoost(it.setId)) w *= 1.45 * loc.metaMult;
+      if (getSetStatus(it.set) === "oop") w *= loc.oopMult;
+      if (it.col) w *= loc.singlesMult;
       const live = getItemLivePrice(sku, true);
-      if (live > 200) w *= 0.40;
-      else if (live > 80) w *= 0.72;
+      if (live > 200) w *= Math.min(0.95, 0.40 * loc.highTicketBonus);
+      else if (live > 80) w *= Math.min(0.98, 0.72 * loc.highTicketBonus);
       weighted.push({ sku, it, w });
     });
     if (!weighted.length) continue;
@@ -1865,7 +2504,7 @@ function simulateOneHour() {
     for (const item of weighted) { r -= item.w; if (r <= 0) { picked = item; break; } }
 
     const preset = S.pricing[picked.it.game] || 1;
-    const buyProb = preset <= 0.96 ? 0.95 : preset <= 1.02 ? 0.85 : 0.70;
+    const buyProb = Math.min(0.98, preset <= 0.96 ? 0.95 : preset <= 1.02 ? 0.85 : (0.70 * loc.markupTol));
     if (Math.random() <= buyProb && S.shelf[picked.sku] > 0) {
       const unitPrice = getItemLivePrice(picked.sku, true);
       const maxPackQty = (picked.it.packs === 1 && unitPrice < 14 && S.shelf[picked.sku] >= 2 && Math.random() < 0.45)
@@ -1887,7 +2526,7 @@ function simulateOneHour() {
 
   // 3. Play Table Hourly Seat Fees
   const tables = getTablesCount();
-  const tableMult = (S.staff.host ? 1.50 : 1.0) * (["Tue","Wed","Fri","Sat"].includes(wd.name) ? 1.35 : 1.0);
+  const tableMult = (S.staff.host ? 1.50 : 1.0) * (["Tue","Wed","Fri","Sat"].includes(wd.name) ? 1.35 : 1.0) * loc.tableMult;
   const fee = +(tables * (2.8 + Math.random() * 2.2) * tableMult).toFixed(2);
   S.cash = +(S.cash + fee).toFixed(2);
   UI.shiftStats.tables += fee;
@@ -1917,17 +2556,23 @@ function closeShopDay() {
   clearInterval(UI.simTimer);
   S.phase = "after";
   S.stats.daysWorked++;
-  const utilities = 12 + Object.values(S.upgrades).reduce((a,b) => a + b, 0) * 3;
+  const loc = getCurrentLocation();
+  const rent = loc.rent;
+  const utilities = Object.values(S.upgrades).reduce((a,b) => a + b, 0) * 3;
   let wages = 0;
   STAFF_LIST.forEach(st => { if (S.staff[st.id]) wages += st.wage; });
-  const paid = Math.min(S.cash, utilities + wages);
+  const totalOverhead = rent + utilities + wages;
+  const paid = Math.min(S.cash, totalOverhead);
   S.cash = +(S.cash - paid).toFixed(2);
+  const wasConv = !!S.conventionToday;
+  S.conventionToday = false;
 
   const st = UI.shiftStats || { pokemon:0, mtg:0, singles:0, online:0, tables:0, customers:0 };
   const gross = st.pokemon + st.mtg + st.singles + st.online + st.tables;
   S.dailySummary = {
     day: S.day, weekday: weekdayInfo().full, simDate: S.simDate,
-    ...st, gross: +gross.toFixed(2), utilities, wages, net: +(gross - paid).toFixed(2)
+    locName: loc.name, locIcon: loc.icon, wasConv,
+    ...st, gross: +gross.toFixed(2), rent, utilities, wages, net: +(gross - paid).toFixed(2)
   };
   saveState();
   renderAll();
@@ -1937,7 +2582,7 @@ function closeShopDay() {
 function startNextDay() {
   const prevDate = S.simDate;
   S.day++;
-  S.simDate = addDaysToIso(prevDate, S.settings.daysPerShift || 30);
+  S.simDate = addDaysToIso(prevDate, S.settings.daysPerShift || 7);
   S.phase = "morning";
   S.dailySummary = null;
   S.dailyPrompt = null;
@@ -1971,7 +2616,8 @@ function startNextDay() {
   S.vault.forEach(v => {
     const set = SETS_BY_ID[v.setId];
     const isOop = set && getSetStatus(set) === "oop";
-    const step = (isOop ? 0.015 : 0.004) * vaultBoost;
+    const paceScale = Math.max(0.23, (S.settings.daysPerShift || 7) / 30);
+    const step = (isOop ? 0.015 : 0.004) * vaultBoost * paceScale;
     v.valueMult = +(Math.min(5.0, (v.valueMult || 1) + step)).toFixed(4);
   });
 
@@ -1979,7 +2625,20 @@ function startNextDay() {
   runAutoStaffMorning();
   saveState();
 
-  if (newlyReleased.length) {
+  // Detect freshly triggered B&R Bans!
+  let newBanToast = null;
+  PRO_META_ERAS.forEach(era => {
+    if (era.ban && prevDate < era.ban.banDate && S.simDate >= era.ban.banDate && !(S.seenBans || []).includes(era.id)) {
+      if (!Array.isArray(S.seenBans)) S.seenBans = [];
+      S.seenBans.push(era.id);
+      newBanToast = `🚨 B&R BAN! ${era.ban.note}`;
+    }
+  });
+  saveState();
+
+  if (newBanToast) {
+    showToast(newBanToast);
+  } else if (newlyReleased.length) {
     showToast(`🆕 ${formatPrettyDate(S.simDate)}: ${newlyReleased.length} new set${newlyReleased.length > 1 ? "s" : ""} released!`);
   } else if (readyCount > 0) {
     showToast(`🏅 ${readyCount} graded slab${readyCount > 1 ? "s" : ""} returned!`);
@@ -2108,9 +2767,10 @@ function initAuctionLot() {
   a.bid = +(lot.baseVal * 0.95).toFixed(2);
   a.bidder = "House Reserve";
   a.ticks = 0;
-  const hype = lot.grade === 10 ? (1.28 + Math.random() * 0.35) :
+  const locAuc = getCurrentLocation().auctionMult || 1.0;
+  const hype = (lot.grade === 10 ? (1.28 + Math.random() * 0.35) :
                lot.kind === "vault" ? (1.20 + Math.random() * 0.30) :
-               (1.12 + Math.random() * 0.28);
+               (1.12 + Math.random() * 0.28)) * locAuc;
   a.maxBid = +(lot.baseVal * hype).toFixed(2);
   clearInterval(a.timer);
   a.timer = setInterval(() => {
@@ -2329,7 +2989,7 @@ function flashClearanceSale() {
 
 function setDeptPrice(dept, val) { S.pricing[dept] = val; saveState(); renderMain(); }
 function setPlayEvent(id) { S.playEvent = id; const ev = PLAY_EVENTS.find(e => e.id === id); showToast(`🏆 Play Tables now hosting ${ev?.name}!`); saveState(); renderMain(); }
-function setTimePace(days) { S.settings.daysPerShift = days; saveState(); renderMain(); showToast(`🕰️ Time pace set to ${days === 14 ? "2 weeks" : days === 30 ? "1 month" : "3 months"} per shift.`); }
+function setTimePace(days) { S.settings.daysPerShift = days; saveState(); renderTopbar(); renderMain(); const lbl = days === 7 ? "1 week" : days === 14 ? "2 weeks" : days === 30 ? "1 month" : "3 months"; showToast(`🕰️ Time pace set to ${lbl} per shop day.`); }
 function toggleSandboxMode() {
   S.settings.sandboxAll = !S.settings.sandboxAll;
   rollMorningNews(S);
@@ -2363,9 +3023,9 @@ function renderTopbar() {
     </div>
     <div class="status-strip">
       <span class="badge ${S.phase==='open'?'green':S.phase==='after'?'amber':''}">${phaseLabel}</span>
-      <span>${wd.event}</span>
+      <span onclick="UI.shopSub='location';switchTab('shop')" style="cursor:pointer;">${getCurrentLocation().icon} ${esc(getCurrentLocation().short)}${S.conventionToday?" 🎪":""} · ${wd.event}</span>
       ${pendingGrades ? `<span class="badge amber" onclick="UI.ripSub='grade';switchTab('rip')">🏅 ${pendingGrades} Ready</span>` :
-        `<span class="badge">📘 ${countUniqueBinder().toLocaleString()}</span>`}
+        `<span class="badge" onclick="UI.shopSub='location';switchTab('shop')" style="cursor:pointer;">💎 ${fmtShort(getShopNetWorthBreakdown().total)}</span>`}
     </div>
   `;
 }
@@ -2469,6 +3129,214 @@ function renderPendingPrizesBanner() {
 }
 
 function viewShop() {
+  const activeEras = getActiveMetaEras();
+  const rumors = getActiveBanRumors();
+  const bans = getRecentActiveBans();
+  const loc = getCurrentLocation();
+  const nw = getShopNetWorthBreakdown();
+  const hasNewLocReady = SHOP_LOCATIONS.some(l => l.id !== S.location && !(S.unlockedLocations || []).includes(l.id) && isLocationEligible(l, nw.total));
+  const metaAlert = bans.length ? "🚨" : rumors.length ? "💬" : "";
+  const subs = [
+    { id:"floor", label:"🏪 Floor" },
+    { id:"meta", label:`🏆 Meta (${activeEras.length})${metaAlert ? " " + metaAlert : ""}` },
+    { id:"location", label:`${loc.icon} Location${hasNewLocReady ? " 🆕" : ""}` }
+  ];
+  const body = UI.shopSub === "meta" ? viewMetaTab() :
+               UI.shopSub === "location" ? viewLocationTab() :
+               viewShopFloor();
+  return `
+    <div class="subtabs">
+      ${subs.map(s => `<button class="pill ${UI.shopSub===s.id?'active':''}" onclick="UI.shopSub='${s.id}';renderMain()">${s.label}</button>`).join("")}
+    </div>
+    ${body}
+  `;
+}
+
+function viewMetaTab() {
+  const refIso = getEffectiveDate();
+  const activeEras = getActiveMetaEras(refIso).filter(e => UI.metaGame === "all" || e.game === UI.metaGame);
+  const rumors = getActiveBanRumors(refIso);
+  const recentBans = getRecentActiveBans(refIso);
+  const upcoming = PRO_META_ERAS
+    .filter(e => e.start > refIso && (UI.metaGame === "all" || e.game === UI.metaGame))
+    .sort((a,b) => a.start.localeCompare(b.start))
+    .slice(0, 3);
+
+  return `
+    <div class="subtabs">
+      <button class="pill ${UI.metaGame==='all'?'active':''}" onclick="UI.metaGame='all';renderMain()">🏆 Both Games</button>
+      <button class="pill ${UI.metaGame==='mtg'?'active':''}" onclick="UI.metaGame='mtg';renderMain()">🧙 MTG Pro Tour</button>
+      <button class="pill ${UI.metaGame==='pokemon'?'active':''}" onclick="UI.metaGame='pokemon';renderMain()">🃏 Pokémon Worlds</button>
+    </div>
+
+    ${rumors.map(r => `
+      <div class="card" style="border:2px solid var(--accent2);background:var(--accent2-light);">
+        <div class="card-hd" style="margin-bottom:4px;">
+          <div class="card-title">💬 B&amp;R Rumor Mill — Sell Into Peak Hype?</div>
+          <span class="badge amber">Warning</span>
+        </div>
+        <div style="font-size:12px;margin-bottom:6px;">
+          Pro players are buzzing that <b>${r.ban.cards.map(esc).join(", ")}</b> could get hit in the upcoming <b>${formatPrettyDate(r.ban.banDate)}</b> Banned &amp; Restricted announcement!
+        </div>
+        <div class="list-meta">Prices are still at peak tournament hype right now — cash out extras in your Glass Case or hold for vintage nostalgia!</div>
+      </div>
+    `).join("")}
+
+    ${recentBans.map(b => `
+      <div class="card" style="border:2px solid var(--danger);background:var(--danger-light);">
+        <div class="card-hd" style="margin-bottom:4px;">
+          <div class="card-title" style="color:var(--danger);">🚨 Active Banned &amp; Restricted Crash</div>
+          <span class="badge red">${formatPrettyDate(b.ban.banDate)}</span>
+        </div>
+        <div style="font-size:12px;font-weight:700;margin-bottom:4px;">${esc(b.ban.note)}</div>
+        <div class="list-meta">Affected cards (${b.ban.cards.map(esc).join(", ")}) temporarily dropped ~${Math.round((1 - b.ban.crashMult) * 100)}% until collector demand recovers.</div>
+      </div>
+    `).join("")}
+
+    ${activeEras.length ? activeEras.map(era => {
+      const ico = era.game === "pokemon" ? "🃏" : "🧙";
+      const hotSets = (era.sets || []).map(id => SETS_BY_ID[id]).filter(s => s && isSetReleased(s));
+      return `
+        <div class="card" style="border-top:4px solid ${era.game==='pokemon'?'#d97706':'#2563eb'};">
+          <div class="card-hd" style="margin-bottom:4px;">
+            <div>
+              <div class="card-title">${ico} ${esc(era.title)}</div>
+              <div class="card-sub">${esc(era.format)} · ${formatPrettyDate(era.start, false)} – ${formatPrettyDate(era.end, false)}</div>
+            </div>
+            <span class="badge green">ACTIVE</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${esc(era.summary)}</div>
+
+          ${hotSets.length ? `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:7px 9px;border-radius:10px;background:var(--card2);border:1px solid var(--border);margin-bottom:8px;">
+              <div style="font-size:11.5px;">🔥 <b>Hot Sealed (+22%):</b> ${hotSets.map(s => esc(s.short)).join(", ")}</div>
+              <button class="btn xs primary" onclick="UI.orderSub='dist';UI.distGame='${era.game}';UI.distStatus='all';switchTab('order')">Order</button>
+            </div>
+          ` : ""}
+
+          ${era.cards.map(c => {
+            const ms = getMetaStatusForCardName(c.name, refIso);
+            const own = countOwnedCopiesByName(c.name);
+            const pct = ms ? Math.round((ms.mult - 1) * 100) : Math.round((c.mult - 1) * 100);
+            const statusPill = ms?.kind === "banned"
+              ? `<span class="badge red">🚨 BANNED ${pct}%</span>`
+              : ms?.kind === "rumor"
+              ? `<span class="badge amber">💬 RUMOR +${pct}%</span>`
+              : `<span class="badge green">▲ +${pct}%</span>`;
+            return `
+              <div class="list-row" style="padding:6px 0;">
+                <div class="list-left">
+                  <div class="list-name" style="font-size:13px;">${esc(c.name)} ${own.total > 0 ? `<span class="badge amber">Own x${own.total}</span>` : ""}</div>
+                  <div class="list-meta">${esc(c.role)}${own.singlesCnt > 0 ? ` · ${own.singlesCnt} in Singles` : ""}${own.binderCnt > 0 ? ` · ${own.binderCnt} in Binder` : ""}</div>
+                </div>
+                ${statusPill}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }).join("") : `
+      <div class="card" style="text-align:center;padding:18px;">
+        <div class="card-title">No Active Meta Filter Matches</div>
+        <div class="card-sub">Switch to Both Games or advance days to enter the next Pro Tour / Worlds season!</div>
+      </div>
+    `}
+
+    ${upcoming.length ? `
+      <div class="card" style="background:var(--card2);">
+        <div class="card-title" style="font-size:13px;margin-bottom:6px;">🔭 On the Horizon (Upcoming Tournament Metas)</div>
+        ${upcoming.map(u => `
+          <div class="list-row" style="padding:5px 0;">
+            <div class="list-left">
+              <div style="font-weight:800;font-size:12.5px;">${u.game==='pokemon'?'🃏':'🧙'} ${esc(u.title)}</div>
+              <div class="list-meta">Starts ${formatPrettyDate(u.start, false)} · ${esc(u.format)}</div>
+            </div>
+            <span class="badge">${u.start.slice(0,4)}</span>
+          </div>
+        `).join("")}
+      </div>
+    ` : ""}
+  `;
+}
+
+function viewLocationTab() {
+  const curLoc = getCurrentLocation();
+  const nw = getShopNetWorthBreakdown();
+  const wd = weekdayInfo().name;
+  const isWeekend = wd === "Sat" || wd === "Sun";
+  const convUnlocked = nw.total >= 15000 || (S.repLevel || 1) >= 4 || S.settings.sandboxAll;
+
+  return `
+    <div class="card" style="border-top:4px solid var(--accent);">
+      <div class="card-hd" style="margin-bottom:6px;">
+        <div>
+          <div class="card-title">💎 Total Shop Net Worth</div>
+          <div class="card-sub">Unlock bigger storefronts via Net Worth <b>OR</b> Shop Timeline!</div>
+        </div>
+        <span class="badge green" style="font-size:13px;">${fmtShort(nw.total)}</span>
+      </div>
+      <div class="grid2" style="margin-bottom:4px;">
+        <div class="stat-box"><div class="list-meta">💵 Cash</div><b>${fmtMoney(nw.cash)}</b></div>
+        <div class="stat-box"><div class="list-meta">📦 Sealed Stock</div><b>${fmtMoney(nw.sealed)}</b></div>
+        <div class="stat-box"><div class="list-meta">🔐 OOP Vault</div><b>${fmtMoney(nw.vault)}</b></div>
+        <div class="stat-box"><div class="list-meta">💎 Singles + 📘 Binder</div><b>${fmtMoney(nw.singles + nw.binder)}</b></div>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:var(--accent2);background:${S.conventionToday?'var(--accent2-light)':'var(--card)'};">
+      <div class="card-hd" style="margin-bottom:5px;">
+        <div>
+          <div class="card-title">🎪 Weekend Convention Pop-Up Booth</div>
+          <div class="card-sub">1-Day burst: +85% crowd &amp; +45% Meta/Slab demand (no permanent rent!).</div>
+        </div>
+        <span class="badge ${S.conventionToday?'green':'amber'}">${S.conventionToday ? "ACTIVE TODAY!" : fmtMoney(CONVENTION_FEE)}</span>
+      </div>
+      <button class="btn sm ${S.conventionToday?'':'amber'} block" onclick="bookWeekendConvention()"
+        ${(S.conventionToday || !isWeekend || S.phase !== "morning" || !convUnlocked || S.cash < CONVENTION_FEE) ? "disabled" : ""}>
+        ${S.conventionToday ? "🎪 Booth Booked — Open Shop to Sell!" :
+          !convUnlocked ? "🔒 Unlocks at $15k Net Worth or Rep Lv.4" :
+          !isWeekend ? `Available Sat/Sun Morning (Today is ${wd})` :
+          S.phase !== "morning" ? "Book during Morning before Opening" :
+          `🎪 Book Today's Pop-Up Booth (${fmtMoney(CONVENTION_FEE)})`}
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:8px;">📍 Storefront Locations</div>
+      ${SHOP_LOCATIONS.map(loc => {
+        const isCurrent = curLoc.id === loc.id;
+        const owned = (S.unlockedLocations || []).includes(loc.id);
+        const eligible = isLocationEligible(loc, nw.total);
+        const nwPct = loc.unlockNetWorth > 0 ? Math.min(100, Math.round((nw.total / loc.unlockNetWorth) * 100)) : 100;
+        return `
+          <div class="stat-box" style="margin-bottom:9px;border:${isCurrent?'2px solid var(--accent)':'1px solid var(--border)'};background:${isCurrent?'var(--accent-light)':'var(--card2)'};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+              <div style="font-weight:900;font-size:14px;">${loc.icon} ${esc(loc.name)}</div>
+              <span class="badge ${isCurrent?'green':''}">$${loc.rent}/day Rent</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:7px;">${esc(loc.vibe)}</div>
+            ${!owned && !eligible ? `
+              <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px;">
+                🔒 Unlock at <b>${fmtShort(loc.unlockNetWorth)} Net Worth</b> (${nwPct}%) <b>OR</b> Year <b>${loc.unlockYear}</b> (Day ${loc.unlockDay})
+              </div>
+              <div class="prog-bar" style="margin-bottom:6px;"><div class="prog-fill" style="width:${nwPct}%;"></div></div>
+            ` : ""}
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span class="list-meta">${isCurrent ? "✅ Current Storefront" : owned ? "Unlocked (Free Switch)" : `Move Fee: ${fmtMoney(loc.moveFee)}`}</span>
+              ${isCurrent ? `<span class="badge green">OPEN HERE</span>` : `
+                <button class="btn xs ${eligible?'primary':''}" onclick="moveToShopLocation('${loc.id}')" ${eligible?'':'disabled'}>
+                  ${owned ? "Move Here (Free)" : `Relocate (${fmtMoney(loc.moveFee)})`}
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function viewShopFloor() {
   const wd = weekdayInfo();
   const shelfUsed = getShelfUsed(), shelfCap = getShelfCap();
   const backCount = Object.values(S.backroom).reduce((a,b) => a + (b || 0), 0);
@@ -2494,7 +3362,7 @@ function viewShop() {
       </div>
     `;
   } else {
-    const nextDate = addDaysToIso(S.simDate, S.settings.daysPerShift || 30);
+    const nextDate = addDaysToIso(S.simDate, S.settings.daysPerShift || 7);
     shiftCtrl = `
       <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
         🌙 After Hours — rip packs, grade slabs, or order new releases before advancing to <b>${formatPrettyDate(nextDate)}</b>!
@@ -2547,6 +3415,15 @@ function viewShop() {
     <div class="ticker">
       <div style="font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--accent2);margin-bottom:4px;">📰 ${formatPrettyDate(getEffectiveDate())} · ${getMarketEraInfo(getEffectiveDate()).label} · ${wd.full} (${wd.desc})</div>
       ${S.news.map(n => `<div class="ticker-line"><span>•</span><span>${esc(n.text)}</span></div>`).join("")}
+      ${(() => {
+        const rumors = getActiveBanRumors();
+        const bans = getRecentActiveBans();
+        const eras = getActiveMetaEras();
+        if (bans.length) return `<div class="ticker-line" style="color:var(--danger);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>🚨</span><span>${esc(bans[0].ban.note)} (Tap Meta tab →)</span></div>`;
+        if (rumors.length) return `<div class="ticker-line" style="color:var(--accent2);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>💬</span><span>B&amp;R Rumor Watch: ${rumors[0].ban.cards.slice(0,2).map(esc).join(", ")} could face bans soon! (Tap Meta →)</span></div>`;
+        if (eras.length) return `<div class="ticker-line" style="color:var(--accent);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>🏆</span><span>Pro Meta Live: ${eras.map(e => esc(e.title)).join(" · ")} (Tap Meta →)</span></div>`;
+        return "";
+      })()}
     </div>
 
     ${renderPendingPrizesBanner()}
@@ -2937,7 +3814,7 @@ function viewSinglesAndBulk() {
             <span class="type-dot dot-${esc(s.type)}"></span>
             ${cardNameHtml(s)} ${foilBadge} ${slabBadge}
           </div>
-          <div class="list-meta">${esc(set ? set.short : s.setId)} #${esc(s.num)} · <b style="color:var(--accent)">${fmtMoney(val)}</b> ${trendBadgeHtml(s.setId, s.num, s.type)}${(s.pulledPrice && s.pulledYear && Number(getEffectiveDate().slice(0,4)) > s.pulledYear && val > s.pulledPrice * 1.2) ? ` · <span class="trend-up">📈+${Math.round(((val / s.pulledPrice) - 1) * 100)}% since '${String(s.pulledYear).slice(-2)}</span>` : ""}</div>
+          <div class="list-meta">${esc(set ? set.short : s.setId)} #${esc(s.num)} · <b style="color:var(--accent)">${fmtMoney(val)}</b> ${trendBadgeHtml(s.setId, s.num, s.type, s.name)}${(s.pulledPrice && s.pulledYear && Number(getEffectiveDate().slice(0,4)) > s.pulledYear && val > s.pulledPrice * 1.2) ? ` · <span class="trend-up">📈+${Math.round(((val / s.pulledPrice) - 1) * 100)}% since '${String(s.pulledYear).slice(-2)}</span>` : ""}</div>
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
           ${s.loc !== "case" ? `<button class="btn xs primary" onclick="setSingleLoc('${s.uid}','case')">Case</button>` : `<button class="btn xs" onclick="setSingleLoc('${s.uid}','tray')">Tray</button>`}
@@ -3325,7 +4202,7 @@ function viewBinder() {
 function viewManage() {
   const wdIdx = (S.day - 1) % 7;
   const unlockedTrophies = TROPHIES.filter(t => t.check(S)).length;
-  const pace = S.settings.daysPerShift || 30;
+  const pace = S.settings.daysPerShift || 7;
   const releasedCount = SETS_LIST.filter(s => isSetReleased(s)).length;
 
   return `
@@ -3337,11 +4214,12 @@ function viewManage() {
         </div>
         <button class="btn xs ${S.settings.sandboxAll?'amber':''}" onclick="toggleSandboxMode()">${S.settings.sandboxAll ? "🔓 Sandbox ON" : "🕰️ Timeline"}</button>
       </div>
-      <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;font-weight:700;">Calendar Pace per Shop Day:</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;font-weight:700;">Calendar Pace per Shop Day (${pace===7?"52 days / yr":pace===14?"26 days / yr":pace===30?"12 days / yr":"4 days / yr"}):</div>
       <div class="btn-row">
-        <button class="btn xs ${pace===14?'primary':''}" onclick="setTimePace(14)">2 Weeks / Day</button>
-        <button class="btn xs ${pace===30?'primary':''}" onclick="setTimePace(30)">1 Month / Day</button>
-        <button class="btn xs ${pace===90?'primary':''}" onclick="setTimePace(90)">3 Months / Day</button>
+        <button class="btn xs ${pace===7?'primary':''}" onclick="setTimePace(7)">1 Wk</button>
+        <button class="btn xs ${pace===14?'primary':''}" onclick="setTimePace(14)">2 Wks</button>
+        <button class="btn xs ${pace===30?'primary':''}" onclick="setTimePace(30)">1 Mo</button>
+        <button class="btn xs ${pace===90?'primary':''}" onclick="setTimePace(90)">3 Mos</button>
       </div>
     </div>
 
@@ -3646,7 +4524,7 @@ function openClosingModal() {
         <div class="list-row"><span>🧙 Magic: The Gathering Sealed</span><b>${fmtMoney(s.mtg)}</b></div>
         <div class="list-row"><span>💎 Glass Singles & Online</span><b>${fmtMoney(s.singles + s.online)}</b></div>
         <div class="list-row"><span>🏆 Play Table Seat Fees</span><b>${fmtMoney(s.tables)}</b></div>
-        <div class="list-row" style="color:var(--muted);"><span>💡 Utilities & Staff Wages</span><span>-${fmtMoney(s.utilities + s.wages)}</span></div>
+        <div class="list-row" style="color:var(--muted);"><span>${esc(s.locIcon || "🏘️")} ${esc(s.locName || "Shop")} Rent, Utilities &amp; Wages</span><span>-${fmtMoney((s.rent || 0) + s.utilities + s.wages)}</span></div>
         <div class="divider"></div>
         <div style="display:flex;justify-content:space-between;font-size:17px;font-weight:900;margin-bottom:14px;">
           <span>Net Daily Profit</span>
