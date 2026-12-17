@@ -767,6 +767,14 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 .bp-slot.saved { border-color: var(--accent); background: var(--accent-light); }
 .fixture-card.locked { opacity: 0.56; cursor: not-allowed; }
 
+
+/* Board Game, TTRPG & Accessories Tiles (v3.4) */
+.g-tile.cat-bg { background: rgba(234,88,12,0.20); border-color: #ea580c; }
+.g-tile.cat-rpg { background: rgba(124,58,237,0.22); border-color: #7c3aed; }
+.g-tile.cat-acc { background: rgba(13,148,136,0.20); border-color: #0d9488; }
+.g-dept-tag.bg { background: #ea580c; color: #fff; }
+.g-dept-tag.rpg { background: #7c3aed; color: #fff; }
+
 </style>
 </head>
 <body class="on-start">
@@ -780,7 +788,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.3";
+const APP_VERSION = "v3.4";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -844,16 +852,18 @@ const PLAY_EVENTS = [
   { id:"pk_league", name:"Pokémon League", game:"pokemon", desc:"+35% Pokémon Sealed & Singles demand" },
   { id:"mtg_fnm", name:"Friday Night Magic / Draft", game:"mtg", desc:"+35% MTG Sealed & Singles demand" },
   { id:"mtg_cmd", name:"Commander & Eternal Pods", game:"mtg", desc:"+45% MTG Singles & Vintage pack buzz" },
-  { id:"dual_throw", name:"Dual Vintage Throwback", game:"both", desc:"+25% Both Games & OOP Vault Collector traffic" }
+  { id:"rpg_campaign", name:"RPG Campaign Tables", game:"rpg", desc:"+45% TTRPG Books & +35% Dice attach-rate" },
+  { id:"bg_demo", name:"Board Game Demo Library", game:"bg", desc:"+45% Designer Board Games & +25% Sleeves attach" },
+  { id:"dual_throw", name:"Dual Vintage Throwback", game:"both", desc:"+25% Pokémon, MTG & OOP Vault Collector traffic" }
 ];
 
 const WEEKDAYS = [
-  { name:"Mon", full:"Monday", event:"Restock & Trade Day", dept:"singles", mult:1.15, desc:"+15% Singles & Vintage trade-ins" },
-  { name:"Tue", full:"Tuesday", event:"Pokémon League", dept:"pokemon", mult:1.35, desc:"+35% Pokémon Packs & Binder chases" },
-  { name:"Wed", full:"Wednesday", event:"Commander Night", dept:"mtg", mult:1.40, desc:"+40% MTG Packs, Singles & Play Tables" },
-  { name:"Thu", full:"Thursday", event:"Singles & Slab Showcase", dept:"singles", mult:1.35, desc:"+35% Glass Singles Case & Slabs" },
-  { name:"Fri", full:"Friday", event:"Friday Night Magic", dept:"mtg", mult:1.50, desc:"+50% MTG Drafts, Packs & Seat Fees" },
-  { name:"Sat", full:"Saturday", event:"Pokémon Championship", dept:"pokemon", mult:1.50, desc:"+50% Pokémon Packs, Boxes & Tables" },
+  { name:"Mon", full:"Monday", event:"Trade & Supplies Day", dept:"singles", mult:1.30, accBoost:1.25, desc:"+30% Glass Singles Case & +25% Sleeves/Dice" },
+  { name:"Tue", full:"Tuesday", event:"Pokémon League", dept:"pokemon", mult:1.40, tableBoost:1.35, desc:"+40% Pokémon Packs, Singles & Play Tables" },
+  { name:"Wed", full:"Wednesday", event:"RPG Campaign Night", dept:"rpg", mult:1.45, accBoost:1.35, tableBoost:1.35, desc:"+45% TTRPG Books, +35% Dice & Tables" },
+  { name:"Thu", full:"Thursday", event:"Board Game Demo Night", dept:"bg", mult:1.45, accBoost:1.25, tableBoost:1.35, desc:"+45% Board Games, +25% Sleeves & Tables" },
+  { name:"Fri", full:"Friday", event:"Friday Night Magic", dept:"mtg", mult:1.50, tableBoost:1.35, desc:"+50% MTG Packs, Tables & Weekly 301 Cube Draft!" },
+  { name:"Sat", full:"Saturday", event:"Saturday Game Day", dept:"sat_all", mult:1.35, tableBoost:1.40, desc:"+35% Pokémon/MTG, +20% Board/RPG & +40% Tables" },
   { name:"Sun", full:"Sunday", event:"Collector Auction Day", dept:"auctions", mult:1.40, desc:"Live Sunday Auction +35% Slabs & OOP" }
 ];
 
@@ -867,10 +877,12 @@ const SHOP_ICONS = ["🐉","🃏","⚡","🔮","🏆","🦊"];
 const NEWS_POOL = [
   { text:"Regional Pokémon Championship hype — Pokémon sealed & singles +25%!", target:"pokemon", mult:1.25 },
   { text:"Pro Tour Top 8 decklist breaks out — MTG sealed & singles +25%!", target:"mtg", mult:1.25 },
-  { text:"Vintage nostalgia surge! Out-of-Print packs & holos +22% today!", target:"oop", mult:1.22 },
+  { text:"Spiel des Jahres buzz! Designer Board Games +25% demand today!", target:"bg", mult:1.25 },
+  { text:"New RPG campaign livestream trends — Tabletop RPG books & Dice +25%!", target:"rpg", mult:1.25 },
+  { text:"Vintage nostalgia surge! Out-of-Print packs, RPG books & holos +22% today!", target:"oop", mult:1.22 },
   { text:"Collector meetup in town — Glass Singles Case & Graded Slabs +35%!", target:"singles", mult:1.35 },
   { text:"Rainy cozy weekend forecast — extra foot traffic & full Play Tables!", target:"traffic", mult:1.25 },
-  { text:"Distributor Overstock Rebate — 10% off In-Print Pokémon & MTG wholesale today!", target:"inprint_disc", mult:0.90 },
+  { text:"Distributor Overstock Rebate — 10% off In-Print wholesale orders today!", target:"inprint_disc", mult:0.90 },
   { text:"Dual-TCG Pack-Cracking Streamer visits town — Booster Boxes +30%!", target:"both", mult:1.30 }
 ];
 
@@ -881,35 +893,35 @@ const NEWS_POOL = [
 const SHOP_LOCATIONS = [
   {
     id: "strip_mall", name: "Small-Town Strip Mall", short: "Strip Mall", icon: "🏘️",
-    rent: 16, moveFee: 0, unlockNetWorth: 0, unlockYear: 1999, unlockDay: 1,
-    startW: 7, startH: 7, maxW: 9, maxH: 8, expandCost: 220, maxBoxesPerDay: 2,
+    rent: 18, moveFee: 0, unlockNetWorth: 0, unlockYear: 1999, unlockDay: 1,
+    startW: 8, startH: 8, maxW: 10, maxH: 9, expandCost: 220, maxBoxesPerDay: 2, maxBgPerDay: 2, maxRpgPerDay: 2,
     trafficMult: 1.00, singlesMult: 1.00, metaMult: 1.00, tableMult: 1.00,
     oopMult: 1.00, markupTol: 1.00, highTicketBonus: 1.00, auctionMult: 1.00,
-    vibe: "Cozy local regulars & families (7×7 → 9×8 · up to 2 Box buyers/day). Low rent with +15% Pokémon & in-print booster buzz."
+    vibe: "Cozy local regulars & families (8×8 → 10×9 · 2 Boxes/2 Board/2 RPG per day). Low rent with +15% Pokémon & in-print buzz."
   },
   {
     id: "college_town", name: "College Town Commons", short: "College Town", icon: "🎓",
-    rent: 42, moveFee: 750, unlockNetWorth: 10000, unlockYear: 2001, unlockDay: 24,
-    startW: 9, startH: 8, maxW: 11, maxH: 10, expandCost: 420, maxBoxesPerDay: 4,
+    rent: 44, moveFee: 750, unlockNetWorth: 10000, unlockYear: 2001, unlockDay: 24,
+    startW: 10, startH: 9, maxW: 12, maxH: 11, expandCost: 420, maxBoxesPerDay: 4, maxBgPerDay: 4, maxRpgPerDay: 4,
     trafficMult: 1.25, singlesMult: 1.18, metaMult: 1.45, tableMult: 1.45,
     oopMult: 1.05, markupTol: 1.00, highTicketBonus: 1.05, auctionMult: 1.05,
-    vibe: "Packed campus LGS (9×8 → 11×10 · up to 4 Box buyers/day)! +25% traffic, +45% active Pro Tour/Worlds Meta Singles & Play Table seat fees."
+    vibe: "Packed campus FLGS (10×9 → 12×11 · 4 Boxes/4 Board/4 RPG per day)! +25% traffic, +45% active Meta Singles & Play Table seat fees."
   },
   {
     id: "metro_downtown", name: "Metro Downtown Flagship", short: "Metro Flagship", icon: "🏙️",
-    rent: 98, moveFee: 2500, unlockNetWorth: 35000, unlockYear: 2005, unlockDay: 60,
-    startW: 11, startH: 10, maxW: 13, maxH: 11, expandCost: 780, maxBoxesPerDay: 7,
+    rent: 100, moveFee: 2500, unlockNetWorth: 35000, unlockYear: 2005, unlockDay: 60,
+    startW: 12, startH: 11, maxW: 14, maxH: 12, expandCost: 780, maxBoxesPerDay: 7, maxBgPerDay: 6, maxRpgPerDay: 6,
     trafficMult: 1.45, singlesMult: 1.40, metaMult: 1.35, tableMult: 1.25,
     oopMult: 1.25, markupTol: 1.14, highTicketBonus: 1.20, auctionMult: 1.10,
-    vibe: "High-spending city flagship (11×10 → 13×11 · up to 7 Box buyers/day)! +45% traffic, +40% Glass Singles & Slab sales, +15% markup tolerance."
+    vibe: "High-spending city flagship (12×11 → 14×12 · 7 Boxes/6 Board/6 RPG per day)! +45% traffic, +40% Singles & +15% markup tolerance."
   },
   {
     id: "collector_district", name: "Upscale Collector District", short: "Collector Dist.", icon: "💼",
     rent: 185, moveFee: 7500, unlockNetWorth: 100000, unlockYear: 2012, unlockDay: 120,
-    startW: 13, startH: 11, maxW: 15, maxH: 13, expandCost: 1350, maxBoxesPerDay: 12,
+    startW: 14, startH: 12, maxW: 16, maxH: 14, expandCost: 1350, maxBoxesPerDay: 12, maxBgPerDay: 10, maxRpgPerDay: 10,
     trafficMult: 1.60, singlesMult: 1.65, metaMult: 1.40, tableMult: 1.30,
     oopMult: 1.65, markupTol: 1.20, highTicketBonus: 1.40, auctionMult: 1.20,
-    vibe: "Flagship emporium (13×11 → 15×13 · up to 12 Box buyers/day)! +65% OOP Vintage & Gem Mint 10 demand, +20% Auction whale bids, $250+ grails fly."
+    vibe: "Flagship emporium (14×12 → 16×14 · 12 Boxes/10 Board/10 RPG per day)! +65% OOP Vintage & Gem Mint 10 demand, +20% Auction bids."
   }
 ];
 const SHOP_LOC_BY_ID = {};
@@ -1289,13 +1301,100 @@ const STAFF_LIST = [
 const DIST_LICENSES = [
   { id:"bundles", name:"Bundles & ETB License", icon:"📦", minRep:2, cost:140, repReward:20,
     desc:"Unlocks 6-Pack Bundles, Fat Packs & Elite Trainer Boxes in Distributor!" },
+  { id:"bg", name:"Board Game Distributor", icon:"🎲", minRep:3, cost:160, repReward:20,
+    desc:"Unlocks Historical Designer Board Games (1995–2026) — place a Board Game Shelf in Layout to stock!" },
+  { id:"rpg", name:"TTRPG Publisher Account", icon:"📖", minRep:3, cost:160, repReward:20,
+    desc:"Unlocks Historical D&D & Indie RPG Rulebooks (1998–2026) — place an RPG Bookcase in Layout to stock!" },
   { id:"boxes", name:"Authorized Box Dealer", icon:"🗃️", minRep:4, cost:450, repReward:30,
     desc:"Unlocks full 36-Pack Booster Boxes for retail sales & box-breaks!" },
   { id:"oop", name:"Vintage OOP Broker", icon:"🏺", minRep:5, cost:650, repReward:35,
-    desc:"Unlocks secondary-market Out-of-Print Vintage Sealed distributor lots!" },
+    desc:"Unlocks secondary-market Out-of-Print Vintage Sealed & Retired RPG Editions!" },
   { id:"premier", name:"Premier Allocation", icon:"🌟", minRep:7, cost:1200, repReward:50,
     desc:"Unlocks MTG Collector Boosters/Boxes + permanent 5% Wholesale Rebate on all orders!" }
 ];
+
+// =====================================================================
+// HISTORICAL DESIGNER BOARD GAMES, TTRPGs & ACCESSORIES CATALOG (v3.4)
+// =====================================================================
+const FLGS_CATALOG = [
+  // DAY 1 & ERA ACCESSORIES (Always In-Print, 50% wholesale, impulse attach-on!)
+  { id:"sleeves", game:"acc", name:"100ct Deck Sleeves", short:"Sleeves", date:"1994-01-01", year:1994, msrp:4.99, kind:"sleeves", accent:"#0d9488", sub:"Card Protection" },
+  { id:"dice", game:"acc", name:"7pc Polyhedral Dice Set", short:"Dice Set", date:"1990-01-01", year:1990, msrp:7.99, kind:"dice", accent:"#7c3aed", sub:"RPG & Counters" },
+  { id:"toploaders", game:"acc", name:"25ct Rigid Toploaders", short:"Toploaders", date:"1995-01-01", year:1995, msrp:4.49, kind:"sleeves", accent:"#2563eb", sub:"Singles Armor" },
+  { id:"deckbox", game:"acc", name:"Classic Plastic Deck Box", short:"Deck Box", date:"1996-01-01", year:1996, msrp:3.99, kind:"sleeves", accent:"#0284c7", sub:"60-Card Storage" },
+  { id:"binder9", game:"acc", name:"9-Pocket Collector Binder", short:"9-Pkt Binder", date:"1996-01-01", year:1996, msrp:14.99, kind:"sleeves", accent:"#15803d", sub:"Trade Storage" },
+  { id:"spindown", game:"acc", name:"20-Sided Life Counter", short:"Life Counter", date:"1997-01-01", year:1997, msrp:2.99, kind:"dice", accent:"#b45309", sub:"Table Essential" },
+  { id:"matte_sleeves", game:"acc", name:"Matte Pro Deck Sleeves", short:"Matte Sleeves", date:"2004-03-01", year:2004, msrp:10.99, kind:"sleeves", accent:"#0f766e", sub:"Tournament Grade" },
+  { id:"playmat", game:"acc", name:"Stitched Neoprene Playmat", short:"Playmat", date:"2008-05-01", year:2008, msrp:21.99, kind:"sleeves", accent:"#4338ca", sub:"Table Mat" },
+  { id:"onetouch", game:"acc", name:"Magnetic One-Touch Case", short:"One-Touch", date:"2012-04-01", year:2012, msrp:4.99, kind:"sleeves", accent:"#ca8a04", sub:"Grail Display" },
+  { id:"satin_tower", game:"acc", name:"Satin Deck Tower Box", short:"Deck Tower", date:"2016-06-01", year:2016, msrp:29.99, kind:"dice", accent:"#be123c", sub:"Deck + Dice Tray" },
+  { id:"zip_folio", game:"acc", name:"12-Pocket Zip Folio", short:"Zip Folio", date:"2021-02-01", year:2021, msrp:29.99, kind:"sleeves", accent:"#1d4ed8", sub:"Premium Binder" },
+
+  // HISTORICAL DESIGNER BOARD GAMES (1994–2025, Evergreen + 1-yr Launch Hype!)
+  { id:"catan", game:"bg", name:"The Settlers of Catan", short:"Catan", date:"1995-09-01", year:1995, msrp:44.00, accent:"#d97706", sub:"Euro Classic · 3–4p" },
+  { id:"roborally", game:"bg", name:"RoboRally", short:"RoboRally", date:"1994-08-01", year:1994, msrp:42.00, accent:"#dc2626", sub:"Programmed Chaos · 2–8p" },
+  { id:"el_grande", game:"bg", name:"El Grande", short:"El Grande", date:"1995-10-01", year:1995, msrp:49.00, accent:"#b45309", sub:"Area Control · 2–5p" },
+  { id:"cosmic", game:"bg", name:"Cosmic Encounter", short:"Cosmic Enc.", date:"1998-06-01", year:1998, msrp:54.00, accent:"#7c3aed", sub:"Sci-Fi Negotiation · 3–5p" },
+  { id:"acquire", game:"bg", name:"Acquire (Avalon Hill)", short:"Acquire", date:"1999-01-01", year:1999, msrp:38.00, accent:"#2563eb", sub:"Stock Merger Classic" },
+  { id:"carcassonne", game:"bg", name:"Carcassonne", short:"Carcassonne", date:"2000-10-01", year:2000, msrp:36.00, accent:"#0284c7", sub:"Tile Laying · Spiel Winner" },
+  { id:"puerto_rico", game:"bg", name:"Puerto Rico", short:"Puerto Rico", date:"2002-05-01", year:2002, msrp:46.00, accent:"#0f766e", sub:"Role Selection Euro" },
+  { id:"ticket_ride", game:"bg", name:"Ticket to Ride", short:"Ticket to Ride", date:"2004-04-01", year:2004, msrp:49.99, accent:"#1d4ed8", sub:"Gateway Train Classic" },
+  { id:"betrayal", game:"bg", name:"Betrayal at House on the Hill", short:"Betrayal", date:"2004-10-01", year:2004, msrp:49.99, accent:"#15803d", sub:"Haunted Mansion Horror" },
+  { id:"twilight_str", game:"bg", name:"Twilight Struggle", short:"Twilight Str.", date:"2005-12-01", year:2005, msrp:59.00, accent:"#b91c1c", sub:"2-Player Cold War Epic" },
+  { id:"agricola", game:"bg", name:"Agricola", short:"Agricola", date:"2007-10-01", year:2007, msrp:59.99, accent:"#65a30d", sub:"Worker Placement Farm" },
+  { id:"pandemic", game:"bg", name:"Pandemic", short:"Pandemic", date:"2008-03-01", year:2008, msrp:44.99, accent:"#0ea5e9", sub:"Co-Op Crisis Classic" },
+  { id:"dominion", game:"bg", name:"Dominion", short:"Dominion", date:"2008-10-01", year:2008, msrp:44.99, accent:"#a16207", sub:"First Deckbuilder · Spiel" },
+  { id:"seven_wonders", game:"bg", name:"7 Wonders", short:"7 Wonders", date:"2010-10-01", year:2010, msrp:54.99, accent:"#ca8a04", sub:"Card Drafting Civ" },
+  { id:"waterdeep", game:"bg", name:"Lords of Waterdeep", short:"Waterdeep", date:"2012-03-20", year:2012, msrp:54.99, accent:"#9333ea", sub:"D&D Worker Placement" },
+  { id:"terra_mystica", game:"bg", name:"Terra Mystica", short:"Terra Mystica", date:"2012-10-18", year:2012, msrp:74.99, accent:"#c2410c", sub:"Heavy Asymmetric Euro" },
+  { id:"splendor", game:"bg", name:"Splendor", short:"Splendor", date:"2014-03-01", year:2014, msrp:39.99, accent:"#0284c7", sub:"Gem Engine Builder" },
+  { id:"codenames", game:"bg", name:"Codenames", short:"Codenames", date:"2015-08-01", year:2015, msrp:24.99, accent:"#dc2626", sub:"Party Word Hit · Spiel" },
+  { id:"scythe", game:"bg", name:"Scythe", short:"Scythe", date:"2016-08-01", year:2016, msrp:89.99, accent:"#475569", sub:"1920s Mech Strategy" },
+  { id:"terraforming", game:"bg", name:"Terraforming Mars", short:"Terra. Mars", date:"2016-09-01", year:2016, msrp:69.99, accent:"#ea580c", sub:"Sci-Fi Card Engine" },
+  { id:"gloomhaven", game:"bg", name:"Gloomhaven", short:"Gloomhaven", date:"2017-03-01", year:2017, msrp:139.99, accent:"#78350f", sub:"Legacy Dungeon Campaign" },
+  { id:"azul", game:"bg", name:"Azul", short:"Azul", date:"2017-10-01", year:2017, msrp:39.99, accent:"#2563eb", sub:"Tile Drafting · Spiel" },
+  { id:"root", game:"bg", name:"Root", short:"Root", date:"2018-08-01", year:2018, msrp:59.99, accent:"#15803d", sub:"Woodland Wargame" },
+  { id:"wingspan", game:"bg", name:"Wingspan", short:"Wingspan", date:"2019-03-08", year:2019, msrp:64.99, accent:"#0d9488", sub:"Bird Engine Phenomenon" },
+  { id:"dune_imp", game:"bg", name:"Dune: Imperium", short:"Dune: Imp.", date:"2020-12-01", year:2020, msrp:59.99, accent:"#d97706", sub:"Deckbuilding + Workers" },
+  { id:"cascadia", game:"bg", name:"Cascadia", short:"Cascadia", date:"2021-09-01", year:2021, msrp:39.99, accent:"#16a34a", sub:"Nature Tile Puzzle · Spiel" },
+  { id:"ark_nova", game:"bg", name:"Ark Nova", short:"Ark Nova", date:"2021-10-14", year:2021, msrp:74.99, accent:"#0f766e", sub:"Modern Zoo Heavyweight" },
+  { id:"heat_pedal", game:"bg", name:"Heat: Pedal to the Metal", short:"Heat", date:"2022-11-04", year:2022, msrp:74.99, accent:"#e11d48", sub:"1960s Hand-Mgmt Racing" },
+  { id:"sky_team", game:"bg", name:"Sky Team", short:"Sky Team", date:"2023-10-01", year:2023, msrp:29.99, accent:"#2563eb", sub:"2p Co-Op Cockpit · Spiel" },
+  { id:"arcs", game:"bg", name:"Arcs: Conflict in the Reach", short:"Arcs", date:"2024-10-01", year:2024, msrp:59.99, accent:"#7c3aed", sub:"Leder Games Space Opera" },
+
+  // HISTORICAL TABLETOP RPGs (1995–2026 — Older Editions Rotate OOP & Can Be Vaulted!)
+  { id:"adnd2e", game:"rpg", name:"AD&D 2nd Edition Core Book", short:"AD&D 2e", date:"1995-04-01", oopDate:"2000-08-10", year:1995, msrp:29.99, accent:"#991b1b", sub:"TSR Classic Fantasy" },
+  { id:"vtm_rev", game:"rpg", name:"Vampire: The Masquerade Rev.", short:"Vampire Rev.", date:"1998-09-01", oopDate:"2004-08-21", year:1998, msrp:32.99, accent:"#881337", sub:"World of Darkness" },
+  { id:"coc5e", game:"rpg", name:"Call of Cthulhu 5th Ed.", short:"Cthulhu 5e", date:"1998-06-01", oopDate:"2004-07-01", year:1998, msrp:31.99, accent:"#14532d", sub:"Cosmic Horror · Chaosium" },
+  { id:"sr3e", game:"rpg", name:"Shadowrun 3rd Edition", short:"Shadowrun 3e", date:"1998-08-01", oopDate:"2005-08-18", year:1998, msrp:34.99, accent:"#0f766e", sub:"Cyberpunk Fantasy" },
+  { id:"gurps3e", game:"rpg", name:"GURPS Basic Set (3e)", short:"GURPS 3e", date:"1998-01-01", oopDate:"2004-08-19", year:1998, msrp:29.99, accent:"#475569", sub:"Universal Tabletop System" },
+  { id:"dnd3e_phb", game:"rpg", name:"D&D 3rd Ed. Player's Handbook", short:"D&D 3e PHB", date:"2000-08-10", oopDate:"2003-07-18", year:2000, msrp:29.95, accent:"#b91c1c", sub:"d20 Revolution Launch!" },
+  { id:"dnd3e_dmg", game:"rpg", name:"D&D 3rd Ed. Dungeon Master's", short:"D&D 3e DMG", date:"2000-09-01", oopDate:"2003-07-18", year:2000, msrp:29.95, accent:"#9a3412", sub:"3e Core Hardcover" },
+  { id:"sw_d20", game:"rpg", name:"Star Wars Roleplaying (d20)", short:"Star Wars d20", date:"2000-11-01", oopDate:"2007-06-01", year:2000, msrp:39.95, accent:"#1d4ed8", sub:"WotC Sci-Fi Hardcover" },
+  { id:"dnd35_phb", game:"rpg", name:"D&D 3.5e Core Rulebook", short:"D&D 3.5e", date:"2003-07-18", oopDate:"2008-06-06", year:2003, msrp:34.95, accent:"#dc2626", sub:"Beloved 3.5 Revision" },
+  { id:"eberron", game:"rpg", name:"Eberron Campaign Setting", short:"Eberron", date:"2004-06-15", oopDate:"2008-06-06", year:2004, msrp:39.95, accent:"#ca8a04", sub:"Pulp Magitech Setting" },
+  { id:"coc6e", game:"rpg", name:"Call of Cthulhu 6th Ed.", short:"Cthulhu 6e", date:"2004-07-01", oopDate:"2014-10-01", year:2004, msrp:34.95, accent:"#15803d", sub:"Lovecraftian Classic" },
+  { id:"sr4e", game:"rpg", name:"Shadowrun 4th Edition", short:"Shadowrun 4e", date:"2005-08-18", oopDate:"2013-07-01", year:2005, msrp:39.99, accent:"#0d9488", sub:"Wireless Matrix Era" },
+  { id:"dnd4e", game:"rpg", name:"D&D 4th Edition Core Book", short:"D&D 4e", date:"2008-06-06", oopDate:"2014-08-19", year:2008, msrp:34.95, accent:"#991b1b", sub:"Tactical Grid Era" },
+  { id:"pf1e", game:"rpg", name:"Pathfinder 1e Core Rulebook", short:"Pathfinder 1e", date:"2009-08-13", oopDate:"2019-08-01", year:2009, msrp:49.99, accent:"#b45309", sub:"Paizo d20 Juggernaut" },
+  { id:"apoc_world", game:"rpg", name:"Apocalypse World", short:"Apoc. World", date:"2010-08-01", year:2010, msrp:29.99, accent:"#c2410c", sub:"PbtA Indie Pioneer" },
+  { id:"dnd5e_phb", game:"rpg", name:"D&D 5e Player's Handbook", short:"D&D 5e PHB", date:"2014-08-19", oopDate:"2024-09-17", year:2014, msrp:49.95, accent:"#dc2626", sub:"Modern RPG Boom Titan" },
+  { id:"dnd5e_mm", game:"rpg", name:"D&D 5e Monster Manual", short:"D&D 5e MM", date:"2014-09-30", oopDate:"2025-02-18", year:2014, msrp:49.95, accent:"#b91c1c", sub:"5e Bestiary Hardcover" },
+  { id:"coc7e", game:"rpg", name:"Call of Cthulhu 7th Ed.", short:"Cthulhu 7e", date:"2014-10-01", year:2014, msrp:54.99, accent:"#15803d", sub:"Keeper Rulebook" },
+  { id:"strahd", game:"rpg", name:"Curse of Strahd (5e)", short:"Curse of Strahd", date:"2016-03-15", year:2016, msrp:49.95, accent:"#7f1d1d", sub:"Gothic Horror Campaign" },
+  { id:"delta_green", game:"rpg", name:"Delta Green: Agent's Handbook", short:"Delta Green", date:"2016-05-01", year:2016, msrp:44.99, accent:"#065f46", sub:"Modern Lovecraft Espionage" },
+  { id:"blades", game:"rpg", name:"Blades in the Dark", short:"Blades/Dark", date:"2017-01-30", year:2017, msrp:34.99, accent:"#334155", sub:"Haunted Heist Indie Hit" },
+  { id:"pf2e", game:"rpg", name:"Pathfinder 2e Core Rulebook", short:"Pathfinder 2e", date:"2019-08-01", year:2019, msrp:59.99, accent:"#d97706", sub:"3-Action Fantasy System" },
+  { id:"mork_borg", game:"rpg", name:"Mörk Borg", short:"Mörk Borg", date:"2020-02-27", year:2020, msrp:39.99, accent:"#eab308", sub:"Doom-Metal OSR Artbook" },
+  { id:"shadowdark", game:"rpg", name:"Shadowdark RPG", short:"Shadowdark", date:"2023-03-01", year:2023, msrp:59.99, accent:"#1e293b", sub:"Torch-Timer OSR Smash" },
+  { id:"dnd24_phb", game:"rpg", name:"D&D 2024 Player's Handbook", short:"D&D '24 PHB", date:"2024-09-17", year:2024, msrp:49.99, accent:"#dc2626", sub:"50th Anniversary Core!" },
+  { id:"dnd24_dmg", game:"rpg", name:"D&D 2024 Dungeon Master's", short:"D&D '24 DMG", date:"2024-11-12", year:2024, msrp:49.99, accent:"#b91c1c", sub:"2024 Core Hardcover" },
+  { id:"dnd25_mm", game:"rpg", name:"D&D 2025 Monster Manual", short:"D&D '25 MM", date:"2025-02-18", year:2025, msrp:49.99, accent:"#991b1b", sub:"2025 Core Bestiary" },
+  { id:"daggerheart", game:"rpg", name:"Daggerheart Core Set", short:"Daggerheart", date:"2025-05-20", year:2025, msrp:59.99, accent:"#7c3aed", sub:"Darrington Press · ENNIE Gold" },
+  { id:"dh_hopefear", game:"rpg", name:"Daggerheart: Hope & Fear", short:"DH: Hope/Fear", date:"2026-08-25", year:2026, msrp:49.99, accent:"#6d28d9", sub:"2026 Expansion!" }
+];
+const FLGS_BY_SKU = {};
+FLGS_CATALOG.forEach(item => { FLGS_BY_SKU[`${item.game}::${item.id}`] = item; });
 
 const TROPHIES = [
   { id:"first_day", name:"Grand Opening '99", icon:"🎉", desc:"Complete your first shop day.", check:s => s.day > 1 },
@@ -1312,7 +1411,8 @@ const TROPHIES = [
   { id:"cube_vet", name:"Classic Drafter", icon:"🎲", desc:"Complete 3 Powered Classic Cube Draft pods.", check:s => (s.stats.draftsPlayed || 0) >= 3 },
   { id:"grid_s_rank", name:"Feng Shui Shopkeeper", icon:"🗺️", desc:"Design a storefront floorplan with Grade S (88+) Flow Rating.", check:s => evaluateShopFloorplan(s).score >= 88 },
   { id:"grid_expand", name:"Blueprint Architect", icon:"📐", desc:"Expand your storefront floorplan at least twice.", check:s => (s.stats.gridExpansions || 0) >= 2 },
-  { id:"box_dealer", name:"Authorized Box Dealer", icon:"🗃️", desc:"Unlock the 36-Pack Booster Box Distributor License.", check:s => !!(s.licenses && s.licenses.boxes) }
+  { id:"box_dealer", name:"Authorized Box Dealer", icon:"🗃️", desc:"Unlock the 36-Pack Booster Box Distributor License.", check:s => !!(s.licenses && s.licenses.boxes) },
+  { id:"full_flgs", name:"True Friendly Local Game Store", icon:"🎲", desc:"Unlock both Board Game & TTRPG licenses and place dedicated shelves for each!", check:s => !!(s.licenses?.bg && s.licenses?.rpg && evaluateShopFloorplan(s).bgCap > 0 && evaluateShopFloorplan(s).rpgCap > 0) }
 ];
 
 // =====================================================================
@@ -1569,7 +1669,41 @@ function getFormatsForSet(set) {
 
 function makeSku(setId, fmt) { return `${setId}::${fmt}`; }
 
+function isFlgsItemReleased(item) {
+  if (!item) return false;
+  if (S?.settings?.sandboxAll) return true;
+  return item.date <= (S?.simDate || "1999-01-15");
+}
+
+function getFlgsItemStatus(item) {
+  if (!item) return "unreleased";
+  if (!isFlgsItemReleased(item)) return "unreleased";
+  const ref = getEffectiveDate();
+  if (item.oopDate && ref >= item.oopDate) return "oop";
+  return "inprint";
+}
+
+function getFlgsOopMult(item) {
+  if (!item || !item.oopDate) return 1.0;
+  const ref = getEffectiveDate();
+  if (ref < item.oopDate) return 1.0;
+  const yrsOop = Math.max(0, monthsBetween(item.oopDate, ref) / 12);
+  // Vintage retired RPG books appreciate steadily (1.25x to 3.6x over decades!)
+  return +(Math.min(3.6, 1.22 + yrsOop * 0.14)).toFixed(2);
+}
+
 function parseSku(sku) {
+  const flgs = FLGS_BY_SKU[sku];
+  if (flgs) {
+    const whR = flgs.game === "acc" ? 0.50 : 0.56;
+    return {
+      sku, setId: flgs.id, set: flgs, flgs, isFlgs: true,
+      fmt: flgs.game, game: flgs.game, col: false, packs: 0,
+      name: flgs.name, short: flgs.short, kind: flgs.kind || null,
+      baseMsrp: flgs.msrp,
+      baseCost: +(flgs.msrp * whR).toFixed(2)
+    };
+  }
   const idx = String(sku || "").lastIndexOf("::");
   if (idx === -1) return null;
   const setId = sku.slice(0, idx);
@@ -1583,7 +1717,7 @@ function parseSku(sku) {
   const basePackCost = f.col ? +(basePackMsrp * 0.52).toFixed(2) : set.packCost;
   return {
     sku, setId, set, fmt: f.fmt, game: set.game, col: !!f.col,
-    packs: f.packs,
+    packs: f.packs, isFlgs: false,
     name: `${set.short} ${f.label}`,
     baseMsrp: +(basePackMsrp * f.packs * f.disc).toFixed(2),
     baseCost: +(basePackCost * f.packs * f.disc).toFixed(2)
@@ -2252,177 +2386,293 @@ function hostBulkLearnToPlayNight() {
 // TETRIS-STYLE STOREFRONT GRID, MULTI-SHAPE FIXTURES & FLOW ENGINE (v3.0)
 // =====================================================================
 const GRID_CATALOG = [
-  // RETAIL & CHECKOUT
+  // RETAIL, CHECKOUT & ACCESSORIES
   {
-    id: "counter", cat: "retail", styleCat: "counter", name: "Checkout Counter", short: "Reg", icon: "🧾",
+    id: "counter", cat: "retail", styleCat: "counter", name: "Checkout Counter (2×1)", short: "Reg", icon: "🧾",
     cost: 220, cells: [[0,0],[1,0]], walkable: false, isCounter: true,
     shelfCap: 20, singlesCap: 0, tables: 0, vibe: 2,
-    desc: "2×1 register counter. Place near the front door for fast checkouts! (+20 counter pack slots)"
+    desc: "2×1 register counter. Place near the front door for fast checkouts! (+20 pack/supply slots)"
   },
   {
-    id: "l_counter", minRep: 3, cat: "retail", styleCat: "counter", name: "L-Corner Register", short: "L-Reg", icon: "🛎️",
+    id: "l_counter", minRep: 3, cat: "retail", styleCat: "counter", name: "L-Corner Register (3-L)", short: "L-Reg", icon: "🛎️",
     cost: 420, cells: [[0,0],[1,0],[0,1]], walkable: false, isCounter: true,
     shelfCap: 25, singlesCap: 6, tables: 0, vibe: 5,
     desc: "3-tile L-shaped flagship counter! Register + built-in impulse singles glass (+6 singles, +5 Vibe)."
   },
   {
-    id: "wall_shelf", cat: "retail", styleCat: "retail", name: "Cedar Wall Shelf", short: "Shelf", icon: "🪵",
+    id: "u_counter", minRep: 3, cat: "retail", styleCat: "counter", name: "U-Wrap Flagship Counter (5-U)", short: "U-Reg", icon: "🏪",
+    cost: 640, cells: [[0,0],[2,0],[0,1],[1,1],[2,1]], walkable: false, isCounter: true,
+    shelfCap: 40, singlesCap: 10, tables: 0, vibe: 7,
+    desc: "5-tile U-shaped wrap-around flagship counter! Huge presence (+40 shelf, +10 singles, +7 Vibe)."
+  },
+  {
+    id: "acc_spinner", cat: "retail", styleCat: "acc", name: "Accessory Spinner Rack (1×1)", short: "Spin", icon: "🎒",
+    cost: 95, cells: [[0,0]], walkable: false, isSpinner: true,
+    shelfCap: 14, singlesCap: 0, tables: 0, vibe: 2,
+    desc: "Day 1 1×1 sleeves & dice spinner (+14 slots, +6% Sleeves/Dice impulse attach near Register!)."
+  },
+  {
+    id: "wall_shelf", cat: "retail", styleCat: "retail", name: "Cedar Wall Shelf (1×1)", short: "Shelf", icon: "🪵",
     cost: 110, cells: [[0,0]], walkable: false,
     shelfCap: 25, singlesCap: 0, tables: 0, vibe: 1,
-    desc: "Compact 1×1 cedar shelf (+25 Sealed Shelf slots). Great for tight edges!"
+    desc: "Compact 1×1 cedar shelf (+25 TCG/Supply slots). Great for tight edges!"
   },
   {
-    id: "aisle_rack", minRep: 2, cat: "retail", styleCat: "retail", name: "Double Booster Aisle", short: "Aisle", icon: "📚",
+    id: "aisle_rack", minRep: 2, cat: "retail", styleCat: "retail", name: "Double Booster Aisle (2×1)", short: "Aisle", icon: "📚",
     cost: 240, cells: [[0,0],[1,0]], walkable: false,
     shelfCap: 60, singlesCap: 0, tables: 0, vibe: 2,
-    desc: "2×1 double-sided retail rack (+60 Sealed Shelf slots). Rotate horizontal or vertical!"
+    desc: "2×1 double-sided retail rack (+60 TCG/Supply slots). Rotate horizontal or vertical!"
   },
   {
-    id: "t_endcap", minRep: 3, cat: "retail", styleCat: "retail", name: "Mega Aisle Endcap", short: "T-Rack", icon: "🏛️",
+    id: "long_gondola", minRep: 2, cat: "retail", styleCat: "retail", name: "Long Booster Gondola (3×1 I)", short: "I-Rack", icon: "🗄️",
+    cost: 340, cells: [[0,0],[1,0],[2,0]], walkable: false,
+    shelfCap: 95, singlesCap: 0, tables: 0, vibe: 3,
+    desc: "3×1 straight I-bar aisle gondola (+95 TCG/Supply slots, +3 Vibe)."
+  },
+  {
+    id: "zigzag_rack", minRep: 3, cat: "retail", styleCat: "retail", name: "Zig-Zag Boutique Rack (4-S/Z)", short: "Z-Rack", icon: "🧩",
+    cost: 460, cells: [[0,0],[1,0],[1,1],[2,1]], walkable: false,
+    shelfCap: 125, singlesCap: 0, tables: 0, vibe: 5,
+    desc: "4-tile S/Z Tetris display! Use ⇄ Flip & 🔄 Rotate to interlock around corners (+125 slots, +5 Vibe)."
+  },
+  {
+    id: "t_endcap", minRep: 3, cat: "retail", styleCat: "retail", name: "Mega Aisle Endcap (4-T)", short: "T-Rack", icon: "🏛️",
     cost: 520, cells: [[0,0],[1,0],[2,0],[1,1]], walkable: false,
-    shelfCap: 130, singlesCap: 0, tables: 0, vibe: 5,
-    desc: "4-tile T-shaped display centerpiece (+130 Sealed Shelf slots, +5 Vibe)!"
+    shelfCap: 135, singlesCap: 0, tables: 0, vibe: 5,
+    desc: "4-tile T-shaped display centerpiece (+135 TCG/Supply slots, +5 Vibe)!"
   },
   {
-    id: "singles_case", cat: "retail", styleCat: "singles", name: "Glass Singles Case", short: "Glass", icon: "💎",
+    id: "cross_display", minRep: 4, cat: "retail", styleCat: "retail", name: "Crossroads Mega Hub (5-+)", short: "+-Hub", icon: "✳️",
+    cost: 680, cells: [[1,0],[0,1],[1,1],[2,1],[1,2]], walkable: false,
+    shelfCap: 180, singlesCap: 0, tables: 0, vibe: 8,
+    desc: "5-tile plus-shaped flagship centerpiece (+180 TCG/Supply slots, +8 Vibe)! Needs wide aisles."
+  },
+  {
+    id: "singles_case", cat: "retail", styleCat: "singles", name: "Glass Singles Case (2×1)", short: "Glass", icon: "💎",
     cost: 280, cells: [[0,0],[1,0]], walkable: false, isSingles: true,
     shelfCap: 0, singlesCap: 12, tables: 0, vibe: 3,
-    desc: "2×1 illuminated glass case (+12 Singles/Slab slots). Put near Register or right wall for Sightline bonus!"
+    desc: "2×1 illuminated glass case (+12 Singles/Slab slots). Put near Register for Sightline bonus!"
   },
   {
-    id: "l_case", minRep: 3, cat: "retail", styleCat: "singles", name: "L-Corner Slab Gallery", short: "L-Case", icon: "💠",
+    id: "long_case", minRep: 3, cat: "retail", styleCat: "singles", name: "Long Singles Gallery (3×1 I)", short: "I-Case", icon: "✨",
+    cost: 440, cells: [[0,0],[1,0],[2,0]], walkable: false, isSingles: true,
+    shelfCap: 0, singlesCap: 20, tables: 0, vibe: 5,
+    desc: "3×1 museum-length glass counter (+20 Singles/Slab slots, +5 Vibe)!"
+  },
+  {
+    id: "l_case", minRep: 3, cat: "retail", styleCat: "singles", name: "L-Corner Slab Gallery (3-L)", short: "L-Case", icon: "💠",
     cost: 480, cells: [[0,0],[1,0],[0,1]], walkable: false, isSingles: true,
     shelfCap: 0, singlesCap: 22, tables: 0, vibe: 6,
     desc: "3-tile L-shaped collector showcase (+22 Singles/Slab slots, +6 Vibe)!"
   },
   {
-    id: "window_case", minRep: 2, cat: "retail", styleCat: "window", name: "Front Window Showcase", short: "Window", icon: "🪟",
+    id: "window_case", minRep: 2, cat: "retail", styleCat: "window", name: "Front Window Showcase (1×1)", short: "Window", icon: "🪟",
     cost: 240, cells: [[0,0]], walkable: false, isWindow: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 6,
-    desc: "1×1 glowing street-facing pedestal! Feature a real Grail Slab or Vaulted Box on the front 2 rows to draw whales!"
+    desc: "1×1 glowing street-facing pedestal! Feature a real Grail Slab or Vaulted Box on the front 2 rows!"
+  },
+
+  // DEDICATED BOARD GAME & TABLETOP RPG SHELVING (v3.4)
+  {
+    id: "bg_cubby", minRep: 3, cat: "tabletop", styleCat: "bg", name: "Board Game Cubby (2×1)", short: "BG-2", icon: "🎲",
+    cost: 180, cells: [[0,0],[1,0]], walkable: false, isBgShelf: true,
+    shelfCap: 0, bgCap: 16, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 2,
+    desc: "2×1 deep cubby shelf required to stock Designer Board Games (+16 Board Game slots, +2 Vibe)!"
+  },
+  {
+    id: "bg_l_wall", minRep: 3, cat: "tabletop", styleCat: "bg", name: "L-Corner Board Game Wall (4-L)", short: "BG-L", icon: "♟️",
+    cost: 340, cells: [[0,0],[0,1],[0,2],[1,2]], walkable: false, isBgShelf: true,
+    shelfCap: 0, bgCap: 32, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 4,
+    desc: "4-tile L-shaped Board Game corner wall (+32 BG slots, +4 Vibe). Flip & Rotate to hug walls!"
+  },
+  {
+    id: "bg_zigzag", minRep: 4, cat: "tabletop", styleCat: "bg", name: "Board Game Island (4-S/Z)", short: "BG-Z", icon: "🗺️",
+    cost: 380, cells: [[0,0],[1,0],[1,1],[2,1]], walkable: false, isBgShelf: true, bgAura: 0.10,
+    shelfCap: 0, bgCap: 36, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 5,
+    desc: "4-tile S/Z showcase island (+36 BG slots, +10% Board Game demand, +5 Vibe)!"
+  },
+  {
+    id: "bg_demo_island", minRep: 4, cat: "tabletop", styleCat: "bg", name: "Board Game Demo Block (2×2 O)", short: "BG-2×2", icon: "🎯",
+    cost: 410, cells: [[0,0],[1,0],[0,1],[1,1]], walkable: false, isBgShelf: true, bgAura: 0.14,
+    shelfCap: 0, bgCap: 34, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 6,
+    desc: "2×2 centerpiece demo display (+34 BG slots, +14% Board Game demand, +6 Vibe)!"
+  },
+  {
+    id: "rpg_bookcase", minRep: 3, cat: "tabletop", styleCat: "rpg", name: "RPG Hardcover Bookcase (2×1)", short: "RPG-2", icon: "📖",
+    cost: 180, cells: [[0,0],[1,0]], walkable: false, isRpgShelf: true,
+    shelfCap: 0, bgCap: 0, rpgCap: 16, singlesCap: 0, tables: 0, vibe: 2,
+    desc: "2×1 oak bookcase required to stock D&D & Indie RPG books (+16 RPG slots, +2 Vibe)!"
+  },
+  {
+    id: "rpg_library_wall", minRep: 3, cat: "tabletop", styleCat: "rpg", name: "Tall RPG Library Wall (3×1 I)", short: "RPG-I", icon: "📚",
+    cost: 290, cells: [[0,0],[1,0],[2,0]], walkable: false, isRpgShelf: true,
+    shelfCap: 0, bgCap: 0, rpgCap: 28, singlesCap: 0, tables: 0, vibe: 4,
+    desc: "3×1 straight RPG wall shelf (+28 RPG slots, +4 Vibe)."
+  },
+  {
+    id: "rpg_l_nook", minRep: 4, cat: "tabletop", styleCat: "rpg", name: "L-RPG Reading Nook (4-L)", short: "RPG-L", icon: "🕯️",
+    cost: 360, cells: [[0,0],[0,1],[0,2],[1,2]], walkable: false, isRpgShelf: true, rpgAura: 0.10,
+    shelfCap: 0, bgCap: 0, rpgCap: 34, singlesCap: 0, tables: 0, vibe: 5,
+    desc: "4-tile L-shaped RPG alcove (+34 RPG slots, +10% TTRPG demand, +5 Vibe)!"
+  },
+  {
+    id: "rpg_t_archive", minRep: 4, cat: "tabletop", styleCat: "rpg", name: "T-Lore Archive (4-T)", short: "RPG-T", icon: "📜",
+    cost: 410, cells: [[0,0],[1,0],[2,0],[1,1]], walkable: false, isRpgShelf: true, rpgAura: 0.14,
+    shelfCap: 0, bgCap: 0, rpgCap: 38, singlesCap: 0, tables: 0, vibe: 6,
+    desc: "4-tile T-shaped RPG centerpiece (+38 RPG slots, +14% TTRPG demand, +6 Vibe)!"
   },
 
   // PLAY HALL
   {
-    id: "play_table", minRep: 3, cat: "play", styleCat: "play", name: "Tournament Table (2×2)", short: "Table", icon: "🏆",
-    cost: 320, cells: [[0,0],[1,0],[0,1],[1,1]], walkable: false, isTable: true,
-    shelfCap: 0, singlesCap: 0, tables: 1.25, vibe: 3,
-    desc: "2×2 full tournament table (+1.25 Play Table power). Leave open seating space around it!"
-  },
-  {
-    id: "cmd_pod", minRep: 2, cat: "play", styleCat: "play", name: "Commander Pod Table", short: "Pod", icon: "⚔️",
-    cost: 210, cells: [[0,0],[1,0]], walkable: false, isTable: true,
+    id: "cmd_pod", minRep: 2, cat: "play", styleCat: "play", name: "Commander Pod Table (2×1)", short: "Pod", icon: "⚔️",
+    cost: 210, cells: [[0,0],[1,0]], walkable: false, isTable: true, minSeatAdj: 3,
     shelfCap: 0, singlesCap: 0, tables: 0.75, vibe: 2,
-    desc: "Compact 2×1 4-player pod table (+0.75 Play Table power). Fits narrow rooms!"
+    desc: "Compact 2×1 4-player pod table (+0.75 Play Table power). Leave 3+ walkable tiles around it!"
   },
   {
-    id: "soda_cooler", minRep: 2, cat: "play", styleCat: "play", name: "Soda & Snack Cooler", short: "Soda", icon: "🥤",
+    id: "banquet_table", minRep: 3, cat: "play", styleCat: "play", name: "Banquet Draft Table (3×1 I)", short: "Draft", icon: "🪑",
+    cost: 310, cells: [[0,0],[1,0],[2,0]], walkable: false, isTable: true, minSeatAdj: 4,
+    shelfCap: 0, singlesCap: 0, tables: 1.15, vibe: 3,
+    desc: "3×1 long draft table (+1.15 Play Table power). Leave 4+ walkable seating tiles around it!"
+  },
+  {
+    id: "play_table", minRep: 3, cat: "play", styleCat: "play", name: "Tournament Table (2×2 O)", short: "Table", icon: "🏆",
+    cost: 320, cells: [[0,0],[1,0],[0,1],[1,1]], walkable: false, isTable: true, minSeatAdj: 4,
+    shelfCap: 0, singlesCap: 0, tables: 1.25, vibe: 3,
+    desc: "2×2 full tournament table (+1.25 Play Table power). Needs 4+ open seating tiles!"
+  },
+  {
+    id: "rpg_booth", minRep: 3, cat: "play", styleCat: "play", name: "L-RPG Campaign Booth (4-L)", short: "Booth", icon: "🐲",
+    cost: 390, cells: [[0,0],[0,1],[0,2],[1,2]], walkable: false, isTable: true, minSeatAdj: 4, rpgAura: 0.15,
+    shelfCap: 0, singlesCap: 0, tables: 1.35, vibe: 5,
+    desc: "4-tile L-shaped private campaign table (+1.35 Play Table power, +15% TTRPG demand & +5 Vibe)!"
+  },
+  {
+    id: "soda_cooler", minRep: 2, cat: "play", styleCat: "play", name: "Soda & Snack Cooler (1×1)", short: "Soda", icon: "🥤",
     cost: 180, cells: [[0,0]], walkable: false, isCooler: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
-    desc: "1×1 refreshment cooler. Place near Play Tables for +12% seat fees & +4 Vibe!"
+    desc: "1×1 refreshment cooler. Place within 2 tiles of a Play Table for +12% seat fees & +4 Vibe!"
   },
 
   // BACKROOM & WALLS
   {
-    id: "part_wall", cat: "backroom", styleCat: "backroom", name: "Partition Wall", short: "Wall", icon: "🧱",
+    id: "part_wall", cat: "backroom", styleCat: "backroom", name: "Partition Wall (1×1)", short: "Wall", icon: "🧱",
     cost: 20, cells: [[0,0]], walkable: false, isWall: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
-    desc: "1×1 divider wall to carve out a real Backroom or quiet Tournament Hall!"
+    desc: "1×1 divider wall to carve out a real enclosed Backroom or quiet Play Hall!"
   },
   {
-    id: "swing_door", cat: "backroom", styleCat: "walk", name: "Backroom Swing Door", short: "Gate", icon: "🚪",
+    id: "swing_door", cat: "backroom", styleCat: "walk", name: "Backroom Swing Door (1×1)", short: "Gate", icon: "🚪",
     cost: 35, cells: [[0,0]], walkable: true, isDoorway: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 1,
     desc: "Walkable 1×1 pass-through gate so shoppers & staff glide smoothly between walled rooms!"
   },
   {
-    id: "back_rack", cat: "backroom", styleCat: "backroom", name: "Backroom Storage Rack", short: "Stock", icon: "📦",
+    id: "back_rack", cat: "backroom", styleCat: "backroom", name: "Backroom Storage Rack (2×1)", short: "Stock", icon: "📦",
     cost: 160, cells: [[0,0],[1,0]], walkable: false, isBackroom: true,
     shelfCap: 15, singlesCap: 0, tables: 0, vibe: 0,
-    desc: "2×1 overstock rack (+15 shelf overflow). Tuck in back half/behind a wall for Zoning bonus!"
+    desc: "2×1 overstock rack (+15 shelf overflow). Enclose behind Partition Walls + Swing Door for max Zoning!"
   },
   {
-    id: "vault_safe", minRep: 3, cat: "backroom", styleCat: "backroom", name: "Climate Vault Safe", short: "Vault", icon: "🔐",
+    id: "l_back_bay", minRep: 3, cat: "backroom", styleCat: "backroom", name: "L-Storage Bay (4-L)", short: "L-Bay", icon: "🏗️",
+    cost: 290, cells: [[0,0],[0,1],[0,2],[1,2]], walkable: false, isBackroom: true,
+    shelfCap: 35, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "4-tile L-shaped heavy backroom rack (+35 shelf overflow). Tuck behind Partition Walls!"
+  },
+  {
+    id: "vault_safe", minRep: 3, cat: "backroom", styleCat: "backroom", name: "Climate Vault Safe (2×1)", short: "Vault", icon: "🔐",
     cost: 360, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, isVault: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 3,
     desc: "2×1 climate-controlled OOP vault (+15% Vault appreciation each & +3 Vibe)!"
   },
 
-  // COSMETICS, STATUES & POSTERS
+  // COSMETICS, STATUES & WALKABLE RUGS
   {
-    id: "neon_sign", minRep: 2, cat: "decor", styleCat: "decor", name: "Neon Window Sign", short: "Neon", icon: "✨",
+    id: "neon_sign", minRep: 2, cat: "decor", styleCat: "decor", name: "Neon Window Sign (1×1)", short: "Neon", icon: "✨",
     cost: 220, cells: [[0,0]], walkable: false, isNeon: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 6,
     desc: "1×1 glowing window sign (+6 Vibe). Place on the front two rows for +8% Walk-In Traffic!"
   },
   {
-    id: "dragon_statue", minRep: 3, cat: "decor", styleCat: "decor", name: "Fire Dragon Statue", short: "Dragon", icon: "🐉",
-    cost: 340, cells: [[0,0]], walkable: false, gameAura: "pokemon",
-    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 9,
-    desc: "1×1 centerpiece Pokémon Dragon statue (+9 Vibe & +10% Pokémon shelf demand)!"
-  },
-  {
-    id: "lotus_pedestal", minRep: 3, cat: "decor", styleCat: "decor", name: "Black Lotus Pedestal", short: "Lotus", icon: "🪷",
-    cost: 380, cells: [[0,0]], walkable: false, gameAura: "mtg",
-    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 10,
-    desc: "1×1 iconic MTG Lotus display pedestal (+10 Vibe & +10% Magic shelf demand)!"
-  },
-  {
-    id: "poster_pk", minRep: 2, cat: "decor", styleCat: "decor", name: "Vintage Pokémon Poster", short: "PK Art", icon: "🖼️",
-    cost: 130, cells: [[0,0]], walkable: false, gameAura: "pokemon",
+    id: "runner_rug", minRep: 2, cat: "decor", styleCat: "walk", name: "Aisle Runner Rug (3×1 Walkable)", short: "Runner", icon: "🧶",
+    cost: 150, cells: [[0,0],[1,0],[2,0]], walkable: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
-    desc: "1×1 framed Base Set / Neo art poster (+4 Vibe & +6% Pokémon buzz)."
+    desc: "Walkable 3×1 hallway runner! Shoppers stroll right across it (+4 Vibe, never blocks aisles!)."
   },
   {
-    id: "poster_mtg", minRep: 2, cat: "decor", styleCat: "decor", name: "Classic MTG Art Banner", short: "MTG Art", icon: "🚩",
-    cost: 130, cells: [[0,0]], walkable: false, gameAura: "mtg",
-    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
-    desc: "1×1 Urza's / Tempest art banner (+4 Vibe & +6% Magic buzz)."
+    id: "l_carpet", minRep: 2, cat: "decor", styleCat: "walk", name: "L-Lounge Carpet (3-L Walkable)", short: "L-Rug", icon: "🟣",
+    cost: 190, cells: [[0,0],[0,1],[1,1]], walkable: true,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 5,
+    desc: "Walkable 3-tile L-carpet (+5 Vibe). Great for framing Play Tables or corner lounges!"
   },
   {
-    id: "trophy_case", minRep: 3, cat: "decor", styleCat: "decor", name: "Shop Trophy Case", short: "Trophy", icon: "🥇",
-    cost: 260, cells: [[0,0],[1,0]], walkable: false, isTrophy: true,
-    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 6,
-    desc: "2×1 showcase (+6 Vibe + +2 bonus Vibe for every Cube Trophy & Gem 10 you own)!"
-  },
-  {
-    id: "mana_rug", minRep: 3, cat: "decor", styleCat: "walk", name: "Mana Symbol Rug (Walkable)", short: "Rug", icon: "🌀",
+    id: "mana_rug", minRep: 3, cat: "decor", styleCat: "walk", name: "Mana Symbol Rug (2×2 Walkable)", short: "Rug", icon: "🌀",
     cost: 240, cells: [[0,0],[1,0],[0,1],[1,1]], walkable: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 7,
     desc: "Walkable 2×2 centerpiece floor rug! Shoppers stroll right across it (+7 Vibe, never blocks aisles!)."
   },
   {
-    id: "neo_lugia", minRep: 3, cat: "decor", styleCat: "decor", name: "Neo Lugia Silver Standee", short: "Lugia", icon: "🪽",
+    id: "dragon_statue", minRep: 3, cat: "decor", styleCat: "decor", name: "Fire Dragon Statue (1×1)", short: "Dragon", icon: "🐉",
+    cost: 340, cells: [[0,0]], walkable: false, gameAura: "pokemon",
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 9,
+    desc: "1×1 centerpiece Pokémon Dragon statue (+9 Vibe & +10% Pokémon shelf demand)!"
+  },
+  {
+    id: "lotus_pedestal", minRep: 3, cat: "decor", styleCat: "decor", name: "Black Lotus Pedestal (1×1)", short: "Lotus", icon: "🪷",
+    cost: 380, cells: [[0,0]], walkable: false, gameAura: "mtg",
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 10,
+    desc: "1×1 iconic MTG Lotus display pedestal (+10 Vibe & +10% Magic shelf demand)!"
+  },
+  {
+    id: "poster_pk", minRep: 2, cat: "decor", styleCat: "decor", name: "Vintage Pokémon Poster (1×1)", short: "PK Art", icon: "🖼️",
+    cost: 130, cells: [[0,0]], walkable: false, gameAura: "pokemon",
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
+    desc: "1×1 framed Base Set / Neo art poster (+4 Vibe & +6% Pokémon buzz)."
+  },
+  {
+    id: "poster_mtg", minRep: 2, cat: "decor", styleCat: "decor", name: "Classic MTG Art Banner (1×1)", short: "MTG Art", icon: "🚩",
+    cost: 130, cells: [[0,0]], walkable: false, gameAura: "mtg",
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
+    desc: "1×1 Urza's / Tempest art banner (+4 Vibe & +6% Magic buzz)."
+  },
+  {
+    id: "trophy_case", minRep: 3, cat: "decor", styleCat: "decor", name: "Shop Trophy Case (2×1)", short: "Trophy", icon: "🥇",
+    cost: 260, cells: [[0,0],[1,0]], walkable: false, isTrophy: true,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 6,
+    desc: "2×1 showcase (+6 Vibe + +2 bonus Vibe for every Cube Trophy & Gem 10 you own)!"
+  },
+  {
+    id: "neo_lugia", minRep: 3, cat: "decor", styleCat: "decor", name: "Neo Lugia Silver Standee (1×1)", short: "Lugia", icon: "🪽",
     cost: 260, cells: [[0,0]], walkable: false, gameAura: "pokemon", auraAmt: 0.08, unlockYear: 2000,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 8,
     desc: "Era Unlock (2000): 1×1 Neo Genesis centerpiece (+8 Vibe & +8% Pokémon demand)!"
   },
   {
-    id: "mirrodin_statue", minRep: 3, cat: "decor", styleCat: "decor", name: "Mirrodin Chrome Golem", short: "Golem", icon: "🤖",
+    id: "mirrodin_statue", minRep: 3, cat: "decor", styleCat: "decor", name: "Mirrodin Chrome Golem (1×1)", short: "Golem", icon: "🤖",
     cost: 320, cells: [[0,0]], walkable: false, gameAura: "mtg", auraAmt: 0.08, unlockYear: 2003,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 9,
     desc: "Era Unlock (2003): 1×1 metallic Mirrodin sculpture (+9 Vibe & +8% Magic demand)!"
   },
   {
-    id: "goyf_plaque", minRep: 3, cat: "decor", styleCat: "decor", name: "Pro Tour Tarmogoyf Plaque", short: "Goyf", icon: "🦖",
+    id: "goyf_plaque", minRep: 3, cat: "decor", styleCat: "decor", name: "Pro Tour Tarmogoyf Plaque (1×1)", short: "Goyf", icon: "🦖",
     cost: 360, cells: [[0,0]], walkable: false, singlesAura: 0.10, unlockYear: 2007,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 9,
     desc: "Era Unlock (2007): 1×1 Future Sight collector plaque (+9 Vibe & +10% Singles Case browsing)!"
   },
   {
-    id: "innistrad_lamp", minRep: 3, cat: "decor", styleCat: "decor", name: "Innistrad Gothic Lantern", short: "Lantern", icon: "🏮",
+    id: "innistrad_lamp", minRep: 3, cat: "decor", styleCat: "decor", name: "Innistrad Gothic Lantern (1×1)", short: "Lantern", icon: "🏮",
     cost: 310, cells: [[0,0]], walkable: false, gameAura: "mtg", auraAmt: 0.08, tableAura: 0.06, unlockYear: 2011,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 8,
     desc: "Era Unlock (2011): 1×1 spooky Innistrad lamp (+8 Vibe, +8% Magic & +6% Play Tables)!"
   },
   {
-    id: "boom_led_wall", minRep: 3, cat: "decor", styleCat: "decor", name: "RGB Collector LED Wall", short: "LED Wall", icon: "🌈",
+    id: "boom_led_wall", minRep: 3, cat: "decor", styleCat: "decor", name: "RGB Collector LED Wall (2×1)", short: "LED Wall", icon: "🌈",
     cost: 460, cells: [[0,0],[1,0]], walkable: false, singlesAura: 0.10, trafficAura: 0.08, unlockYear: 2020,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 12,
     desc: "Era Unlock (2020): 2×1 modern stream backdrop (+12 Vibe, +10% Singles & +8% Walk-In Traffic)!"
   },
   {
-    id: "dragapult_standee", minRep: 3, cat: "decor", styleCat: "decor", name: "Worlds Dragapult Standee", short: "Dragapult", icon: "👻",
+    id: "dragapult_standee", minRep: 3, cat: "decor", styleCat: "decor", name: "Worlds Dragapult Standee (1×1)", short: "Dragapult", icon: "👻",
     cost: 420, cells: [[0,0]], walkable: false, gameAura: "pokemon", auraAmt: 0.10, tableAura: 0.06, unlockYear: 2025,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 11,
     desc: "Era Unlock (2025): 1×1 Worlds Champion display (+11 Vibe, +10% Pokémon & +6% Play Tables)!"
@@ -2459,22 +2709,29 @@ function isGridItemUnlocked(def) {
 }
 
 function isShelfTaggable(def) {
-  return !!(def && def.cat === "retail" && !def.isCounter && !def.isSingles && !def.isWindow && (def.shelfCap || 0) > 0);
+  return !!(def && def.cat === "retail" && !def.isCounter && !def.isSingles && !def.isWindow && !def.isSpinner && (def.shelfCap || 0) > 0);
 }
 
 function getShelfStockByDept() {
-  let total = 0, pokemon = 0, mtg = 0, oop = 0;
+  let total = 0, tcgAcc = 0, pokemon = 0, mtg = 0, oop = 0, bg = 0, rpg = 0, acc = 0;
   for (const [sku, q] of Object.entries(S?.shelf || {})) {
     const qty = Number(q) || 0;
     if (qty <= 0) continue;
     const it = parseSku(sku);
     if (!it) continue;
     total += qty;
-    if (it.game === "pokemon") pokemon += qty;
-    else if (it.game === "mtg") mtg += qty;
-    if (getSetStatus(it.set) === "oop") oop += qty;
+    if (it.game === "bg") bg += qty;
+    else if (it.game === "rpg") rpg += qty;
+    else {
+      tcgAcc += qty;
+      if (it.game === "pokemon") pokemon += qty;
+      else if (it.game === "mtg") mtg += qty;
+      else if (it.game === "acc") acc += qty;
+    }
+    const st = it.isFlgs ? getFlgsItemStatus(it.flgs) : getSetStatus(it.set);
+    if (st === "oop") oop += qty;
   }
-  return { total, pokemon, mtg, oop };
+  return { total, tcgAcc, pokemon, mtg, oop, bg, rpg, acc };
 }
 
 function getShelfFillRatioForTag(tag, shelfCounts = null, shelfCap = null) {
@@ -2483,7 +2740,9 @@ function getShelfFillRatioForTag(tag, shelfCounts = null, shelfCap = null) {
   if (tag === "pokemon") return Math.min(1, sc.pokemon / Math.max(12, cap * 0.45));
   if (tag === "mtg") return Math.min(1, sc.mtg / Math.max(12, cap * 0.45));
   if (tag === "oop") return Math.min(1, sc.oop / Math.max(6, cap * 0.25));
-  return Math.min(1, sc.total / cap);
+  if (tag === "bg") return Math.min(1, sc.bg / Math.max(1, cap));
+  if (tag === "rpg") return Math.min(1, sc.rpg / Math.max(1, cap));
+  return Math.min(1, sc.tcgAcc / cap);
 }
 
 function setFixtureTag(itemUid, tag) {
@@ -2629,7 +2888,7 @@ function saveGridBlueprint(slotIdx) {
   g.blueprints[slotIdx] = {
     name: BP_DEFAULT_NAMES[slotIdx] || `Blueprint ${slotIdx + 1}`,
     w: g.w, h: g.h, grade: ev.grade, score: ev.score,
-    items: g.items.map(it => ({ id: it.id, x: it.x, y: it.y, rot: it.rot || 0, tag: it.tag || null }))
+    items: g.items.map(it => ({ id: it.id, x: it.x, y: it.y, rot: it.rot || 0, flip: !!it.flip, tag: it.tag || null }))
   };
   saveState();
   renderMain();
@@ -2650,9 +2909,9 @@ function loadGridBlueprint(slotIdx) {
   let placed = 0, skipped = 0;
 
   (bp.items || []).forEach(bIt => {
-    if ((ownedPool[bIt.id] || 0) > 0 && canPlaceOnGrid(tempGrid, bIt.id, bIt.x, bIt.y, bIt.rot || 0).ok) {
+    if ((ownedPool[bIt.id] || 0) > 0 && canPlaceOnGrid(tempGrid, bIt.id, bIt.x, bIt.y, bIt.rot || 0, null, !!bIt.flip).ok) {
       ownedPool[bIt.id]--;
-      newItems.push({ uid: uid(), id: bIt.id, x: bIt.x, y: bIt.y, rot: bIt.rot || 0, tag: bIt.tag || null });
+      newItems.push({ uid: uid(), id: bIt.id, x: bIt.x, y: bIt.y, rot: bIt.rot || 0, flip: !!bIt.flip, tag: bIt.tag || null });
       placed++;
     } else {
       skipped++;
@@ -2673,10 +2932,10 @@ function loadGridBlueprint(slotIdx) {
   showToast(`📂 Loaded "${bp.name}" (${placed} placed${newStash.length ? `, ${newStash.length} in Stash` : ""}${skipped ? `, ${skipped} skipped` : ""})!`);
 }
 
-function getRotatedCells(itemId, rot = 0) {
+function getRotatedCells(itemId, rot = 0, flip = false) {
   const def = GRID_ITEM_BY_ID[itemId];
   if (!def) return [[0,0]];
-  let pts = def.cells.map(([x, y]) => [x, y]);
+  let pts = def.cells.map(([x, y]) => [flip ? -x : x, y]);
   const r = ((rot % 4) + 4) % 4;
   for (let i = 0; i < r; i++) {
     pts = pts.map(([x, y]) => [-y, x]);
@@ -2691,14 +2950,14 @@ function getDoorPos(w, h) {
 }
 
 function getPlacedCells(item) {
-  return getRotatedCells(item.id, item.rot || 0).map(([dx, dy]) => [item.x + dx, item.y + dy]);
+  return getRotatedCells(item.id, item.rot || 0, !!item.flip).map(([dx, dy]) => [item.x + dx, item.y + dy]);
 }
 
-function canPlaceOnGrid(grid, itemId, x, y, rot, ignoreUid = null) {
+function canPlaceOnGrid(grid, itemId, x, y, rot, ignoreUid = null, flip = false) {
   const def = GRID_ITEM_BY_ID[itemId];
   if (!def || !grid) return { ok: false, reason: "Invalid fixture." };
   const door = getDoorPos(grid.w, grid.h);
-  const cells = getRotatedCells(itemId, rot).map(([dx, dy]) => [x + dx, y + dy]);
+  const cells = getRotatedCells(itemId, rot, !!flip).map(([dx, dy]) => [x + dx, y + dy]);
   const occupied = new Set();
   (grid.items || []).forEach(it => {
     if (ignoreUid && it.uid === ignoreUid) return;
@@ -2818,10 +3077,11 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
   const g = st?.grid;
   if (!g || !g.w || !g.h) {
     return {
-      score: 75, grade: "B", gradeCls: "flow-B",
+      score: 72, grade: "B", gradeCls: "flow-B",
       trafficMult: 1.0, singlesMult: 1.0, tableMult: 1.0, markupTol: 1.0,
-      pkAura: 1.0, mtgAura: 1.0, oopAura: 1.0, vaultBonus: 1.0, winInfo: null, winSetId: null, winGame: null, hasWindowCase: false, windowFront: false,
-      shelfCap: 80, singlesCap: 12, tablesCount: 1,
+      pkAura: 1.0, mtgAura: 1.0, oopAura: 1.0, bgAura: 1.0, rpgAura: 1.0, spinnerBonus: 0,
+      vaultBonus: 1.0, winInfo: null, winSetId: null, winGame: null, hasWindowCase: false, windowFront: false,
+      shelfCap: 80, bgCap: 0, rpgCap: 0, singlesCap: 12, tablesCount: 0,
       reachableUids: new Set(), blockedCount: 0, walkableSet: new Set(),
       vibe: 0, tips: []
     };
@@ -2861,14 +3121,14 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
   // Check reachability & stats per placed item
   const reachableUids = new Set();
   let coreTotal = 0, coreReach = 0, blockedCount = 0;
-  let shelfCap = 30, singlesCap = 6, tablesRaw = 0;
+  let shelfCap = 30, bgCap = 0, rpgCap = 0, singlesCap = 6, tablesRaw = 0;
   let hasCounter = false, counterFront = false, counterCells = [];
-  let hasSingles = false, singlesPrime = false;
+  let hasSingles = false, singlesPrime = false, spinnerNearCounter = false;
   let tableCount = 0, comfyTables = 0, coolerNearTable = false;
-  let backroomTotal = 0, backroomTucked = 0, neonFront = false;
-  let windowFront = false, hasWindowCase = false;
+  let backroomTotal = 0, backroomTucked = 0, backroomWalled = 0, hasWall = false, hasSwingDoor = false;
+  let neonFront = false, windowFront = false, hasWindowCase = false;
   let pkShelfCnt = 0, mtgShelfCnt = 0, oopShelfCnt = 0;
-  let pkAura = 1.0, mtgAura = 1.0, oopAura = 1.0, vaultCount = 0;
+  let pkAura = 1.0, mtgAura = 1.0, oopAura = 1.0, bgAura = 1.0, rpgAura = 1.0, spinnerBonus = 0, vaultCount = 0;
   let singlesAura = 0, tableAura = 0, trafficAura = 0;
   let rawVibe = 0;
   const decorCounts = {};
@@ -2877,6 +3137,8 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
   (g.items || []).forEach(it => {
     const def = GRID_ITEM_BY_ID[it.id];
     if (!def) return;
+    if (def.isWall) hasWall = true;
+    if (def.isDoorway) hasSwingDoor = true;
     const cells = getPlacedCells(it);
     let reach = !!def.walkable && cells.some(([cx, cy]) => visited.has(cx + "," + cy));
     const adjWalk = new Set();
@@ -2896,6 +3158,8 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     if (!reach) return;
 
     shelfCap += def.shelfCap || 0;
+    bgCap += def.bgCap || 0;
+    rpgCap += def.rpgCap || 0;
     singlesCap += def.singlesCap || 0;
     tablesRaw += def.tables || 0;
     if (def.isVault) vaultCount++;
@@ -2907,13 +3171,17 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     }
     if (def.isSingles) {
       hasSingles = true;
-      if (cells.some(([cx, cy]) => cx >= Math.floor(w * 0.55) || cy >= Math.floor(h * 0.5))) singlesPrime = true;
+      if (cells.some(([cx, cy]) => cx >= Math.floor(w * 0.62) && cy >= Math.floor(h * 0.45))) singlesPrime = true;
+    }
+    if (def.isSpinner) {
+      spinnerBonus = Math.min(0.18, +(spinnerBonus + 0.06).toFixed(2));
     }
     if (def.isTable) {
       tableCount++;
       tableItems.push({ it, cells });
-      const minRow = Math.min(...cells.map(c => c[1]));
-      if (adjWalk.size >= 3 && minRow < h - 1) comfyTables++;
+      const maxRow = Math.max(...cells.map(c => c[1]));
+      const reqAdj = def.minSeatAdj || (cells.length >= 3 ? 4 : 3);
+      if (adjWalk.size >= reqAdj && maxRow < h - 1) comfyTables++;
     }
     if (def.isBackroom) {
       backroomTotal++;
@@ -2923,7 +3191,9 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
           return nb && GRID_ITEM_BY_ID[nb.id]?.isWall;
         })
       );
-      if (cells.every(([, cy]) => cy <= Math.floor(h * 0.42)) || nearWall) backroomTucked++;
+      const inBackHalf = cells.every(([, cy]) => cy <= Math.floor(h * 0.38));
+      if (inBackHalf) backroomTucked++;
+      if (nearWall && inBackHalf) backroomWalled++;
     }
     if (def.isNeon && cells.some(([, cy]) => cy >= h - 2)) neonFront = true;
     if (def.isWindow) {
@@ -2937,13 +3207,15 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     }
     if (def.gameAura === "pokemon") pkAura = Math.min(1.40, +(pkAura + (def.auraAmt || (def.id === "dragon_statue" ? 0.10 : 0.06))).toFixed(2));
     if (def.gameAura === "mtg") mtgAura = Math.min(1.40, +(mtgAura + (def.auraAmt || (def.id === "lotus_pedestal" ? 0.10 : 0.06))).toFixed(2));
+    if (def.bgAura) bgAura = Math.min(1.40, +(bgAura + def.bgAura).toFixed(2));
+    if (def.rpgAura) rpgAura = Math.min(1.40, +(rpgAura + def.rpgAura).toFixed(2));
     if (def.singlesAura) singlesAura = Math.min(0.25, +(singlesAura + def.singlesAura).toFixed(2));
     if (def.tableAura) tableAura = Math.min(0.20, +(tableAura + def.tableAura).toFixed(2));
     if (def.trafficAura) trafficAura = Math.min(0.16, +(trafficAura + def.trafficAura).toFixed(2));
 
-    // Vibe with gentle diminishing returns past 3 copies of same item
+    // Vibe with diminishing returns past 2 copies of same piece
     decorCounts[it.id] = (decorCounts[it.id] || 0) + 1;
-    const mult = decorCounts[it.id] <= 2 ? 1.0 : decorCounts[it.id] === 3 ? 0.6 : 0.25;
+    const mult = decorCounts[it.id] <= 2 ? 1.0 : decorCounts[it.id] === 3 ? 0.55 : 0.20;
     let v = (def.vibe || 0) * mult;
     if (def.isTrophy) {
       const trophyBonus = Math.min(8, ((st.stats?.draftTrophies || 0) + (st.stats?.gem10s || 0)) * 2);
@@ -2954,7 +3226,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
 
   if (lightCheck) return { blockedCount, reachableUids };
 
-  // Check Singles Case adjacent/near Counter & Cooler near Play Table
+  // Check Adjacency Synergies: Singles/Spinner near Counter & Cooler near Play Table
   (g.items || []).forEach(it => {
     if (!reachableUids.has(it.uid)) return;
     const def = GRID_ITEM_BY_ID[it.id];
@@ -2964,71 +3236,91 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
         if (counterCells.some(([cx, cy]) => Math.abs(sx - cx) + Math.abs(sy - cy) <= 2)) singlesPrime = true;
       }
     }
+    if (def?.isSpinner && counterCells.length) {
+      for (const [sx, sy] of cells) {
+        if (counterCells.some(([cx, cy]) => Math.abs(sx - cx) + Math.abs(sy - cy) <= 2)) spinnerNearCounter = true;
+      }
+    }
     if (def?.isCooler && tableItems.length) {
       for (const [sx, sy] of cells) {
         if (tableItems.some(tb => tb.cells.some(([tx, ty]) => Math.abs(sx - tx) + Math.abs(sy - ty) <= 2))) coolerNearTable = true;
       }
     }
   });
+  if (spinnerNearCounter) spinnerBonus = Math.min(0.22, +(spinnerBonus + 0.04).toFixed(2));
 
   const tips = [];
-  // 1. Entrance & Reachability (0-30)
+  // 1. Entrance & Reachability (0-28)
   const decompClear = visited.has(door.x + "," + Math.max(0, door.y - 1));
-  let sReach = (decompClear ? 10 : 2);
+  const decompWide = decompClear && (visited.has(Math.max(0, door.x - 1) + "," + Math.max(0, door.y - 1)) || visited.has(Math.min(w - 1, door.x + 1) + "," + Math.max(0, door.y - 1)));
+  let sReach = decompWide ? 9 : decompClear ? 6 : 1;
   if (!decompClear) tips.push("🚧 Leave the tile directly inside the Front Door open as a welcome zone (+8 Flow).");
+  else if (!decompWide) tips.push("🚪 Widen the entry zone inside the door by 1 tile for smoother walk-in traffic (+3 Flow).");
   const reachRatio = coreTotal > 0 ? (coreReach / coreTotal) : 1;
-  sReach += Math.round(reachRatio * 20);
+  sReach += Math.round(reachRatio * 19);
   if (blockedCount > 0) tips.push(`⛔ ${blockedCount} fixture${blockedCount>1?"s are":" is"} blocked from the Front Door — open a walkable aisle!`);
 
-  // 2. Aisle Width & Loop Flow (0-25)
+  // 2. Aisle Width & Loop Flow (0-24) — Tighter S-rank band (38%-68% open + minimal dead-ends)
   const totalTiles = w * h;
   const openRatio = visited.size / Math.max(1, totalTiles);
   let sAisle = 0;
-  if (openRatio >= 0.34 && openRatio <= 0.78) sAisle += 14;
-  else if (openRatio >= 0.24) sAisle += 9;
+  if (openRatio >= 0.38 && openRatio <= 0.68) sAisle += 13;
+  else if (openRatio >= 0.30 && openRatio <= 0.78) sAisle += 9;
   else sAisle += 4;
-  if (openRatio < 0.34) tips.push("📐 Aisles feel cramped (<34% open floor). Expand your grid or widen walkways!");
-  // Loop quality: % of visited walkable tiles with >= 2 walkable neighbors (smooth browsing loop!)
-  let loopTiles = 0;
+  if (openRatio < 0.38) tips.push("📐 Aisles feel cramped (<38% open floor). Widen walkways or expand your grid!");
+  else if (openRatio > 0.68) tips.push("🧱 Lots of empty floor (>68% open). Add shelves, Play Tables, or decor to fill the space!");
+  // Loop quality: % of visited tiles with >= 2 walkable neighbors (and count dead-ends with <= 1 neighbor)
+  let loopTiles = 0, deadEnds = 0;
   visited.forEach(k => {
     const [cx, cy] = k.split(",").map(Number);
     let n = 0;
     for (const [dx, dy] of dirs) if (visited.has((cx + dx) + "," + (cy + dy))) n++;
     if (n >= 2) loopTiles++;
+    else if (!(cx === door.x && cy === door.y)) deadEnds++;
   });
   const loopRatio = visited.size > 0 ? (loopTiles / visited.size) : 0;
-  sAisle += Math.round(Math.min(1, loopRatio / 0.80) * 11);
+  sAisle += Math.max(0, Math.round(Math.min(1, loopRatio / 0.86) * 11) - Math.min(3, Math.floor(deadEnds / 2)));
+  if (deadEnds >= 3) tips.push(`↩️ ${deadEnds} dead-end hallway tiles detected — connect aisles into a browsing loop!`);
 
-  // 3. Smart Retail Zoning (0-25)
+  // 3. Smart Retail Zoning (0-28)
   let sZone = 0;
   if (hasCounter) {
-    sZone += 8 + (counterFront ? 4 : 1);
+    sZone += 7 + (counterFront ? 4 : 1);
     if (!counterFront) tips.push("🧾 Move your Checkout Counter closer to the front half of the shop (+3 Flow).");
   } else {
-    tips.push("🧾 Place a Checkout Counter on the floor so shoppers can check out smoothly (+12 Flow)!");
+    tips.push("🧾 Place a Checkout Counter on the floor so shoppers can check out smoothly (+11 Flow)!");
   }
   if (hasSingles) {
     sZone += singlesPrime ? 5 : 2;
-    if (!singlesPrime) tips.push("💎 Put a Glass Singles Case near the Counter or right wall for prime sightlines (+3 Flow).");
+    if (!singlesPrime) tips.push("💎 Put a Glass Singles Case within 2 tiles of the Counter for prime sightlines (+3 Flow).");
   } else {
     tips.push("💎 Add a Glass Singles Case to showcase hits & slabs (+5 Flow).");
   }
   if (tableCount > 0) {
     sZone += Math.round((comfyTables / tableCount) * 5);
-    if (comfyTables < tableCount) tips.push("🏆 Leave open seating tiles around Play Tables & keep them off the front wall!");
+    if (comfyTables < tableCount) tips.push("🏆 Leave 4+ walkable seating tiles around big Play Tables & keep them off the front wall!");
   } else {
-    sZone += 2;
-    if ((st?.repLevel || 1) >= 2) tips.push("🏆 Place a Commander Pod ($210) or Tournament Table to earn hourly seat fees (+3 Zoning)!");
+    sZone += 1;
+    if ((st?.repLevel || 1) >= 2) tips.push("🏆 Place a Commander Pod ($210) or Tournament Table to earn hourly seat fees (+4 Zoning)!");
   }
+  // True Enclosed Backroom bonus (full 4 pts requires Partition Walls + Swing Door around backroom racks!)
   if (backroomTotal > 0) {
-    sZone += Math.round((backroomTucked / backroomTotal) * 3);
-    if (backroomTucked < backroomTotal) tips.push("📦 Tuck Backroom Racks & Vaults in the back half or behind a Partition Wall (+3 Flow).");
+    if (backroomWalled === backroomTotal && hasSwingDoor) sZone += 4;
+    else if (backroomTucked === backroomTotal) {
+      sZone += 2;
+      tips.push("🧱 Enclose Backroom Racks behind Partition Walls + a Swing Door for +2 true Backroom Zoning!");
+    } else {
+      sZone += 1;
+      tips.push("📦 Tuck Backroom Racks & Vaults into the back rows behind Partition Walls (+3 Flow).");
+    }
   } else {
-    sZone += 2;
+    sZone += 1;
   }
-  // Department signage bonus (+2 Zoning when both PKM & MTG shelves are clearly signed!)
-  if (pkShelfCnt > 0 && mtgShelfCnt > 0) sZone = Math.min(25, sZone + 2);
-  else if (pkShelfCnt === 0 || mtgShelfCnt === 0) tips.push("🏷️ Tag one shelf 🃏 PKM & one 🧙 MTG for +12% dept demand & +2 Zoning Flow!");
+  // Department signage + Checkout Spinner bonus (up to +3 Zoning)
+  if (pkShelfCnt > 0 && mtgShelfCnt > 0) sZone += 2;
+  else tips.push("🏷️ Tag one shelf 🃏 PKM & one 🧙 MTG for +12% dept demand & +2 Zoning Flow!");
+  if (spinnerNearCounter) sZone += 1;
+  sZone = Math.min(28, sZone);
 
   // Shelf department bonuses
   if (pkShelfCnt > 0) pkAura = Math.min(1.50, +(pkAura + Math.min(0.24, pkShelfCnt * 0.12)).toFixed(2));
@@ -3050,14 +3342,14 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     tips.push("🪟 Tap your Front Window Showcase to feature a Grail Slab or Vaulted Box!");
   }
 
-  // 4. Cosmetics & Vibe Aura (0-20)
-  const vibePts = Math.min(20, Math.round((rawVibe / 28) * 16) + (neonFront ? 2 : 0) + (coolerNearTable ? 1 : 0) + (windowFront && winInfo ? 2 : 0));
-  if (vibePts < 12) tips.push("✨ Add Statues, Era Posters, a Front Window Showcase, or a Mana Rug to boost Vibe!");
+  // 4. Cosmetics & Vibe Aura (0-20) — Requires 34 raw Vibe + synergies to max out S+
+  const vibePts = Math.min(20, Math.round((rawVibe / 34) * 15) + (neonFront ? 2 : 0) + (coolerNearTable ? 1 : 0) + (windowFront && winInfo ? 2 : 0));
+  if (vibePts < 12) tips.push("✨ Add Statues, Rugs, Era Posters, or a Window Showcase to climb toward Grade S Vibe!");
   if (!neonFront && (g.items || []).some(it => it.id === "neon_sign")) {
     tips.push("✨ Move your Neon Sign to the front two rows to draw +8% extra walk-ins!");
   }
   if (tableCount > 0 && !coolerNearTable) {
-    tips.push("🥤 Place a Soda Cooler next to a Play Table for +12% tournament seat fees!");
+    tips.push("🥤 Place a Soda Cooler within 2 tiles of a Play Table for +12% seat fees!");
   }
 
   const score = Math.max(15, Math.min(100, sReach + sAisle + sZone + vibePts));
@@ -3077,16 +3369,17 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     score, grade, gradeCls,
     sReach, sAisle, sZone, vibePts, rawVibe: Math.round(rawVibe),
     trafficMult, singlesMult, tableMult, markupTol,
-    pkAura, mtgAura, oopAura, vaultBonus, neonFront, coolerNearTable,
+    pkAura, mtgAura, oopAura, bgAura, rpgAura, spinnerBonus,
+    vaultBonus, neonFront, coolerNearTable,
     hasWindowCase, windowFront, winInfo, winSetId, winGame, winTrafficBoost,
-    shelfCap, singlesCap, tablesCount,
+    shelfCap, bgCap, rpgCap, singlesCap, tablesCount,
     reachableUids, blockedCount, walkableSet: visited, cellOwner,
     tips: tips.slice(0, 4)
   };
 }
 
-function renderMiniShapeHtml(itemId, rot = 0) {
-  const cells = getRotatedCells(itemId, rot);
+function renderMiniShapeHtml(itemId, rot = 0, flip = false) {
+  const cells = getRotatedCells(itemId, rot, flip);
   const maxX = Math.max(...cells.map(c => c[0]));
   const maxY = Math.max(...cells.map(c => c[1]));
   const set = new Set(cells.map(([x, y]) => x + "," + y));
@@ -3112,7 +3405,7 @@ function selectGridBrush(itemId, fromStash = false) {
   if (UI.gridBrush && UI.gridBrush.id === itemId && UI.gridBrush.fromStash === fromStash) {
     UI.gridBrush = null;
   } else {
-    UI.gridBrush = { id: itemId, rot: 0, fromStash: !!fromStash };
+    UI.gridBrush = { id: itemId, rot: 0, flip: false, fromStash: !!fromStash };
   }
   renderMain();
 }
@@ -3123,6 +3416,15 @@ function rotateGridBrush() {
     renderMain();
   } else if (UI.gridSelectedUid) {
     rotatePlacedFixture(UI.gridSelectedUid);
+  }
+}
+
+function flipGridBrush() {
+  if (UI.gridBrush) {
+    UI.gridBrush.flip = !UI.gridBrush.flip;
+    renderMain();
+  } else if (UI.gridSelectedUid) {
+    flipPlacedFixture(UI.gridSelectedUid);
   }
 }
 
@@ -3142,14 +3444,14 @@ function tapGridTile(x, y) {
     const b = UI.gridBrush;
     const def = GRID_ITEM_BY_ID[b.id];
     if (!def) return;
-    const chk = canPlaceOnGrid(g, b.id, x, y, b.rot || 0, b.moveUid || null);
+    const chk = canPlaceOnGrid(g, b.id, x, y, b.rot || 0, b.moveUid || null, !!b.flip);
     if (!chk.ok) {
-      // Smart fallback: if player tapped a non-top-left cell of a 2x2/L piece, try nudging anchor by -1!
+      // Smart fallback: if player tapped a non-top-left cell of a 2x2/L/S piece, try nudging anchor!
       let snapped = null;
-      const shape = getRotatedCells(b.id, b.rot || 0);
+      const shape = getRotatedCells(b.id, b.rot || 0, !!b.flip);
       for (const [dx, dy] of shape) {
         if (dx === 0 && dy === 0) continue;
-        const alt = canPlaceOnGrid(g, b.id, x - dx, y - dy, b.rot || 0, b.moveUid || null);
+        const alt = canPlaceOnGrid(g, b.id, x - dx, y - dy, b.rot || 0, b.moveUid || null, !!b.flip);
         if (alt.ok) { snapped = { x: x - dx, y: y - dy }; break; }
       }
       if (!snapped) return showToast(chk.reason);
@@ -3158,7 +3460,7 @@ function tapGridTile(x, y) {
 
     if (b.moveUid) {
       const it = g.items.find(i => i.uid === b.moveUid);
-      if (it) { it.x = x; it.y = y; it.rot = b.rot || 0; }
+      if (it) { it.x = x; it.y = y; it.rot = b.rot || 0; it.flip = !!b.flip; }
       UI.gridSelectedUid = b.moveUid;
       UI.gridBrush = null;
       saveState(); renderAll();
@@ -3169,7 +3471,7 @@ function tapGridTile(x, y) {
       if (si === -1) { UI.gridBrush = null; renderMain(); return; }
       g.stash.splice(si, 1);
       const newUid = uid();
-      g.items.push({ uid: newUid, id: b.id, x, y, rot: b.rot || 0 });
+      g.items.push({ uid: newUid, id: b.id, x, y, rot: b.rot || 0, flip: !!b.flip });
       if (!g.stash.includes(b.id)) UI.gridBrush = null;
       saveState(); renderAll();
       return showToast(`✅ Placed ${def.name} from Stash!`);
@@ -3178,7 +3480,7 @@ function tapGridTile(x, y) {
     if (S.cash < def.cost) return showToast(`Need ${fmtMoney(def.cost)} cash for ${def.name}.`);
     S.cash = +(S.cash - def.cost).toFixed(2);
     const newUid = uid();
-    g.items.push({ uid: newUid, id: b.id, x, y, rot: b.rot || 0 });
+    g.items.push({ uid: newUid, id: b.id, x, y, rot: b.rot || 0, flip: !!b.flip });
     addRep(8);
     // Keep wall/door brush selected for fast multi-tile wall drawing!
     if (!def.isWall && !def.isDoorway) UI.gridBrush = null;
@@ -3201,10 +3503,10 @@ function tapGridTile(x, y) {
 function startMoveSelectedFixture() {
   const it = S.grid?.items.find(i => i.uid === UI.gridSelectedUid);
   if (!it) return;
-  UI.gridBrush = { id: it.id, rot: it.rot || 0, moveUid: it.uid, fromStash: false };
+  UI.gridBrush = { id: it.id, rot: it.rot || 0, flip: !!it.flip, moveUid: it.uid, fromStash: false };
   UI.gridSelectedUid = null;
   renderMain();
-  showToast("Tap an open tile to move it (or tap 🔄 Rotate first)!");
+  showToast("Tap an open tile to move it (use 🔄 Rotate or ⇄ Flip first)!");
 }
 
 function rotatePlacedFixture(itemUid) {
@@ -3212,19 +3514,39 @@ function rotatePlacedFixture(itemUid) {
   const it = g?.items.find(i => i.uid === itemUid);
   if (!it) return;
   const nextRot = ((it.rot || 0) + 1) % 4;
-  const chk = canPlaceOnGrid(g, it.id, it.x, it.y, nextRot, it.uid);
+  const chk = canPlaceOnGrid(g, it.id, it.x, it.y, nextRot, it.uid, !!it.flip);
   if (!chk.ok) {
-    // Try nudging 1 tile in any cardinal direction so rotating near a wall feels great!
-    const nudges = [[-1,0],[0,-1],[1,0],[0,1]];
+    const nudges = [[-1,0],[0,-1],[1,0],[0,1],[-1,-1],[1,-1]];
     let moved = false;
     for (const [nx, ny] of nudges) {
-      if (canPlaceOnGrid(g, it.id, it.x + nx, it.y + ny, nextRot, it.uid).ok) {
+      if (canPlaceOnGrid(g, it.id, it.x + nx, it.y + ny, nextRot, it.uid, !!it.flip).ok) {
         it.x += nx; it.y += ny; it.rot = nextRot; moved = true; break;
       }
     }
     if (!moved) return showToast("Not enough room to rotate right here — tap Move first!");
   } else {
     it.rot = nextRot;
+  }
+  saveState(); renderAll();
+}
+
+function flipPlacedFixture(itemUid) {
+  const g = S.grid;
+  const it = g?.items.find(i => i.uid === itemUid);
+  if (!it) return;
+  const nextFlip = !it.flip;
+  const chk = canPlaceOnGrid(g, it.id, it.x, it.y, it.rot || 0, it.uid, nextFlip);
+  if (!chk.ok) {
+    const nudges = [[-1,0],[1,0],[0,-1],[0,1]];
+    let moved = false;
+    for (const [nx, ny] of nudges) {
+      if (canPlaceOnGrid(g, it.id, it.x + nx, it.y + ny, it.rot || 0, it.uid, nextFlip).ok) {
+        it.x += nx; it.y += ny; it.flip = nextFlip; moved = true; break;
+      }
+    }
+    if (!moved) return showToast("Not enough room to flip right here — tap Move first!");
+  } else {
+    it.flip = nextFlip;
   }
   saveState(); renderAll();
 }
@@ -3272,18 +3594,16 @@ function expandShopGrid(axis) {
   showToast(`📐 Expanded floorplan to ${g.w}×${g.h} (${g.w * g.h} tiles)!`);
 }
 
-function autoArrangeShopGrid() {
+function stashAllShopFixtures() {
   const g = S.grid;
-  if (!g) return;
-  const allIds = [...g.items.map(i => ({ id: i.id, rot: 0, tag: i.tag || null })), ...g.stash.map(id => ({ id, rot: 0, tag: null }))];
+  if (!g || !g.items.length) return showToast("Floor is already clear!");
+  if (!confirm(`Clear the floor and move all ${g.items.length} placed fixtures into your free Stash so you can redesign from scratch?`)) return;
+  g.items.forEach(it => g.stash.push(it.id));
   g.items = [];
-  g.stash = [];
-  autoPlaceFixturesIntoGrid(g, allIds);
   UI.gridBrush = null;
   UI.gridSelectedUid = null;
   saveState(); renderAll();
-  const ev = evaluateShopFloorplan(S);
-  showToast(`✨ Auto-Arranged! Flow Rating: ${ev.grade} (${ev.score}/100)`);
+  showToast(`📦 Moved all fixtures to Stash — design your dream floorplan!`);
 }
 
 function syncGridForLocationChange(loc) {
@@ -3360,13 +3680,20 @@ function renderGridBoardHtml(interactive = true) {
         const iconTxt = (def.isWindow && ev.winInfo) ? (ev.winInfo.kind === "vault" ? "🔐" : "🌟") : def.icon;
         const subTxt = (def.isWindow && ev.winInfo) ? (ev.winInfo.grade ? `PSA${ev.winInfo.grade}` : "GRAIL") : def.short;
         inner = `<span>${iconTxt}</span>${isAnchor ? `<span class="g-tile-sub">${esc(subTxt)}</span>` : ""}`;
-        // Department Tag badge & Live Stock Fill Bar on retail shelves!
+        // Department Tag badge & Live Stock Fill Bar on retail, Board Game & RPG shelves!
         if (isShelfTaggable(def)) {
           const tagInfo = SHELF_TAG_INFO[it.tag || "all"] || SHELF_TAG_INFO.all;
           if (isAnchor && tagInfo.short) {
             inner += `<span class="g-dept-tag ${tagInfo.cls}">${tagInfo.short}</span>`;
           }
           const ratio = getShelfFillRatioForTag(it.tag || "all", shelfCounts, shelfCap);
+          const pct = Math.round(ratio * 100);
+          const barCls = pct >= 50 ? "hi" : pct >= 18 ? "mid" : "lo";
+          inner += `<div class="g-stock-bar"><div class="g-stock-fill ${barCls}" style="width:${Math.max(4, pct)}%;"></div></div>`;
+        } else if (def.isBgShelf || def.isRpgShelf) {
+          const isBg = !!def.isBgShelf;
+          if (isAnchor) inner += `<span class="g-dept-tag ${isBg ? "bg" : "rpg"}">${isBg ? "BG" : "RPG"}</span>`;
+          const ratio = getShelfFillRatioForTag(isBg ? "bg" : "rpg", shelfCounts, isBg ? ev.bgCap : ev.rpgCap);
           const pct = Math.round(ratio * 100);
           const barCls = pct >= 50 ? "hi" : pct >= 18 ? "mid" : "lo";
           inner += `<div class="g-stock-bar"><div class="g-stock-fill ${barCls}" style="width:${Math.max(4, pct)}%;"></div></div>`;
@@ -3400,6 +3727,14 @@ function hasDistLicense(licId) {
 function getRequiredLicenseForSku(sku) {
   const it = parseSku(sku);
   if (!it) return null;
+  if (it.isFlgs) {
+    if (it.game === "acc") return null; // Sleeves & Dice unlocked Day 1!
+    const st = getFlgsItemStatus(it.flgs);
+    if (st === "oop") return "oop";
+    if (it.game === "bg") return "bg";
+    if (it.game === "rpg") return "rpg";
+    return null;
+  }
   const status = getSetStatus(it.set);
   if (it.col) return "premier";
   if (status === "oop") return "oop";
@@ -3437,6 +3772,18 @@ function applySoftTrafficCap(rawMult) {
 function getItemLivePrice(sku, applyShopPreset = true) {
   const it = parseSku(sku);
   if (!it) return 1;
+  if (it.isFlgs) {
+    const st = getFlgsItemStatus(it.flgs);
+    let m = (S.deptMults[it.game] || 1) * getFlgsOopMult(it.flgs);
+    if (st === "oop" && S.news.some(n => n.target === "oop")) m *= 1.22;
+    // 1-year launch hype (+15%) on brand-new Board Games & RPG books!
+    if ((it.game === "bg" || it.game === "rpg") && st === "inprint") {
+      const ageMo = monthsBetween(it.flgs.date, getEffectiveDate());
+      if (ageMo >= 0 && ageMo <= 12) m *= 1.15;
+    }
+    const preset = applyShopPreset ? (S.pricing[it.game] || 1) : 1;
+    return +(it.baseMsrp * m * preset).toFixed(2);
+  }
   const status = getSetStatus(it.set);
   const oopM = getSetOopMultiplier(it.set);
   let m = (S.deptMults[it.game] || 1) * oopM;
@@ -3450,8 +3797,18 @@ function getItemLivePrice(sku, applyShopPreset = true) {
 function getItemWholesale(sku) {
   const it = parseSku(sku);
   if (!it) return 1;
-  const status = getSetStatus(it.set);
   const premierMult = hasDistLicense("premier") ? 0.95 : 1.0;
+  if (it.isFlgs) {
+    const st = getFlgsItemStatus(it.flgs);
+    if (st === "inprint") {
+      let c = it.baseCost * premierMult;
+      if (S.news.some(n => n.target === "inprint_disc")) c *= 0.90;
+      return +c.toFixed(2);
+    }
+    const live = getItemLivePrice(sku, false);
+    return +Math.max(it.baseCost, live * 0.62 * premierMult).toFixed(2);
+  }
+  const status = getSetStatus(it.set);
   if (status === "inprint") {
     // Tiered realistic LGS wholesale: forgiving 44% on single packs, 58% on Bundles/ETBs, 72% on 36-pack Boxes
     const whRatio = it.col ? 0.60 : (it.packs >= 24 ? 0.72 : it.packs > 1 ? 0.58 : 0.44);
@@ -3485,13 +3842,16 @@ function pickInitialStock() {
   const shelf = {};
   const backroom = {};
   pkIn.forEach((s, i) => {
-    shelf[makeSku(s.id, "pack")] = pkIn.length === 1 ? 15 : (i === 0 ? 10 : 5);
+    shelf[makeSku(s.id, "pack")] = pkIn.length === 1 ? 14 : (i === 0 ? 9 : 5);
     if (i === 0) backroom[makeSku(s.id, "pack")] = 2;
   });
   mtgIn.forEach((s, i) => {
-    shelf[makeSku(s.id, "pack")] = mtgIn.length === 1 ? 15 : (i === 0 ? 9 : 6);
+    shelf[makeSku(s.id, "pack")] = mtgIn.length === 1 ? 14 : (i === 0 ? 9 : 5);
     if (i === 0) backroom[makeSku(s.id, "pack")] = 2;
   });
+  // Day 1 Counter Accessories: Sleeves & Polyhedral Dice!
+  shelf["acc::sleeves"] = 6;
+  shelf["acc::dice"] = 4;
   return { shelf, backroom };
 }
 
@@ -3506,10 +3866,10 @@ function defaultState() {
     day: 1,
     simDate: startDate,
     phase: "morning",
-    cash: 250,
+    cash: 230,
     rep: 0,
     repLevel: 1,
-    pricing: { pokemon: 1.0, mtg: 1.0, singles: 1.0 },
+    pricing: { pokemon: 1.0, mtg: 1.0, singles: 1.0, bg: 1.0, rpg: 1.0, acc: 1.0 },
     shelf: starter.shelf,
     backroom: starter.backroom,
     vault: [],
@@ -3543,15 +3903,17 @@ function defaultState() {
       cubeStops: "always"
     },
     upgrades: { shelves: 0, singlesCase: 0, tables: 0, online: 0, vaultClimate: 0 },
-    licenses: { bundles: false, boxes: false, oop: false, premier: false },
+    licenses: { bundles: false, bg: false, rpg: false, boxes: false, oop: false, premier: false },
     staff: { clerk: false, stocker: false, singles: false, host: false },
     news: [],
     newReleases: [],
+    newFlgsReleases: [],
     marketSeed: 202,
     typeSurge: null,
     hotSingles: [],
-    deptMults: { pokemon: 1, mtg: 1, singles: 1 },
+    deptMults: { pokemon: 1, mtg: 1, singles: 1, bg: 1, rpg: 1, acc: 1 },
     weeklyAuctionUsed: false,
+    weeklyCubeUsed: false,
     dailyLog: [],
     dailySummary: null,
     dailyPrompt: null,
@@ -3657,6 +4019,8 @@ function loadState() {
     merged.communityRegs = Math.max(0, Math.min(MAX_COMMUNITY_REGS, Number(parsed.communityRegs) || 0));
     merged.bulkNightUsedDay = Number(parsed.bulkNightUsedDay) || 0;
     merged.postedHitIds = Array.isArray(parsed.postedHitIds) ? parsed.postedHitIds : [];
+    merged.weeklyCubeUsed = !!parsed.weeklyCubeUsed;
+    merged.newFlgsReleases = Array.isArray(parsed.newFlgsReleases) ? parsed.newFlgsReleases : [];
     if (!merged.grid || !Array.isArray(merged.grid.items) || !merged.grid.w) {
       merged.grid = makeStarterGridForState(merged);
     } else {
@@ -3665,6 +4029,10 @@ function loadState() {
         merged.grid.blueprints = [null, null, null];
       }
       if (typeof merged.grid.windowDisplay === "undefined") merged.grid.windowDisplay = null;
+      // Smoothly expand older v3.0-v3.3 grids up to the new v3.4 location starter dimensions!
+      const curL = SHOP_LOC_BY_ID[merged.location] || SHOP_LOCATIONS[0];
+      if (merged.grid.w < curL.startW) merged.grid.w = curL.startW;
+      if (merged.grid.h < curL.startH) merged.grid.h = curL.startH;
     }
     if (!merged.news || !merged.news.length) rollMorningNews(merged);
     if (merged.phase === "open") merged.phase = "morning";
@@ -3703,7 +4071,22 @@ function getShelfCap() {
   const ev = evaluateShopFloorplan(S);
   return Math.max(40, ev.shelfCap);
 }
-function getShelfUsed() { return Object.values(S.shelf).reduce((a,b) => a + (b || 0), 0); }
+function getBgShelfCap() { return evaluateShopFloorplan(S).bgCap || 0; }
+function getRpgShelfCap() { return evaluateShopFloorplan(S).rpgCap || 0; }
+function getShelfUsedByBucket(bucket = "tcg") {
+  let n = 0;
+  for (const [sku, q] of Object.entries(S.shelf || {})) {
+    const qty = Number(q) || 0;
+    if (qty <= 0) continue;
+    const it = parseSku(sku);
+    if (!it) continue;
+    if (bucket === "bg" && it.game === "bg") n += qty;
+    else if (bucket === "rpg" && it.game === "rpg") n += qty;
+    else if (bucket === "tcg" && it.game !== "bg" && it.game !== "rpg") n += qty;
+  }
+  return n;
+}
+function getShelfUsed() { return getShelfUsedByBucket("tcg"); }
 function getCaseCap() {
   const ev = evaluateShopFloorplan(S);
   return Math.max(6, ev.singlesCap);
@@ -3834,7 +4217,7 @@ function showToast(msg) {
 
 function addRep(amount) {
   S.rep += amount;
-  const need = () => (S.repLevel === 1 ? 75 : S.repLevel * 120);
+  const need = () => (S.repLevel === 1 ? 80 : S.repLevel * 120);
   while (S.rep >= need()) {
     S.rep -= need();
     S.repLevel++;
@@ -3843,12 +4226,12 @@ function addRep(amount) {
 }
 
 function rollMorningNews(st = S) {
-  st.deptMults = { pokemon: 1, mtg: 1, singles: 1 };
+  st.deptMults = { pokemon: 1, mtg: 1, singles: 1, bg: 1, rpg: 1, acc: 1 };
   st.marketSeed = Math.floor(100 + Math.random() * 900000);
   const picks = [...NEWS_POOL].sort(() => Math.random() - 0.5).slice(0, 2);
   st.news = picks;
   picks.forEach(n => {
-    if (n.target === "pokemon" || n.target === "mtg" || n.target === "singles") {
+    if (["pokemon","mtg","singles","bg","rpg","acc"].includes(n.target)) {
       st.deptMults[n.target] = +(st.deptMults[n.target] * n.mult).toFixed(2);
     } else if (n.target === "both") {
       st.deptMults.pokemon = +(st.deptMults.pokemon * 1.15).toFixed(2);
@@ -4217,6 +4600,7 @@ function quickBuySetRip(sku) {
 async function startRip(sku, source, vaultUid = null, qty = 1, forceLineup = false) {
   const info = parseSku(sku);
   if (!info) return;
+  if (info.isFlgs) return showToast("Only Pokémon & Magic booster packs/boxes can be ripped!");
   const reqQty = Math.max(1, Math.min(36, Math.round(Number(qty) || 1)));
 
   if (source === "owned") {
@@ -4395,18 +4779,27 @@ function showRipSessionRecap() {
 // DAILY SHIFT SIMULATION ENGINE (PURE POKÉMON + MTG)
 // =====================================================================
 function autoFillShelves(silent = false) {
-  let capLeft = getShelfCap() - getShelfUsed();
+  const ev = evaluateShopFloorplan(S);
+  const caps = {
+    tcg: Math.max(0, Math.max(40, ev.shelfCap) - getShelfUsedByBucket("tcg")),
+    bg: Math.max(0, (ev.bgCap || 0) - getShelfUsedByBucket("bg")),
+    rpg: Math.max(0, (ev.rpgCap || 0) - getShelfUsedByBucket("rpg"))
+  };
   let moved = 0;
   for (const [sku, qty] of Object.entries(S.backroom)) {
-    if (qty > 0 && capLeft > 0) {
-      const take = Math.min(qty, capLeft);
+    if (qty <= 0) continue;
+    const it = parseSku(sku);
+    if (!it) continue;
+    const b = it.game === "bg" ? "bg" : it.game === "rpg" ? "rpg" : "tcg";
+    if (caps[b] > 0) {
+      const take = Math.min(qty, caps[b]);
       S.backroom[sku] -= take;
       S.shelf[sku] = (S.shelf[sku] || 0) + take;
-      capLeft -= take;
+      caps[b] -= take;
       moved += take;
     }
   }
-  if (!silent) showToast(moved > 0 ? `📦 Stocked ${moved} items onto shelves!` : "Shelves are full or backroom is empty.");
+  if (!silent) showToast(moved > 0 ? `📦 Stocked ${moved} items onto shelves!` : "Shelves are full (or build Board/RPG shelves in Layout)!");
   saveState();
   renderAll();
 }
@@ -4459,7 +4852,7 @@ function openShopDay() {
   S.phase = "open";
   S.dailyLog = [];
   UI.simHour = 10;
-  UI.shiftStats = { pokemon: 0, mtg: 0, singles: 0, online: 0, tables: 0, customers: 0, boxesSold: 0 };
+  UI.shiftStats = { pokemon: 0, mtg: 0, bg: 0, rpg: 0, acc: 0, singles: 0, online: 0, tables: 0, customers: 0, boxesSold: 0, bgSold: 0, rpgSold: 0 };
   maybeRollDailyPrompt();
   saveState();
   renderAll();
@@ -4595,14 +4988,54 @@ function simulateOneHour() {
   const convMult = S.conventionToday ? 1.85 : 1.0;
   const loyaltyRebate = draw.loyaltyOn ? 0.96 : 1.0;
   const ev = PLAY_EVENTS.find(e => e.id === S.playEvent) || PLAY_EVENTS[0];
+
+  // Early-game Wed/Thu traffic boost before RPG Bookcase / Board Game Shelf is built
+  const wdEarlyBoost = ((wd.name === "Wed" && flow.rpgCap === 0) || (wd.name === "Thu" && flow.bgCap === 0)) ? 1.15 : 1.0;
   const rawTraffic = (S.staff.clerk ? 1.30 : 1.0) *
                      (S.news.some(n => n.target === "traffic") ? 1.25 : 1.0) *
                      (1 + (S.repLevel - 1) * 0.08) *
-                     loc.trafficMult * convMult * draw.trafficMult * flow.trafficMult;
+                     loc.trafficMult * convMult * draw.trafficMult * flow.trafficMult * wdEarlyBoost;
   const trafficBoost = applySoftTrafficCap(rawTraffic);
-  const arrivals = Math.max(1, Math.round((2.0 + Math.random() * 1.8) * trafficBoost));
+  const arrivals = Math.max(1, Math.round((1.80 + Math.random() * 1.75) * trafficBoost));
   rollLiveGridShoppers(arrivals);
-  const shelfSkus = Object.keys(S.shelf).filter(k => S.shelf[k] > 0 && parseSku(k));
+
+  const allShelfSkus = Object.keys(S.shelf).filter(k => S.shelf[k] > 0 && parseSku(k));
+  const tcgShelfSkus = allShelfSkus.filter(k => { const it = parseSku(k); return it && !it.isFlgs; });
+  const accShelfSkus = allShelfSkus.filter(k => { const it = parseSku(k); return it && it.game === "acc"; });
+
+  // Helper: Impulse Accessory Attach-On (Sleeves, Dice, Binders, Playmats — never steals main sale!)
+  const tryImpulseAccessory = (custName, buyerKind = "card") => {
+    const liveAcc = accShelfSkus.filter(k => (S.shelf[k] || 0) > 0);
+    if (!liveAcc.length) return;
+    let attachP = 0.20 + (flow.spinnerBonus || 0);
+    if (buyerKind === "rpg") attachP *= 1.80;
+    if (wd.accBoost) attachP *= wd.accBoost;
+    if (ev.game === "rpg" && buyerKind === "rpg") attachP *= 1.35;
+    if (ev.game === "bg" && buyerKind === "bg") attachP *= 1.25;
+    if (Math.random() >= Math.min(0.75, attachP)) return;
+
+    // Prefer Dice for RPG buyers, Sleeves/Toploaders/Binders for Card & BG buyers
+    const preferred = liveAcc.filter(k => {
+      const it = parseSku(k);
+      if (buyerKind === "rpg") return it?.kind === "dice";
+      return it?.kind === "sleeves";
+    });
+    const pickSku = randChoice(preferred.length && Math.random() < 0.78 ? preferred : liveAcc);
+    const it = parseSku(pickSku);
+    const preset = S.pricing.acc || 1;
+    const buyP = Math.min(0.98, preset <= 0.96 ? 0.96 : preset <= 1.02 ? 0.88 : (0.72 * loc.markupTol * draw.markupTol * flow.markupTol));
+    if (!it || S.shelf[pickSku] <= 0 || Math.random() > buyP) return;
+    const price = +(getItemLivePrice(pickSku, true) * loyaltyRebate).toFixed(2);
+    S.shelf[pickSku]--;
+    S.cash = +(S.cash + price).toFixed(2);
+    UI.shiftStats.acc = (UI.shiftStats.acc || 0) + price;
+    S.stats.totalRev += price;
+    S.dailyLog.unshift({
+      msg: `🎒 ${custName} grabbed ${it.short || it.name}`,
+      amt: `+${fmtMoney(price)}`, hit: false
+    });
+    if (Math.random() < 0.35) addRep(1);
+  };
 
   for (let i = 0; i < arrivals; i++) {
     UI.shiftStats.customers++;
@@ -4613,7 +5046,6 @@ function simulateOneHour() {
     const baseSinglesChance = (wd.dept === "singles" || wd.dept === "auctions") ? 0.28 : 0.17;
     const singlesChance = Math.min(0.75, baseSinglesChance * loc.singlesMult * draw.singlesMult * flow.singlesMult * (S.conventionToday ? 1.45 : 1.0));
     if (caseItems.length > 0 && Math.random() < singlesChance) {
-      // Weight active Pro Tour/Worlds Meta cards & Gem 10 slabs higher!
       const wCase = caseItems.map(item => {
         const ms = getMetaStatusForCardName(item.name);
         let w = 1.0;
@@ -4645,22 +5077,23 @@ function simulateOneHour() {
           isHtml: true, amt: `+${fmtMoney(val)}`, hit: val >= 20
         });
         addRep(val >= 50 ? 6 : 2);
+        tryImpulseAccessory(cust, "card");
         continue;
       }
     }
 
     // 2. Sealed Pokémon / MTG Shelf Purchase
-    if (!shelfSkus.length) continue;
+    if (!tcgShelfSkus.length) continue;
     const maxBoxes = (loc.maxBoxesPerDay || 2) + (S.conventionToday ? 3 : 0);
     const boxesSold = UI.shiftStats.boxesSold || 0;
     const weighted = [];
-    shelfSkus.forEach(sku => {
+    tcgShelfSkus.forEach(sku => {
       const it = parseSku(sku);
       if (!it || (S.shelf[sku] || 0) <= 0) return;
       const isBigBox = it.packs >= 24 || (it.col && it.packs > 1);
       if (isBigBox && boxesSold >= maxBoxes) return;
       let w = 1.6;
-      if (wd.dept === it.game) w *= wd.mult;
+      if (wd.dept === it.game || wd.dept === "sat_all") w *= wd.mult;
       if (ev.game === it.game || ev.game === "both") w *= (S.staff.host ? 1.55 : 1.30);
       if (loc.id === "strip_mall" && it.game === "pokemon" && getSetStatus(it.set) === "inprint") w *= 1.15;
       if (getSetMetaBoost(it.setId)) w *= 1.45 * loc.metaMult;
@@ -4672,7 +5105,6 @@ function simulateOneHour() {
       if (flow.winSetId && flow.winSetId === it.setId) w *= 1.28;
       else if (flow.winGame && flow.winGame === it.game) w *= 1.12;
       if (it.col) w *= loc.singlesMult * draw.highTicketBonus;
-      // Realistic format frequency: loose packs lead volume, Bundles/ETBs mid, full Booster Boxes rarer big-ticket buys!
       if (isBigBox) w *= 0.08 * Math.min(1.8, loc.highTicketBonus * draw.highTicketBonus);
       else if (it.packs > 1) w *= 0.22;
       const live = getItemLivePrice(sku, true);
@@ -4690,8 +5122,8 @@ function simulateOneHour() {
     if (picked.isBigBox) buyProb *= Math.min(0.95, 0.70 * loc.highTicketBonus);
     if (Math.random() <= buyProb && S.shelf[picked.sku] > 0) {
       const unitPrice = +(getItemLivePrice(picked.sku, true) * loyaltyRebate).toFixed(2);
-      const maxPackQty = (picked.it.packs === 1 && unitPrice < 14 && S.shelf[picked.sku] >= 2 && Math.random() < 0.58)
-        ? Math.min(S.shelf[picked.sku], Math.random() < 0.42 ? 3 : 2) : 1;
+      const maxPackQty = (picked.it.packs === 1 && unitPrice < 14 && S.shelf[picked.sku] >= 2 && Math.random() < 0.50)
+        ? Math.min(S.shelf[picked.sku], Math.random() < 0.35 ? 3 : 2) : 1;
       const total = +(unitPrice * maxPackQty).toFixed(2);
       S.shelf[picked.sku] -= maxPackQty;
       if (picked.isBigBox) UI.shiftStats.boxesSold = (UI.shiftStats.boxesSold || 0) + 1;
@@ -4705,13 +5137,75 @@ function simulateOneHour() {
         amt: `+${fmtMoney(total)}`, hit: total >= 70
       });
       addRep(total >= 50 ? 4 : 1);
+      tryImpulseAccessory(cust, "card");
+    }
+  }
+
+  // 2B. Independent Designer Board Game & TTRPG Walk-In Hobbyists (Net-New Customers!)
+  const maxBg = (loc.maxBgPerDay || 2) + (S.conventionToday ? 2 : 0);
+  if (flow.bgCap > 0 && (UI.shiftStats.bgSold || 0) < maxBg) {
+    const bgSkus = allShelfSkus.filter(k => (S.shelf[k] || 0) > 0 && parseSku(k)?.game === "bg");
+    const bgWdMult = wd.dept === "bg" ? wd.mult : wd.dept === "sat_all" ? 1.20 : 1.0;
+    const bgEvMult = ev.game === "bg" ? (S.staff.host ? 1.55 : 1.35) : 1.0;
+    const bgChance = Math.min(0.85, 0.24 * (S.deptMults.bg || 1) * bgWdMult * bgEvMult * (flow.bgAura || 1) * Math.min(1.4, trafficBoost / 1.15));
+    if (bgSkus.length && Math.random() < bgChance) {
+      const pickSku = randChoice(bgSkus);
+      const it = parseSku(pickSku);
+      const preset = S.pricing.bg || 1;
+      const buyP = Math.min(0.96, preset <= 0.96 ? 0.94 : preset <= 1.02 ? 0.86 : (0.68 * loc.markupTol * draw.markupTol * flow.markupTol));
+      if (it && Math.random() <= buyP) {
+        const cust = randChoice(CUSTOMER_NAMES);
+        UI.shiftStats.customers++;
+        const price = +(getItemLivePrice(pickSku, true) * loyaltyRebate).toFixed(2);
+        S.shelf[pickSku]--;
+        UI.shiftStats.bgSold = (UI.shiftStats.bgSold || 0) + 1;
+        S.cash = +(S.cash + price).toFixed(2);
+        UI.shiftStats.bg = (UI.shiftStats.bg || 0) + price;
+        S.stats.totalRev += price;
+        S.dailyLog.unshift({
+          msg: `🎲 ${cust} bought ${it.name}`,
+          amt: `+${fmtMoney(price)}`, hit: price >= 65
+        });
+        addRep(3);
+        tryImpulseAccessory(cust, "bg");
+      }
+    }
+  }
+
+  const maxRpg = (loc.maxRpgPerDay || 2) + (S.conventionToday ? 2 : 0);
+  if (flow.rpgCap > 0 && (UI.shiftStats.rpgSold || 0) < maxRpg) {
+    const rpgSkus = allShelfSkus.filter(k => (S.shelf[k] || 0) > 0 && parseSku(k)?.game === "rpg");
+    const rpgWdMult = wd.dept === "rpg" ? wd.mult : wd.dept === "sat_all" ? 1.20 : 1.0;
+    const rpgEvMult = ev.game === "rpg" ? (S.staff.host ? 1.55 : 1.35) : 1.0;
+    const rpgChance = Math.min(0.85, 0.24 * (S.deptMults.rpg || 1) * rpgWdMult * rpgEvMult * (flow.rpgAura || 1) * Math.min(1.4, trafficBoost / 1.15));
+    if (rpgSkus.length && Math.random() < rpgChance) {
+      const pickSku = randChoice(rpgSkus);
+      const it = parseSku(pickSku);
+      const preset = S.pricing.rpg || 1;
+      const buyP = Math.min(0.96, preset <= 0.96 ? 0.94 : preset <= 1.02 ? 0.86 : (0.68 * loc.markupTol * draw.markupTol * flow.markupTol));
+      if (it && Math.random() <= buyP) {
+        const cust = randChoice(CUSTOMER_NAMES);
+        UI.shiftStats.customers++;
+        const price = +(getItemLivePrice(pickSku, true) * loyaltyRebate).toFixed(2);
+        S.shelf[pickSku]--;
+        UI.shiftStats.rpgSold = (UI.shiftStats.rpgSold || 0) + 1;
+        S.cash = +(S.cash + price).toFixed(2);
+        UI.shiftStats.rpg = (UI.shiftStats.rpg || 0) + price;
+        S.stats.totalRev += price;
+        S.dailyLog.unshift({
+          msg: `📖 ${cust} bought ${it.name}`,
+          amt: `+${fmtMoney(price)}`, hit: price >= 50
+        });
+        addRep(3);
+        tryImpulseAccessory(cust, "rpg");
+      }
     }
   }
 
   // 3. Play Table Hourly Seat Fees
   const tables = getTablesCount();
   if (tables > 0) {
-    const tableMult = (S.staff.host ? 1.50 : 1.0) * (["Tue","Wed","Fri","Sat"].includes(wd.name) ? 1.35 : 1.0) * loc.tableMult * draw.tableMult * flow.tableMult;
+    const tableMult = (S.staff.host ? 1.50 : 1.0) * (wd.tableBoost || 1.0) * loc.tableMult * draw.tableMult * flow.tableMult;
     const fee = +(tables * (1.6 + Math.random() * 1.2) * tableMult).toFixed(2);
     S.cash = +(S.cash + fee).toFixed(2);
     UI.shiftStats.tables += fee;
@@ -4755,8 +5249,8 @@ function closeShopDay() {
   S.conventionToday = false;
   S.releaseParty = null;
 
-  const st = UI.shiftStats || { pokemon:0, mtg:0, singles:0, online:0, tables:0, customers:0 };
-  const gross = st.pokemon + st.mtg + st.singles + st.online + st.tables;
+  const st = UI.shiftStats || { pokemon:0, mtg:0, bg:0, rpg:0, acc:0, singles:0, online:0, tables:0, customers:0 };
+  const gross = (st.pokemon || 0) + (st.mtg || 0) + (st.bg || 0) + (st.rpg || 0) + (st.acc || 0) + (st.singles || 0) + (st.online || 0) + (st.tables || 0);
   S.dailySummary = {
     day: S.day, weekday: weekdayInfo().full, simDate: S.simDate,
     locName: loc.name, locIcon: loc.icon, wasConv, partyShort,
@@ -4774,7 +5268,8 @@ function startNextDay() {
   S.phase = "morning";
   S.dailySummary = null;
   S.dailyPrompt = null;
-  if (weekdayInfo().name === "Mon") S.weeklyAuctionUsed = false;
+  if (weekdayInfo().name === "Mon") { S.weeklyAuctionUsed = false; S.weeklyCubeUsed = false; }
+  if (weekdayInfo().name === "Fri") S.weeklyCubeUsed = false;
 
   // Tick down multi-day Ad Campaign & Wall of Hits Pack Fever
   if (S.adCampaign) {
@@ -4787,9 +5282,11 @@ function startNextDay() {
   }
   S.releaseParty = null;
 
-  // Detect brand-new historical set releases!
+  // Detect brand-new historical set, Board Game & RPG releases!
   const newlyReleased = SETS_LIST.filter(s => s.date > prevDate && s.date <= S.simDate);
   S.newReleases = newlyReleased.map(s => s.id);
+  const newFlgs = FLGS_CATALOG.filter(x => x.game !== "acc" && x.date > prevDate && x.date <= S.simDate);
+  S.newFlgsReleases = newFlgs.map(x => `${x.game}::${x.id}`);
 
   // Advance grading queue
   let readyCount = 0;
@@ -4813,8 +5310,9 @@ function startNextDay() {
   // Vault extra climate appreciation
   const vaultBoost = (1 + S.upgrades.vaultClimate * 0.40) * evaluateShopFloorplan(S).vaultBonus;
   S.vault.forEach(v => {
+    const flgs = FLGS_BY_SKU[v.sku];
     const set = SETS_BY_ID[v.setId];
-    const isOop = set && getSetStatus(set) === "oop";
+    const isOop = flgs ? (getFlgsItemStatus(flgs) === "oop") : (set && getSetStatus(set) === "oop");
     const paceScale = Math.max(0.23, (S.settings.daysPerShift || 7) / 30);
     const step = (isOop ? 0.015 : 0.004) * vaultBoost * paceScale;
     v.valueMult = +(Math.min(5.0, (v.valueMult || 1) + step)).toFixed(4);
@@ -5033,12 +5531,18 @@ function orderItem(sku, qty) {
   const total = +(getItemWholesale(sku) * qty).toFixed(2);
   if (S.cash < total) return showToast(`Need ${fmtMoney(total)} cash.`);
   S.cash = +(S.cash - total).toFixed(2);
-  const capFree = Math.max(0, getShelfCap() - getShelfUsed());
+  const bucket = it.game === "bg" ? "bg" : it.game === "rpg" ? "rpg" : "tcg";
+  const capMax = bucket === "bg" ? getBgShelfCap() : bucket === "rpg" ? getRpgShelfCap() : getShelfCap();
+  const capFree = Math.max(0, capMax - getShelfUsedByBucket(bucket));
   const toShelf = Math.min(qty, capFree);
   const toBack = qty - toShelf;
   if (toShelf > 0) S.shelf[sku] = (S.shelf[sku] || 0) + toShelf;
   if (toBack > 0) S.backroom[sku] = (S.backroom[sku] || 0) + toBack;
-  showToast(`Ordered ${qty}x ${it.name} (-${fmtMoney(total)})`);
+  if (toShelf === 0 && (bucket === "bg" || bucket === "rpg")) {
+    showToast(`Ordered ${qty}x ${it.name} → Backroom! Build a ${bucket === "bg" ? "Board Game Shelf" : "RPG Bookcase"} in Layout to display.`);
+  } else {
+    showToast(`Ordered ${qty}x ${it.name} (-${fmtMoney(total)})`);
+  }
   saveState();
   renderAll();
 }
@@ -5240,7 +5744,7 @@ function renderTopbar() {
         <div class="shop-icon">${S.shopIcon}</div>
         <div style="min-width:0">
           <div class="shop-title">${esc(S.shopName)}</div>
-          <div class="shop-sub">${dateLbl} · Day ${S.day} (${wd.name}) · Rep Lv.${S.repLevel} (${S.rep}/${S.repLevel===1?75:S.repLevel*120})</div>
+          <div class="shop-sub">${dateLbl} · Day ${S.day} (${wd.name}) · Rep Lv.${S.repLevel} (${S.rep}/${S.repLevel===1?80:S.repLevel*120})</div>
         </div>
       </div>
       <div class="cash-pill">${fmtShort(S.cash)}</div>
@@ -5401,10 +5905,11 @@ function viewLayoutTab() {
   const stashEntries = Object.entries(stashCounts);
 
   const cats = [
-    ["retail", "🪵 Shelves & Cases"],
+    ["retail", "🪵 Cards & Reg"],
+    ["tabletop", "🎲 Board & RPG"],
     ["play", "🏆 Play Hall"],
-    ["backroom", "📦 Backroom & Walls"],
-    ["decor", "✨ Statues & Posters"]
+    ["backroom", "📦 Backroom"],
+    ["decor", "✨ Decor & Rugs"]
   ];
   const catItems = GRID_CATALOG.filter(x => x.cat === UI.gridCat);
   const flowTrafficPct = Math.round((flow.trafficMult - 1) * 100);
@@ -5427,35 +5932,36 @@ function viewLayoutTab() {
       </div>
 
       <div class="grid2" style="gap:6px;margin-bottom:8px;font-size:11px;">
-        <div class="stat-box" style="padding:6px 8px;">🚪 Access <b>${flow.sReach}/30</b> · 🚶 Aisles <b>${flow.sAisle}/25</b></div>
-        <div class="stat-box" style="padding:6px 8px;">🧭 Zoning <b>${flow.sZone}/25</b> · ✨ Vibe <b>${flow.vibePts}/20</b></div>
+        <div class="stat-box" style="padding:6px 8px;">🚪 Access <b>${flow.sReach}/28</b> · 🚶 Aisles <b>${flow.sAisle}/24</b></div>
+        <div class="stat-box" style="padding:6px 8px;">🧭 Zoning <b>${flow.sZone}/28</b> · ✨ Vibe <b>${flow.vibePts}/20</b></div>
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-        <div style="font-size:11.5px;font-weight:800;color:var(--muted);">
-          🪵 ${flow.shelfCap} Shelf · 💎 ${flow.singlesCap} Case · 🏆 ${flow.tablesCount} Tables
+        <div style="font-size:11px;font-weight:800;color:var(--muted);">
+          🪵 ${flow.shelfCap} · 🎲 ${flow.bgCap} BG · 📖 ${flow.rpgCap} RPG · 💎 ${flow.singlesCap} · 🏆 ${flow.tablesCount}
         </div>
         <div style="display:flex;gap:4px;">
           <button class="btn xs ${UI.gridZoom?'primary':''}" onclick="UI.gridZoom=!UI.gridZoom;renderMain()">${UI.gridZoom ? "🔍 Fit" : "🔍 Zoom"}</button>
-          <button class="btn xs" onclick="autoArrangeShopGrid()">✨ Auto</button>
+          <button class="btn xs" onclick="stashAllShopFixtures()">📦 Stash All</button>
         </div>
       </div>
 
       ${UI.gridBrush ? `
         <div class="target-banner" style="margin-bottom:6px;">
           <div style="display:flex;align-items:center;gap:6px;">
-            ${renderMiniShapeHtml(UI.gridBrush.id, UI.gridBrush.rot || 0)}
+            ${renderMiniShapeHtml(UI.gridBrush.id, UI.gridBrush.rot || 0, !!UI.gridBrush.flip)}
             <span>${UI.gridBrush.moveUid ? "Moving" : UI.gridBrush.fromStash ? "Placing" : "Building"} <b>${esc(GRID_ITEM_BY_ID[UI.gridBrush.id]?.name)}</b> — tap a tile!</span>
           </div>
-          <div style="display:flex;gap:4px;">
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
             <button class="btn xs primary" onclick="rotateGridBrush()">🔄 Rotate</button>
+            <button class="btn xs" onclick="flipGridBrush()">⇄ Flip</button>
             <button class="btn xs" onclick="cancelGridSelection()">Cancel</button>
           </div>
         </div>
       ` : selItem && selDef ? `
         <div class="target-banner" style="margin-bottom:6px;background:var(--accent-light);border-color:var(--accent);">
           <div style="display:flex;align-items:center;gap:6px;">
-            ${renderMiniShapeHtml(selItem.id, selItem.rot || 0)}
+            ${renderMiniShapeHtml(selItem.id, selItem.rot || 0, !!selItem.flip)}
             <div>
               <b>${selDef.icon} ${esc(selDef.name)}</b>
               <div style="font-size:10px;font-weight:600;color:var(--muted);">${!selDef.isWall && !selDef.isDoorway && !flow.reachableUids.has(selItem.uid) ? "⛔ Blocked from entrance!" : esc(selDef.desc)}</div>
@@ -5478,12 +5984,13 @@ function viewLayoutTab() {
           ` : ""}
           <div class="btn-row" style="width:100%;margin-top:4px;">
             <button class="btn xs primary" onclick="startMoveSelectedFixture()">↔ Move</button>
-            <button class="btn xs" onclick="rotatePlacedFixture('${selItem.uid}')">🔄 Rotate</button>
+            <button class="btn xs" onclick="rotatePlacedFixture('${selItem.uid}')">🔄 Rot</button>
+            <button class="btn xs" onclick="flipPlacedFixture('${selItem.uid}')">⇄ Flip</button>
             <button class="btn xs" onclick="stashPlacedFixture('${selItem.uid}')">📦 Stash</button>
             <button class="btn xs danger" onclick="sellPlacedFixture('${selItem.uid}')">💵 $${Math.round(selDef.cost * 0.7)}</button>
           </div>
         </div>
-      ` : `<div class="list-meta" style="margin-bottom:4px;">👆 Tap any placed fixture to Move/Rotate/Stash, or pick a piece below to build!</div>`}
+      ` : `<div class="list-meta" style="margin-bottom:4px;">👆 Tap any placed fixture to Move/Rotate/Flip/Stash, or pick a Tetris piece below to build!</div>`}
 
       ${renderGridBoardHtml(true)}
 
@@ -5547,7 +6054,7 @@ function viewLayoutTab() {
           return `
             <div class="fixture-card ${active ? "active" : ""}" onclick="selectGridBrush('${id}',true)">
               <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-                ${renderMiniShapeHtml(id, active ? UI.gridBrush.rot : 0)}
+                ${renderMiniShapeHtml(id, active ? UI.gridBrush.rot : 0, active ? !!UI.gridBrush.flip : false)}
                 <div style="min-width:0;">
                   <div style="font-weight:800;font-size:12.5px;">${d.icon} ${esc(d.name)} <span class="badge amber">x${cnt}</span></div>
                   <div class="list-meta">${esc(d.desc)}</div>
@@ -5563,7 +6070,7 @@ function viewLayoutTab() {
     <div class="card">
       <div class="card-hd" style="margin-bottom:6px;">
         <div class="card-title">🛠️ Buy &amp; Place Tetris Fixtures</div>
-        ${UI.gridBrush ? `<button class="btn xs primary" onclick="rotateGridBrush()">🔄 Rotate Piece</button>` : ""}
+        ${UI.gridBrush ? `<div style="display:flex;gap:4px;"><button class="btn xs primary" onclick="rotateGridBrush()">🔄 Rot</button><button class="btn xs" onclick="flipGridBrush()">⇄ Flip</button></div>` : ""}
       </div>
       <div class="subtabs" style="margin-bottom:8px;">
         ${cats.map(([k, lbl]) => `<button class="pill ${UI.gridCat===k?'active':''}" onclick="UI.gridCat='${k}';renderMain()">${lbl}</button>`).join("")}
@@ -5575,7 +6082,7 @@ function viewLayoutTab() {
         return `
           <div class="fixture-card ${active ? "active" : ""} ${unlocked ? "" : "locked"}" onclick="selectGridBrush('${d.id}',false)">
             <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-              ${renderMiniShapeHtml(d.id, active ? UI.gridBrush.rot : 0)}
+              ${renderMiniShapeHtml(d.id, active ? UI.gridBrush.rot : 0, active ? !!UI.gridBrush.flip : false)}
               <div style="min-width:0;">
                 <div style="font-weight:800;font-size:12.5px;">${d.icon} ${esc(d.name)} ${d.unlockYear ? `<span class="badge ${unlocked?'green':''}">${unlocked ? `✨ ${d.unlockYear}` : `🔒 ${lockWhy}`}</span>` : (!unlocked ? `<span class="badge">🔒 ${lockWhy}</span>` : "")}</div>
                 <div class="list-meta">${esc(d.desc)}</div>
@@ -6032,17 +6539,25 @@ function viewShopFloor() {
     </div>
   ` : "";
 
-  const deptCounts = { pokemon: 0, mtg: 0 };
+  const deptCounts = { pokemon: 0, mtg: 0, bg: 0, rpg: 0, acc: 0 };
   for (const [sku, q] of Object.entries(S.shelf)) {
     const it = parseSku(sku);
-    if (q > 0 && it) deptCounts[it.game] += q;
+    if (q > 0 && it && deptCounts[it.game] !== undefined) deptCounts[it.game] += q;
   }
+  const fl = evaluateShopFloorplan(S);
 
   const depts = [
     { id:"pokemon", icon:"🃏", name:"Pokémon TCG Sealed", count: deptCounts.pokemon },
     { id:"mtg", icon:"🧙", name:"Magic: The Gathering Sealed", count: deptCounts.mtg },
+    { id:"acc", icon:"🎒", name:"Accessories (Sleeves & Dice)", count: deptCounts.acc },
     { id:"singles", icon:"💎", name:"Glass Singles & Slabs Case", count: `${caseUsed}/${getCaseCap()}` }
   ];
+  if (hasDistLicense("bg") || fl.bgCap > 0 || deptCounts.bg > 0) {
+    depts.push({ id:"bg", icon:"🎲", name:"Designer Board Games", count: `${deptCounts.bg}/${fl.bgCap}` });
+  }
+  if (hasDistLicense("rpg") || fl.rpgCap > 0 || deptCounts.rpg > 0) {
+    depts.push({ id:"rpg", icon:"📖", name:"Tabletop RPG Books", count: `${deptCounts.rpg}/${fl.rpgCap}` });
+  }
 
   return `
     <div class="ticker">
@@ -6071,6 +6586,17 @@ function viewShopFloor() {
 
     ${renderPendingPrizesBanner()}
     ${newRelHtml}
+    ${(S.newFlgsReleases && S.newFlgsReleases.length) ? `
+      <div class="card" style="border-color:var(--accent2);background:var(--accent2-light);">
+        <div class="card-hd" style="margin-bottom:4px;">
+          <div class="card-title">🎲 New Tabletop Release${S.newFlgsReleases.length > 1 ? "s" : ""} (${formatPrettyDate(S.simDate)})!</div>
+          <button class="btn xs amber" onclick="UI.orderSub='dist';UI.distGame='${FLGS_BY_SKU[S.newFlgsReleases[0]]?.game || "bg"}';switchTab('order')">Order</button>
+        </div>
+        <div style="font-size:12px;font-weight:700;">
+          ${S.newFlgsReleases.map(sk => { const x = FLGS_BY_SKU[sk]; return x ? `${x.game === "bg" ? "🎲" : "📖"} ${esc(x.name)} (${fmtMoney(x.msrp)})` : ""; }).filter(Boolean).join(" · ")}
+        </div>
+      </div>
+    ` : ""}
     ${renderMoversBlock()}
 
     <div class="card">
@@ -6141,7 +6667,7 @@ function viewShopFloor() {
       <select class="input" style="font-size:13px;padding:9px;margin-bottom:9px;" onchange="setPlayEvent(this.value)">
         ${PLAY_EVENTS.map(ev => `<option value="${ev.id}" ${S.playEvent===ev.id?'selected':''}>${esc(ev.name)} — ${esc(ev.desc)}</option>`).join("")}
       </select>
-      <button class="btn amber sm block" onclick="UI.ripSub='draft';switchTab('rip')">🏆 Host &amp; Play 301-Card Powered Classic Cube Draft</button>
+      <button class="btn amber sm block" onclick="UI.ripSub='draft';switchTab('rip')">🏆 ${wd.name==="Fri" ? "FNM LIVE! Play Weekly 301 Cube Draft" : "301 Powered Classic Cube (Fridays Only)"}</button>
     </div>
 
     ${(S.cash < 150 || shelfUsed > 0) ? `
@@ -6177,7 +6703,7 @@ function viewOrder() {
 }
 
 function viewLicensesTab() {
-  const repNeed = S.repLevel === 1 ? 75 : S.repLevel * 120;
+  const repNeed = S.repLevel === 1 ? 80 : S.repLevel * 120;
   const repPct = Math.min(100, Math.round(((S.rep || 0) / repNeed) * 100));
   const loc = getCurrentLocation();
   return `
@@ -6190,7 +6716,7 @@ function viewLicensesTab() {
         <span class="badge green">Rep Lv.${S.repLevel}</span>
       </div>
       <div style="font-size:11.5px;color:var(--muted);font-weight:700;">
-        Progress to Rep Lv.${S.repLevel + 1}: <b>${S.rep}/${repNeed}</b> (${repPct}%) · ${loc.icon} ${esc(loc.short)} Box Demand: <b>${loc.maxBoxesPerDay || 2}/day</b>
+        Rep Lv.${S.repLevel + 1}: <b>${S.rep}/${repNeed}</b> (${repPct}%) · ${loc.icon} Caps: <b>${loc.maxBoxesPerDay || 2} Box / ${loc.maxBgPerDay || 2} BG / ${loc.maxRpgPerDay || 2} RPG</b>
       </div>
       <div class="prog-bar"><div class="prog-fill" style="width:${repPct}%;background:var(--accent2);"></div></div>
     </div>
@@ -6201,7 +6727,7 @@ function viewLicensesTab() {
           <b>🃏 Tier 0: Starter Booster Account</b>
           <span class="badge green">ACTIVE</span>
         </div>
-        <div class="list-meta" style="margin-top:2px;">In-Print Loose Booster Packs (44% wholesale margin) — unlocked Day 1!</div>
+        <div class="list-meta" style="margin-top:2px;">In-Print Loose Booster Packs (44% whls) + Sleeves &amp; Dice Accessories (50% whls) — unlocked Day 1!</div>
       </div>
 
       ${DIST_LICENSES.map(l => {
@@ -6231,6 +6757,125 @@ function viewLicensesTab() {
 }
 
 function viewDistributor() {
+  const discActive = S.news.some(n => n.target === "inprint_disc");
+  const pkCnt = SETS_LIST.filter(s => s.game === "pokemon" && isSetReleased(s)).length;
+  const mtgCnt = SETS_LIST.filter(s => s.game === "mtg" && isSetReleased(s)).length;
+  const bgCnt = FLGS_CATALOG.filter(x => x.game === "bg" && isFlgsItemReleased(x)).length;
+  const rpgCnt = FLGS_CATALOG.filter(x => x.game === "rpg" && isFlgsItemReleased(x)).length;
+  const accCnt = FLGS_CATALOG.filter(x => x.game === "acc" && isFlgsItemReleased(x)).length;
+
+  const gamePills = `
+    <div class="subtabs">
+      <button class="pill ${UI.distGame==='pokemon'?'active':''}" onclick="UI.distGame='pokemon';UI.distSeries='all';UI.distPage=1;renderMain()">🃏 Pokémon (${pkCnt})</button>
+      <button class="pill ${UI.distGame==='mtg'?'active':''}" onclick="UI.distGame='mtg';UI.distSeries='all';UI.distPage=1;renderMain()">🧙 Magic (${mtgCnt})</button>
+      <button class="pill ${UI.distGame==='acc'?'active':''}" onclick="UI.distGame='acc';UI.distPage=1;renderMain()">🎒 Acc (${accCnt})</button>
+      <button class="pill ${UI.distGame==='bg'?'active':''}" onclick="UI.distGame='bg';UI.distPage=1;renderMain()">🎲 Board (${bgCnt})${hasDistLicense("bg")?"":" 🔒"}</button>
+      <button class="pill ${UI.distGame==='rpg'?'active':''}" onclick="UI.distGame='rpg';UI.distPage=1;renderMain()">📖 RPG (${rpgCnt})${hasDistLicense("rpg")?"":" 🔒"}</button>
+    </div>
+  `;
+
+  // Handle FLGS tabs (Accessories, Designer Board Games, Tabletop RPGs)
+  if (["acc","bg","rpg"].includes(UI.distGame)) {
+    const gKey = UI.distGame;
+    const gName = gKey === "acc" ? "🎒 Accessories (Sleeves & Dice)" : gKey === "bg" ? "🎲 Designer Board Games" : "📖 Tabletop RPG Books";
+    const licOk = gKey === "acc" || hasDistLicense(gKey);
+    const shelfCap = gKey === "bg" ? getBgShelfCap() : gKey === "rpg" ? getRpgShelfCap() : getShelfCap();
+    const shelfUsed = gKey === "bg" ? getShelfUsedByBucket("bg") : gKey === "rpg" ? getShelfUsedByBucket("rpg") : getShelfUsedByBucket("tcg");
+
+    const q = UI.distSearch.trim().toLowerCase();
+    let list = FLGS_CATALOG.filter(x => {
+      if (x.game !== gKey || !isFlgsItemReleased(x)) return false;
+      const st = getFlgsItemStatus(x);
+      if (gKey === "rpg") {
+        if (UI.distStatus === "inprint" && st !== "inprint") return false;
+        if (UI.distStatus === "oop" && st !== "oop") return false;
+      }
+      if (q && !(x.name.toLowerCase().includes(q) || String(x.year).includes(q) || x.sub.toLowerCase().includes(q))) return false;
+      return true;
+    }).sort((a,b) => b.date.localeCompare(a.date));
+
+    const perPage = 8;
+    const totalPages = Math.max(1, Math.ceil(list.length / perPage));
+    if (UI.distPage > totalPages) UI.distPage = totalPages;
+    const pageItems = list.slice((UI.distPage - 1) * perPage, UI.distPage * perPage);
+
+    return `
+      ${gamePills}
+      <div class="card">
+        <div class="card-hd" style="margin-bottom:6px;">
+          <div>
+            <div class="card-title">${gName} (${formatPrettyDate(getEffectiveDate())})</div>
+            <div class="card-sub">${gKey === "acc" ? "Day 1 high-margin impulse add-ons — shoppers grab these alongside cards & RPGs!" : `Dedicated Shelf Space: ${shelfUsed}/${shelfCap} slots${shelfCap === 0 ? " (build shelf in Layout!)" : ""}`}</div>
+          </div>
+          ${discActive ? `<span class="badge green">🏷️ 10% Off!</span>` : `<span class="badge">${list.length} items</span>`}
+        </div>
+
+        ${!licOk ? `
+          <div class="stat-box" style="margin-bottom:8px;border:1.5px solid var(--accent2);background:var(--accent2-light);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="font-size:12px;">🔒 Requires <b>${gKey === "bg" ? "Board Game Distributor" : "TTRPG Publisher Account"}</b> (Rep Lv.3 · $160)</div>
+            <button class="btn xs amber" onclick="UI.orderSub='licenses';renderMain()">📜 Licenses</button>
+          </div>
+        ` : (gKey !== "acc" && shelfCap === 0) ? `
+          <div class="stat-box" style="margin-bottom:8px;border:1.5px solid var(--accent);background:var(--accent-light);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="font-size:12px;">🪵 Place a <b>${gKey === "bg" ? "Board Game Shelf" : "RPG Bookcase"}</b> in Layout → 🎲 Board &amp; RPG to sell these on the floor!</div>
+            <button class="btn xs primary" onclick="UI.shopSub='layout';UI.gridCat='tabletop';switchTab('shop')">🗺️ Layout</button>
+          </div>
+        ` : ""}
+
+        ${gKey === "rpg" ? `
+          <div class="subtabs" style="margin-bottom:8px;">
+            <button class="pill ${UI.distStatus==='inprint'?'active':''}" onclick="UI.distStatus='inprint';UI.distPage=1;renderMain()">🟢 In Print</button>
+            <button class="pill ${UI.distStatus==='oop'?'active':''}" onclick="UI.distStatus='oop';UI.distPage=1;renderMain()">🔒 Retired Ed. (OOP)</button>
+            <button class="pill ${UI.distStatus==='all'?'active':''}" onclick="UI.distStatus='all';UI.distPage=1;renderMain()">All Released</button>
+          </div>
+        ` : ""}
+
+        <input class="input" style="font-size:12.5px;padding:8px;margin-bottom:8px;" placeholder="Search title or year..." value="${esc(UI.distSearch)}" oninput="UI.distSearch=this.value;UI.distPage=1;renderMain()">
+
+        ${pageItems.length ? pageItems.map(item => {
+          const sku = `${item.game}::${item.id}`;
+          const st = getFlgsItemStatus(item);
+          const cost = getItemWholesale(sku);
+          const msrp = getItemLivePrice(sku, false);
+          const own = (S.shelf[sku] || 0) + (S.backroom[sku] || 0);
+          const reqLicId = getRequiredLicenseForSku(sku);
+          const canOrder = !reqLicId || hasDistLicense(reqLicId);
+          const reqLicObj = reqLicId ? DIST_LICENSES.find(l => l.id === reqLicId) : null;
+          const isNewLaunch = (item.game === "bg" || item.game === "rpg") && st === "inprint" && monthsBetween(item.date, getEffectiveDate()) <= 12;
+          return `
+            <div class="set-card-row" style="border-left-color:${item.accent};${canOrder ? "" : "opacity:0.68;"}">
+              <div class="list-row" style="padding:2px 0;">
+                <div class="list-left">
+                  <div style="font-weight:800;font-size:13px;">
+                    ${esc(item.name)} <span style="font-size:11px;color:var(--muted);">(${item.year})</span>
+                    ${st === "oop" ? `<span class="badge amber">OOP ${getFlgsOopMult(item)}x</span>` : isNewLaunch ? `<span class="badge green">🔥 Launch +15%</span>` : ""}
+                  </div>
+                  <div class="list-meta">${esc(item.sub)} · Buy <b>${fmtMoney(cost)}</b> → Mkt ${fmtMoney(msrp)} · Own: <b>${own}</b></div>
+                </div>
+                ${canOrder ? `
+                  <div style="display:flex;gap:4px;flex-shrink:0;">
+                    <button class="btn xs primary" onclick="orderItem('${sku}',1)">+1</button>
+                    <button class="btn xs" onclick="orderItem('${sku}',${gKey === "acc" ? 5 : 3})">+${gKey === "acc" ? 5 : 3}</button>
+                  </div>
+                ` : `
+                  <button class="btn xs amber" style="flex-shrink:0;" onclick="UI.orderSub='licenses';renderMain()">🔒 ${reqLicObj ? `Lv.${reqLicObj.minRep}` : "Lic"}</button>
+                `}
+              </div>
+            </div>
+          `;
+        }).join("") : `<div style="text-align:center;color:var(--muted);padding:16px;font-size:12.5px;">No released titles match this filter yet — advance your calendar to unlock more classics!</div>`}
+
+        ${totalPages > 1 ? `
+          <div class="card-hd" style="margin-top:8px;margin-bottom:0;">
+            <button class="btn xs" onclick="UI.distPage=Math.max(1,UI.distPage-1);renderMain()" ${UI.distPage<=1?"disabled":""}>◀ Prev</button>
+            <span style="font-weight:800;font-size:12px;">Page ${UI.distPage} / ${totalPages}</span>
+            <button class="btn xs" onclick="UI.distPage=Math.min(${totalPages},UI.distPage+1);renderMain()" ${UI.distPage>=totalPages?"disabled":""}>Next ▶</button>
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
   const releasedGame = SETS_LIST.filter(s => s.game === UI.distGame && isSetReleased(s));
   const seriesList = [...new Set(releasedGame.map(s => s.series))];
   if (UI.distSeries !== "all" && !seriesList.includes(UI.distSeries)) UI.distSeries = "all";
@@ -6249,16 +6894,9 @@ function viewDistributor() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   if (UI.distPage > totalPages) UI.distPage = totalPages;
   const pageSets = filtered.slice((UI.distPage - 1) * perPage, UI.distPage * perPage);
-  const discActive = S.news.some(n => n.target === "inprint_disc");
-
-  const pkCnt = SETS_LIST.filter(s => s.game === "pokemon" && isSetReleased(s)).length;
-  const mtgCnt = SETS_LIST.filter(s => s.game === "mtg" && isSetReleased(s)).length;
 
   return `
-    <div class="subtabs">
-      <button class="pill ${UI.distGame==='pokemon'?'active':''}" onclick="UI.distGame='pokemon';UI.distSeries='all';UI.distPage=1;renderMain()">🃏 Pokémon (${pkCnt})</button>
-      <button class="pill ${UI.distGame==='mtg'?'active':''}" onclick="UI.distGame='mtg';UI.distSeries='all';UI.distPage=1;renderMain()">🧙 Magic (${mtgCnt})</button>
-    </div>
+    ${gamePills}
 
     <div class="card">
       <div class="card-hd" style="margin-bottom:8px;">
@@ -6336,12 +6974,14 @@ function viewDistributor() {
 function viewStockManager() {
   const allSkus = new Set([...Object.keys(S.shelf), ...Object.keys(S.backroom)]);
   const rows = [...allSkus].filter(sku => ((S.shelf[sku] || 0) + (S.backroom[sku] || 0)) > 0 && parseSku(sku));
+  const bgCap = getBgShelfCap(), rpgCap = getRpgShelfCap();
+  const icoFor = (g) => g === "pokemon" ? "🃏" : g === "mtg" ? "🧙" : g === "bg" ? "🎲" : g === "rpg" ? "📖" : "🎒";
   return `
     <div class="card">
       <div class="card-hd">
         <div>
-          <div class="card-title">Shelves (${getShelfUsed()}/${getShelfCap()}) & Backroom</div>
-          <div class="card-sub">Rip sealed packs/boxes, lock them in your OOP Vault, or refill shelves.</div>
+          <div class="card-title">Shelves &amp; Backroom Inventory</div>
+          <div class="card-sub">🪵 Cards/Acc: ${getShelfUsed()}/${getShelfCap()}${bgCap ? ` · 🎲 BG: ${getShelfUsedByBucket("bg")}/${bgCap}` : ""}${rpgCap ? ` · 📖 RPG: ${getShelfUsedByBucket("rpg")}/${rpgCap}` : ""}</div>
         </div>
         <button class="btn xs primary" onclick="autoFillShelves()">Auto-Fill</button>
       </div>
@@ -6349,16 +6989,18 @@ function viewStockManager() {
         const it = parseSku(sku);
         const sh = S.shelf[sku] || 0, bk = S.backroom[sku] || 0;
         const ripSrc = bk > 0 ? "backroom" : "shelf";
+        const canRip = !it.isFlgs;
+        const canVault = !it.isFlgs || it.game === "rpg";
         return `
           <div class="list-row">
             <div class="list-left">
-              <div class="list-name">${it.game === "pokemon" ? "🃏" : "🧙"} ${esc(it.name)}</div>
+              <div class="list-name">${icoFor(it.game)} ${esc(it.name)}</div>
               <div class="list-meta">Shelf: <b>${sh}</b> · Backroom: <b>${bk}</b> · Mkt ${fmtMoney(getItemLivePrice(sku, false))}</div>
             </div>
             <div style="display:flex;gap:4px;">
-              <button class="btn xs amber" onclick="startRip('${sku}','${ripSrc}')">✨ Rip</button>
-              ${it.packs === 1 && (sh + bk) >= 2 ? `<button class="btn xs primary" onclick="openMultiRipPicker('${sku}','owned')">📦 X</button>` : ""}
-              <button class="btn xs" onclick="moveStockToVault('${sku}','${ripSrc}')">🔐</button>
+              ${canRip ? `<button class="btn xs amber" onclick="startRip('${sku}','${ripSrc}')">✨ Rip</button>` : ""}
+              ${canRip && it.packs === 1 && (sh + bk) >= 2 ? `<button class="btn xs primary" onclick="openMultiRipPicker('${sku}','owned')">📦 X</button>` : ""}
+              ${canVault ? `<button class="btn xs" onclick="moveStockToVault('${sku}','${ripSrc}')">🔐</button>` : ""}
             </div>
           </div>
         `;
@@ -6389,7 +7031,7 @@ function viewVault() {
               <div class="list-meta">Cost ${fmtMoney(v.boughtPrice)} → Value <b style="color:var(--accent)">${fmtMoney(curVal)}</b> (${gainPct >= 0 ? "+" : ""}${gainPct}%)</div>
             </div>
             <div style="display:flex;gap:4px;">
-              <button class="btn xs amber" onclick="startRip('${v.sku}','vault','${v.uid}')">✨ Rip</button>
+              ${it && !it.isFlgs ? `<button class="btn xs amber" onclick="startRip('${v.sku}','vault','${v.uid}')">✨ Rip</button>` : ""}
               <button class="btn xs" onclick="unvaultToShelf('${v.uid}')">Shelf</button>
               ${!v.auction ? `<button class="btn xs primary" onclick="consignToAuction('vault','${v.uid}')">🔨</button>` : ""}
             </div>
@@ -6428,7 +7070,7 @@ function viewRipPacks() {
   const seen = new Set([...Object.keys(S.backroom), ...Object.keys(S.shelf)]);
   seen.forEach(sku => {
     const it = parseSku(sku);
-    if (!it) return;
+    if (!it || it.isFlgs) return;
     const bk = S.backroom[sku] || 0, sh = S.shelf[sku] || 0;
     if (bk + sh > 0) owned.push({ sku, it, bk, sh });
   });
@@ -7374,6 +8016,9 @@ function openClosingModal() {
         </div>
         <div class="list-row"><span>🃏 Pokémon Sealed</span><b>${fmtMoney(s.pokemon)}</b></div>
         <div class="list-row"><span>🧙 Magic: The Gathering Sealed</span><b>${fmtMoney(s.mtg)}</b></div>
+        ${(s.bg || 0) > 0 ? `<div class="list-row"><span>🎲 Designer Board Games</span><b>${fmtMoney(s.bg)}</b></div>` : ""}
+        ${(s.rpg || 0) > 0 ? `<div class="list-row"><span>📖 Tabletop RPG Books</span><b>${fmtMoney(s.rpg)}</b></div>` : ""}
+        ${(s.acc || 0) > 0 ? `<div class="list-row"><span>🎒 Accessories (Sleeves &amp; Dice)</span><b>${fmtMoney(s.acc)}</b></div>` : ""}
         <div class="list-row"><span>💎 Glass Singles & Online</span><b>${fmtMoney(s.singles + s.online)}</b></div>
         <div class="list-row"><span>🏆 Play Table Seat Fees</span><b>${fmtMoney(s.tables)}</b></div>
         <div class="list-row" style="color:var(--muted);"><span>${esc(s.locIcon || "🏘️")} ${esc(s.locName || "Shop")} Rent, Utilities &amp; Wages</span><span>-${fmtMoney((s.rent || 0) + s.utilities + s.wages)}</span></div>
@@ -7976,6 +8621,7 @@ function renderStartScreen() {
           <span class="badge">🃏 ${pkSets} Pokémon Sets</span>
           <span class="badge">🧙 ${mtgSets} MTG Sets</span>
           <span class="badge">📘 ${totalCards} Cards</span>
+          <span class="badge">🎲 Board &amp; RPG History</span>
           <span class="badge">🗺️ Tetris Shop Grid</span>
           <span class="badge">🏆 301 Powered Cube</span>
           <span class="badge">🏅 1–10 Grading</span>
@@ -8194,14 +8840,28 @@ function shuffleArr(arr) {
 function viewDraftLobby() {
   const prizeSet = getNewestReleasedMtgSet();
   const w = S.stats.draftWins || 0, l = S.stats.draftLosses || 0;
+  const wd = weekdayInfo();
+  const isFri = wd.name === "Fri";
+  const sandbox = !!S.settings.sandboxAll;
+  const usedThisFri = !!S.weeklyCubeUsed;
+  const canFire = (sandbox || (isFri && !usedThisFri)) && S.cash >= CUBE_ENTRY_FEE;
+  const daysToFri = (4 - ((S.day - 1) % 7) + 7) % 7;
+  const btnLbl = sandbox
+    ? `🏆 Start 8-Player Cube Draft ($${CUBE_ENTRY_FEE})`
+    : !isFri
+    ? `🔒 Friday Night Magic Only (${daysToFri === 1 ? "Tomorrow!" : `in ${daysToFri}d`})`
+    : usedThisFri
+    ? `✅ FNM Cube Completed — Next Friday!`
+    : `🏆 Fire Friday Night Cube Draft ($${CUBE_ENTRY_FEE})`;
+
   return `
     <div class="card" style="border-top:4px solid #eab308;">
       <div class="card-hd">
         <div>
           <div class="card-title">🏆 301-Card Powered Classic Cube</div>
-          <div class="card-sub">1993 Alpha through 2002 Judgment — Power Nine, Duals, Tempest, Urza's, Invasion &amp; Odyssey (feat. Hapless Researcher!).</div>
+          <div class="card-sub">Weekly Friday Night Magic feature (1993 Alpha–2002 Judgment, feat. Hapless Researcher!).</div>
         </div>
-        <span class="badge amber">🥇 ${S.stats.draftTrophies || 0}</span>
+        <span class="badge ${isFri && !usedThisFri ? "green" : "amber"}">${isFri && !usedThisFri ? "FNM LIVE!" : `🥇 ${S.stats.draftTrophies || 0}`}</span>
       </div>
 
       <div class="stat-box" style="margin-bottom:10px;">
@@ -8210,14 +8870,14 @@ function viewDraftLobby() {
           <span style="color:var(--accent);">${fmtMoney(CUBE_ENTRY_FEE)} Entry</span>
         </div>
         <div class="list-meta">
-          100% real printed rules · True Stack, Instant &amp; Combat Trick windows, Madness, Flashback, Threshold, Echo, Buyback &amp; Activated Abilities.
+          📅 <b>Schedule:</b> Fires once every <b>Friday Night Magic</b> (Today is ${wd.full}${sandbox ? " · Sandbox Unlocked" : ""}).
           <br>🎁 Prizes: Real <b>${prizeSet ? esc(prizeSet.name) + " (" + prizeSet.year + ")" : "Current Block MTG"}</b> Packs!
         </div>
       </div>
 
       <div class="btn-row">
-        <button class="btn primary" style="min-height:46px;font-size:14.5px;" onclick="launchClassicCubeDraft()" ${S.cash < CUBE_ENTRY_FEE ? "disabled" : ""}>
-          🏆 Start 8-Player Cube Draft ($${CUBE_ENTRY_FEE})
+        <button class="btn ${canFire ? "primary" : ""}" style="min-height:46px;font-size:14px;" onclick="launchClassicCubeDraft()" ${canFire ? "" : "disabled"}>
+          ${btnLbl}
         </button>
         <button class="btn" style="flex:0 0 auto;" onclick="openCubeBrowser()">📖 Browse 301</button>
       </div>
@@ -8326,8 +8986,13 @@ function scoreCubeCard(card, colorWeights, pickNum) {
 }
 
 function launchClassicCubeDraft() {
+  if (!S.settings.sandboxAll) {
+    if (weekdayInfo().name !== "Fri") return showToast("🏆 The 301 Classic Cube fires exclusively on Friday Night Magic!");
+    if (S.weeklyCubeUsed) return showToast("Already played this week's FNM Cube Draft — come back next Friday!");
+  }
   if (S.cash < CUBE_ENTRY_FEE) return showToast(`Need ${fmtMoney(CUBE_ENTRY_FEE)} to enter the House Cube pod.`);
   S.cash = +(S.cash - CUBE_ENTRY_FEE).toFixed(2);
+  if (!S.settings.sandboxAll) S.weeklyCubeUsed = true;
   const prizeSet = getNewestReleasedMtgSet();
 
   const shuffledCube = shuffleArr(CUBE_301);
