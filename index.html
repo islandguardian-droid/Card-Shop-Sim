@@ -780,7 +780,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.2";
+const APP_VERSION = "v3.3";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1598,7 +1598,194 @@ function normCardKey(name) {
   return String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+
+// =====================================================================
+// ALTERNATE HISTORY / RANDOM META & B&R GENERATOR (v3.3)
+// =====================================================================
+const ALT_META_ROLES = [
+  "Breakout Engine", "Combo Piece", "Format Staple", "Sleeper Tech",
+  "Tournament Boss", "Control Lock", "Aggro Star", "Draw Engine",
+  "Win Condition", "Toolbox Star"
+];
+const ALT_MTG_FORMATS = ["Alt Pro Tour", "Alt Standard", "Alt Extended", "Alt Grand Prix"];
+const ALT_PK_FORMATS = ["Alt Pokémon Worlds", "Alt Regionals", "Alt Modified", "Alt League Tour"];
+
+function isRandomMetaMode(st = S) {
+  return (st?.settings?.metaMode || "historical") === "random";
+}
+
+function getAllMetaEras(st = S) {
+  if (isRandomMetaMode(st)) {
+    if (!Array.isArray(st.randomMetaEras)) st.randomMetaEras = [];
+    return st.randomMetaEras;
+  }
+  return PRO_META_ERAS;
+}
+
+function generateRandomMetaSeason(game, startIso, st = S) {
+  // Pick released sets for this game as of startIso (preferring In-Print sets)
+  const relSets = SETS_LIST
+    .filter(s => s.game === game && s.date <= startIso)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  if (!relSets.length) return null;
+
+  const inPrint = relSets.filter(s => monthsBetween(s.date, startIso) <= 24);
+  const poolSets = inPrint.length ? inPrint : relSets.slice(0, 4);
+  const pickedSets = [...poolSets].sort(() => Math.random() - 0.5).slice(0, Math.min(3, poolSets.length));
+  // Always bias toward including the newest released set so fresh releases feel exciting
+  if (!pickedSets.some(s => s.id === poolSets[0].id) && Math.random() < 0.72) {
+    pickedSets[0] = poolSets[0];
+  }
+  const setIds = pickedSets.map(s => s.id);
+  const setIdSet = new Set(setIds);
+
+  // Build candidate card pool strictly from real released cards in those sets!
+  const candidates = [];
+  const seenNames = new Set();
+  const pushCand = (obj) => {
+    if (!obj || !obj.name) return;
+    const nk = normCardKey(obj.name);
+    if (!nk || seenNames.has(nk)) return;
+    // Skip basic lands / basic energy so metas feel genuinely spicy
+    if (["plains","island","swamp","mountain","forest","grassenergy","fireenergy","waterenergy","lightningenergy","psychicenergy","fightingenergy","darknessenergy","metalenergy","fairyenergy"].includes(nk)) return;
+    seenNames.add(nk);
+    candidates.push(obj);
+  };
+
+  // 1. Pull from CHASE_INDEX for our picked sets
+  CHASE_INDEX.forEach(r => {
+    if (setIdSet.has(r[0])) {
+      pushCand({ setId: r[0], num: String(r[1]), name: String(r[2]), rar: String(r[3]), type: String(r[4]), base: Number(r[5]) || 8 });
+    }
+  });
+  // 2. Mix in any loaded SET_CARDS_CACHE cards (adds genuine sleeper commons/uncommons/rares!)
+  setIds.forEach(sid => {
+    const list = SET_CARDS_CACHE[sid];
+    if (list && list.length) {
+      const sample = [...list].sort(() => Math.random() - 0.5).slice(0, 14);
+      sample.forEach(c => pushCand({ setId: sid, num: c.num, name: c.name, rar: c.rar, type: c.type, base: Number(c.base) || 1.5 }));
+    }
+  });
+  // 3. If pool is still small (< 6 cards), expand across all released CHASE_INDEX for that game
+  if (candidates.length < 6) {
+    const broadRelIds = new Set(relSets.slice(0, 8).map(s => s.id));
+    CHASE_INDEX.forEach(r => {
+      if (broadRelIds.has(r[0])) {
+        pushCand({ setId: r[0], num: String(r[1]), name: String(r[2]), rar: String(r[3]), type: String(r[4]), base: Number(r[5]) || 8 });
+      }
+    });
+  }
+  // 4. Final fallback to released META_CARD_DB entries for that game (guarantees Jan 1999 always has rich cards)
+  if (candidates.length < 5) {
+    Object.entries(META_CARD_DB).forEach(([nm, row]) => {
+      const sid = row[4];
+      const sObj = SETS_BY_ID[sid];
+      if (sObj && sObj.game === game && sObj.date <= startIso) {
+        pushCand({ setId: sid, num: "META", name: nm, rar: game === "pokemon" ? "H" : "R", type: row[0], base: Number(row[5]) || 10 });
+      }
+    });
+  }
+
+  if (!candidates.length) return null;
+
+  // Shuffle & pick 5-7 breakout cards for this alternate-history season
+  const shuffled = [...candidates].sort(() => Math.random() - 0.5);
+  const count = Math.min(shuffled.length, 5 + Math.floor(Math.random() * 3));
+  const pickedCards = shuffled.slice(0, count).map((c, idx) => ({
+    name: c.name,
+    mult: +(1.65 + Math.random() * 0.85 + (idx === 0 ? 0.15 : 0)).toFixed(2),
+    role: randChoice(ALT_META_ROLES),
+    setId: c.setId, num: c.num, type: c.type, rar: c.rar, base: c.base
+  })).sort((a, b) => b.mult - a.mult);
+
+  // Season spans 6 to 10 months
+  const durDays = 185 + Math.floor(Math.random() * 115);
+  const endIso = addDaysToIso(startIso, durDays);
+  const yr = startIso.slice(0, 4);
+  const lead1 = pickedCards[0]?.name || "Breakout";
+  const lead2 = pickedCards[1]?.name || "Tech";
+  const format = randChoice(game === "pokemon" ? ALT_PK_FORMATS : ALT_MTG_FORMATS);
+  const setLabel = pickedSets.map(s => s.short).slice(0, 2).join(" & ");
+  const title = `${yr} ${lead1} & ${lead2}`;
+  const summary = `Alternate-history ${format} shakeup! ${lead1} and ${lead2} decks built around ${setLabel} are sweeping local & pro tables.`;
+
+  // ~48% chance of a random B&R Ban strictly taken from this season's active meta cards!
+  let ban = null;
+  if (Math.random() < 0.48 && pickedCards.length >= 2) {
+    const numBan = (Math.random() < 0.40 && pickedCards.length >= 3) ? 2 : 1;
+    // Weight top-surging meta cards slightly higher, while still allowing surprise picks
+    const banPool = [...pickedCards];
+    const banCards = [];
+    for (let i = 0; i < numBan && banPool.length; i++) {
+      const topBias = Math.min(banPool.length, 4);
+      const idx = Math.floor(Math.random() * topBias);
+      banCards.push(banPool.splice(idx, 1)[0].name);
+    }
+    const rumorOffset = 45 + Math.floor(Math.random() * Math.max(25, Math.floor(durDays * 0.30)));
+    const banOffset = rumorOffset + 28 + Math.floor(Math.random() * 28);
+    const rumorDate = addDaysToIso(startIso, rumorOffset);
+    const banDate = addDaysToIso(startIso, Math.min(durDays - 14, banOffset));
+    const crashEnd = addDaysToIso(banDate, 140 + Math.floor(Math.random() * 55));
+    const crashMult = +(0.42 + Math.random() * 0.12).toFixed(2);
+    const banListTxt = banCards.join(" & ");
+    ban = {
+      rumorDate, banDate, crashEnd, cards: banCards, crashMult,
+      note: `Emergency Alt-B&R: ${banListTxt} ${banCards.length > 1 ? "banned" : "banned"} in ${format}!`
+    };
+  }
+
+  return {
+    id: `alt_${game}_${startIso.replace(/-/g, "")}_${uid().slice(0, 4)}`,
+    game, title, format, start: startIso, end: endIso,
+    sets: setIds, summary, cards: pickedCards, ban, isRandom: true
+  };
+}
+
+function ensureRandomMetaErasForDate(refIso = getEffectiveDate(), st = S) {
+  if (!isRandomMetaMode(st)) return [];
+  if (!Array.isArray(st.randomMetaEras)) st.randomMetaEras = [];
+  const created = [];
+  ["mtg", "pokemon"].forEach(game => {
+    const active = st.randomMetaEras.some(e => e.game === game && refIso >= e.start && refIso <= e.end);
+    if (!active) {
+      const season = generateRandomMetaSeason(game, refIso, st);
+      if (season) {
+        st.randomMetaEras.push(season);
+        created.push(season);
+      }
+    }
+  });
+  // Keep save compact while preserving full 12-month price chart lookback
+  if (st.randomMetaEras.length > 28) {
+    st.randomMetaEras = st.randomMetaEras.slice(-28);
+  }
+  return created;
+}
+
+function setMetaMode(mode, rerollNow = false) {
+  const target = mode === "random" ? "random" : "historical";
+  S.settings.metaMode = target;
+  if (target === "random") {
+    if (rerollNow || !Array.isArray(S.randomMetaEras) || !S.randomMetaEras.length) {
+      S.randomMetaEras = [];
+      S.seenBans = [];
+    }
+    ensureRandomMetaErasForDate(getEffectiveDate(), S);
+  }
+  rollMorningNews(S);
+  saveState();
+  renderAll();
+  showToast(target === "random"
+    ? (rerollNow ? "🎲 Rerolled fresh Alternate History Metas & B&R!" : "🎲 Switched to Alternate History (Random Meta & B&R)!")
+    : "🕰️ Switched to Historical 1999–2026 Pro Meta & B&R!");
+}
+
 function getMetaCardPrimarySetId(cardName, era = null) {
+  if (era && Array.isArray(era.cards)) {
+    const nk = normCardKey(cardName);
+    const snap = era.cards.find(c => normCardKey(c.name) === nk && c.setId);
+    if (snap && snap.setId) return snap.setId;
+  }
   const dbRow = META_CARD_DB[cardName];
   if (dbRow && dbRow[4]) return dbRow[4];
   if (typeof CUBE_301 !== "undefined") {
@@ -1631,14 +1818,15 @@ function getReleasedMetaCardsForEra(era, refIso = getEffectiveDate()) {
 }
 
 function getActiveMetaEras(refIso = getEffectiveDate()) {
-  return PRO_META_ERAS.filter(e => refIso >= e.start && refIso <= e.end && getReleasedMetaCardsForEra(e, refIso).length > 0);
+  if (isRandomMetaMode(S)) ensureRandomMetaErasForDate(refIso, S);
+  return getAllMetaEras(S).filter(e => refIso >= e.start && refIso <= e.end && getReleasedMetaCardsForEra(e, refIso).length > 0);
 }
 
 function getMetaStatusForCardName(cardName, refIso = getEffectiveDate()) {
   const nk = normCardKey(cardName);
   if (!nk) return null;
   let best = null;
-  for (const era of PRO_META_ERAS) {
+  for (const era of getAllMetaEras(S)) {
     // Check B&R Ban Crash window first (takes precedence over hype!)
     if (era.ban && refIso >= era.ban.banDate && refIso <= era.ban.crashEnd) {
       const hitBan = era.ban.cards.find(bn => {
@@ -1680,12 +1868,12 @@ function getSetMetaBoost(setId, refIso = getEffectiveDate()) {
 }
 
 function getActiveBanRumors(refIso = getEffectiveDate()) {
-  return PRO_META_ERAS.filter(e => e.ban && refIso >= e.ban.rumorDate && refIso < e.ban.banDate &&
+  return getAllMetaEras(S).filter(e => e.ban && refIso >= e.ban.rumorDate && refIso < e.ban.banDate &&
     e.ban.cards.some(bn => isMetaCardReleased(bn, e, refIso)));
 }
 
 function getRecentActiveBans(refIso = getEffectiveDate()) {
-  return PRO_META_ERAS.filter(e => e.ban && refIso >= e.ban.banDate && refIso <= e.ban.crashEnd &&
+  return getAllMetaEras(S).filter(e => e.ban && refIso >= e.ban.banDate && refIso <= e.ban.crashEnd &&
     e.ban.cards.some(bn => isMetaCardReleased(bn, e, refIso)));
 }
 
@@ -3330,6 +3518,7 @@ function defaultState() {
     unlockedLocations: ["strip_mall"],
     conventionToday: false,
     seenBans: [],
+    randomMetaEras: [],
     adCampaign: null,
     wallOfHits: [],
     wallHype: null,
@@ -3350,6 +3539,7 @@ function defaultState() {
       autoReorder: false,
       daysPerShift: 7, // 7 (1w), 14 (2w), 30 (1mo), 90 (3mo)
       sandboxAll: false,
+      metaMode: "historical", // "historical" | "random"
       cubeStops: "always"
     },
     upgrades: { shelves: 0, singlesCase: 0, tables: 0, online: 0, vaultClimate: 0 },
@@ -3454,6 +3644,11 @@ function loadState() {
     merged.unlockedLocations = Array.isArray(parsed.unlockedLocations) && parsed.unlockedLocations.length ? parsed.unlockedLocations : ["strip_mall"];
     merged.conventionToday = !!parsed.conventionToday;
     merged.seenBans = Array.isArray(parsed.seenBans) ? parsed.seenBans : [];
+    merged.randomMetaEras = Array.isArray(parsed.randomMetaEras) ? parsed.randomMetaEras : [];
+    if (merged.settings.metaMode !== "random") merged.settings.metaMode = "historical";
+    if (merged.settings.metaMode === "random") {
+      ensureRandomMetaErasForDate(merged.settings.sandboxAll ? (CATALOG_META?.builtAt || "2026-12-31") : (merged.simDate || "1999-01-15"), merged);
+    }
     merged.adCampaign = parsed.adCampaign || null;
     merged.wallOfHits = Array.isArray(parsed.wallOfHits) ? parsed.wallOfHits : [];
     merged.wallHype = parsed.wallHype || null;
@@ -3661,28 +3856,42 @@ function rollMorningNews(st = S) {
     }
   });
 
+  const randMeta = isRandomMetaMode(st);
   // Daily Type or Mana Color Surge
   const surgePool = ["G","R","W","L","P","D","N","mW","mU","mB","mR","mG","mM","mA"];
-  st.typeSurge = { type: randChoice(surgePool), mult: +(1.20 + Math.random() * 0.12).toFixed(2) };
+  st.typeSurge = { type: randChoice(surgePool), mult: +(randMeta ? (1.22 + Math.random() * 0.20) : (1.20 + Math.random() * 0.12)).toFixed(2) };
 
   // Daily Hot Singles Movers filtered strictly to released sets so timeline stays spoiler-free!
   const refDate = st.settings.sandboxAll ? (CATALOG_META?.builtAt || "2026-12-31") : (st.simDate || "1999-01-15");
   const eligible = CHASE_INDEX.filter(c => {
     const s = SETS_BY_ID[c[0]];
     return s && s.date <= refDate;
-  });
+  }).map(c => ({ setId: c[0], num: String(c[1]), name: String(c[2]), rar: String(c[3]), type: String(c[4]), base: Number(c[5]) || 20 }));
+
+  // In Random Meta mode, also mix in sleeper cards from any loaded released sets & active random meta cards!
+  if (randMeta) {
+    Object.entries(SET_CARDS_CACHE).forEach(([sid, cards]) => {
+      const sObj = SETS_BY_ID[sid];
+      if (!sObj || sObj.date > refDate || !cards.length) return;
+      for (let j = 0; j < 4; j++) {
+        const rc = randChoice(cards);
+        if (rc && rc.name) eligible.push({ setId: sid, num: rc.num, name: rc.name, rar: rc.rar, type: rc.type, base: Number(rc.base) || 1.5 });
+      }
+    });
+  }
+
   const chosen = [];
   const used = new Set();
+  const targetHot = randMeta ? 5 : 4;
   if (eligible.length) {
-    for (let i = 0; i < 4 && chosen.length < 4; i++) {
+    for (let i = 0; i < 14 && chosen.length < targetHot; i++) {
       const pick = randChoice(eligible);
-      const k = pick[0] + ":" + pick[1];
+      const k = pick.setId + ":" + pick.num;
       if (!used.has(k)) {
         used.add(k);
         chosen.push({
-          setId: pick[0], num: String(pick[1]), name: String(pick[2]),
-          rar: String(pick[3]), type: String(pick[4]), base: Number(pick[5]) || 20,
-          mult: +(1.25 + Math.random() * 0.22).toFixed(2)
+          ...pick,
+          mult: +(randMeta ? (1.28 + Math.random() * 0.44) : (1.25 + Math.random() * 0.22)).toFixed(2)
         });
       }
     }
@@ -4611,23 +4820,31 @@ function startNextDay() {
     v.valueMult = +(Math.min(5.0, (v.valueMult || 1) + step)).toFixed(4);
   });
 
+  const newAltSeasons = isRandomMetaMode(S) ? ensureRandomMetaErasForDate(getEffectiveDate(), S) : [];
   rollMorningNews(S);
   runAutoStaffMorning();
   saveState();
 
-  // Detect freshly triggered B&R Bans!
+  // Detect freshly triggered B&R Bans & Rumors across active Meta source!
   let newBanToast = null;
-  PRO_META_ERAS.forEach(era => {
+  let newRumorToast = null;
+  getAllMetaEras(S).forEach(era => {
     if (era.ban && prevDate < era.ban.banDate && S.simDate >= era.ban.banDate && !(S.seenBans || []).includes(era.id)) {
       if (!Array.isArray(S.seenBans)) S.seenBans = [];
       S.seenBans.push(era.id);
       newBanToast = `🚨 B&R BAN! ${era.ban.note}`;
+    } else if (era.ban && prevDate < era.ban.rumorDate && S.simDate >= era.ban.rumorDate && S.simDate < era.ban.banDate) {
+      newRumorToast = `💬 B&R Rumor Mill: ${era.ban.cards.join(", ")} under watch!`;
     }
   });
   saveState();
 
   if (newBanToast) {
     showToast(newBanToast);
+  } else if (newRumorToast) {
+    showToast(newRumorToast);
+  } else if (newAltSeasons.length) {
+    showToast(`🎲 Alt-Meta Shakeup! ${newAltSeasons[0].title} breaks out!`);
   } else if (newlyReleased.length) {
     showToast(`🆕 ${formatPrettyDate(S.simDate)}: ${newlyReleased.length} new set${newlyReleased.length > 1 ? "s" : ""} released!`);
   } else if (readyCount > 0) {
@@ -4998,6 +5215,7 @@ function setPlayEvent(id) { S.playEvent = id; const ev = PLAY_EVENTS.find(e => e
 function setTimePace(days) { S.settings.daysPerShift = days; saveState(); renderTopbar(); renderMain(); const lbl = days === 7 ? "1 week" : days === 14 ? "2 weeks" : days === 30 ? "1 month" : "3 months"; showToast(`🕰️ Time pace set to ${lbl} per shop day.`); }
 function toggleSandboxMode() {
   S.settings.sandboxAll = !S.settings.sandboxAll;
+  if (isRandomMetaMode(S)) ensureRandomMetaErasForDate(getEffectiveDate(), S);
   rollMorningNews(S);
   saveState();
   renderAll();
@@ -5536,10 +5754,11 @@ function viewPromoteTab() {
 
 function viewMetaTab() {
   const refIso = getEffectiveDate();
+  const isRand = isRandomMetaMode(S);
   const activeEras = getActiveMetaEras(refIso).filter(e => UI.metaGame === "all" || e.game === UI.metaGame);
   const rumors = getActiveBanRumors(refIso);
   const recentBans = getRecentActiveBans(refIso);
-  const upcoming = PRO_META_ERAS
+  const upcoming = isRand ? [] : PRO_META_ERAS
     .filter(e => e.start > refIso && (UI.metaGame === "all" || e.game === UI.metaGame))
     .sort((a,b) => a.start.localeCompare(b.start))
     .slice(0, 3);
@@ -5549,6 +5768,16 @@ function viewMetaTab() {
       <button class="pill ${UI.metaGame==='all'?'active':''}" onclick="UI.metaGame='all';renderMain()">🏆 Both Games</button>
       <button class="pill ${UI.metaGame==='mtg'?'active':''}" onclick="UI.metaGame='mtg';renderMain()">🧙 MTG Pro Tour</button>
       <button class="pill ${UI.metaGame==='pokemon'?'active':''}" onclick="UI.metaGame='pokemon';renderMain()">🃏 Pokémon Worlds</button>
+    </div>
+
+    <div class="card" style="padding:10px 12px;background:var(--card2);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div>
+          <div style="font-weight:800;font-size:12.5px;">${isRand ? "🎲 Alternate History (Random Meta &amp; B&amp;R)" : "🕰️ Historical 1999–2026 Pro Meta &amp; B&amp;R"}</div>
+          <div class="list-meta">${isRand ? "Breakout cards &amp; emergency bans roll dynamically from released sets — no spoilers!" : "Follows real-life Pro Tour, Pokémon Worlds &amp; Banned/Restricted history."}</div>
+        </div>
+        ${isRand ? `<span class="badge amber">RANDOM</span>` : `<span class="badge green">HISTORICAL</span>`}
+      </div>
     </div>
 
     ${rumors.map(r => `
@@ -5593,7 +5822,7 @@ function viewMetaTab() {
 
           ${hotSets.length ? `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:7px 9px;border-radius:10px;background:var(--card2);border:1px solid var(--border);margin-bottom:8px;">
-              <div style="font-size:11.5px;">🔥 <b>Hot Sealed (+22%):</b> ${hotSets.map(s => esc(s.short)).join(", ")}</div>
+              <div style="font-size:11.5px;">🔥 <b>Hot Sealed (+15%):</b> ${hotSets.map(s => esc(s.short)).join(", ")}</div>
               <button class="btn xs primary" onclick="UI.orderSub='dist';UI.distGame='${era.game}';UI.distStatus='all';switchTab('order')">Order</button>
             </div>
           ` : ""}
@@ -5637,6 +5866,12 @@ function viewMetaTab() {
       </div>
     `}
 
+    ${isRand ? `
+      <div class="card" style="background:var(--card2);">
+        <div class="card-title" style="font-size:13px;margin-bottom:4px;">🔮 Future Metas Hidden (Alternate History)</div>
+        <div class="list-meta">Nobody knows which card will break out next season — or which top meta staple will get hit by a surprise B&amp;R ban!</div>
+      </div>
+    ` : ""}
     ${upcoming.length ? `
       <div class="card" style="background:var(--card2);">
         <div class="card-title" style="font-size:13px;margin-bottom:6px;">🔭 On the Horizon (Upcoming Tournament Metas)</div>
@@ -6718,6 +6953,18 @@ function viewManage() {
         <button class="btn xs ${pace===30?'primary':''}" onclick="setTimePace(30)">1 Mo</button>
         <button class="btn xs ${pace===90?'primary':''}" onclick="setTimePace(90)">3 Mos</button>
       </div>
+      <div class="divider"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+        <div>
+          <div style="font-weight:800;font-size:12.5px;">🏆 Meta &amp; B&amp;R Mode</div>
+          <div class="list-meta">${isRandomMetaMode(S) ? "🎲 Random Meta (Alternate History)" : "🕰️ Historical (Real 1999–2026)"}</div>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button class="btn xs ${!isRandomMetaMode(S)?'primary':''}" onclick="setMetaMode('historical',false)">🕰️ Historical</button>
+          <button class="btn xs ${isRandomMetaMode(S)?'amber':''}" onclick="setMetaMode('random',false)">🎲 Random</button>
+          ${isRandomMetaMode(S) ? `<button class="btn xs" onclick="setMetaMode('random',true)" title="Reroll active random seasons">🔄</button>` : ""}
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -6835,6 +7082,7 @@ function closeModal() {
 function openOnboardingModal(editing = false) {
   let selIcon = S.shopIcon || "🐉";
   let selTheme = S.theme || "cozy";
+  let selMeta = S.settings?.metaMode || "historical";
   let curName = S.shopName || "Mint & Mana";
   const render = () => {
     document.getElementById("modal-root").innerHTML = `
@@ -6843,7 +7091,7 @@ function openOnboardingModal(editing = false) {
           <div style="font-size:28px;margin-bottom:4px;">${selIcon}</div>
           <h2 class="modal-title">${editing ? "Customize Your Card Shop" : "Welcome to January 1999!"}</h2>
           <p class="card-sub" style="margin:0 0 12px;">
-            ${editing ? "Update your shop name, badge, or color theme anytime." : "Pokémon Base Set just hit shelves and Magic's Urza's Saga is flying off counters! Name your card shop and play through 30+ years of TCG history."}
+            ${editing ? "Update your shop name, badge, or color theme anytime." : "Pokémon Base Set just hit shelves and Magic's Urza's Saga is flying off counters! Name your card shop and choose your tournament history."}
           </p>
           <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Shop Name</label>
           <div style="display:flex;gap:6px;margin-bottom:12px;">
@@ -6855,11 +7103,23 @@ function openOnboardingModal(editing = false) {
             ${SHOP_ICONS.map(ic => `<button class="theme-chip ${selIcon===ic?'active':''}" style="font-size:18px;padding:7px;" onclick="window._pickIcon('${ic}')">${ic}</button>`).join("")}
           </div>
           <label style="font-size:12px;font-weight:700;display:block;margin-bottom:5px;">Shop Theme</label>
-          <div style="display:flex;gap:6px;margin-bottom:16px;">
+          <div style="display:flex;gap:6px;margin-bottom:12px;">
             ${[["cozy","🪵 Cozy Wood"],["cardshop","🃏 Card Shop"],["tavern","🌙 Tavern"]].map(([k,lbl]) =>
               `<button class="theme-chip ${selTheme===k?'active':''}" onclick="window._pickTheme('${k}')">${lbl}</button>`
             ).join("")}
           </div>
+          ${!editing ? `
+            <label style="font-size:12px;font-weight:700;display:block;margin-bottom:5px;">Tournament Meta &amp; B&amp;R Mode</label>
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+              <button class="theme-chip ${selMeta==='historical'?'active':''}" onclick="window._pickMeta('historical')">🕰️ Historical</button>
+              <button class="theme-chip ${selMeta==='random'?'active':''}" onclick="window._pickMeta('random')">🎲 Random Meta</button>
+            </div>
+            <div class="list-meta" style="margin-bottom:14px;padding:7px 9px;border-radius:10px;background:var(--card2);border:1px solid var(--border);">
+              ${selMeta === "random"
+                ? "🎲 <b>Alternate History:</b> Breakout meta cards, hot market movers, and emergency B&amp;R bans (always picked from active meta cards!) are randomized so you never know what will spike or get banned next!"
+                : "🕰️ <b>Real TCG History:</b> Play through real 1999–2026 Pro Tours, Pokémon Worlds, and iconic B&amp;R bans (Combo Winter, Skullclamp, Caw-Blade, Oko, Dragapult ex)."}
+            </div>
+          ` : `<div style="height:4px;"></div>`}
           <div class="btn-row">
             ${editing ? `<button class="btn" onclick="closeModal()">Cancel</button>` : ""}
             <button class="btn primary" onclick="window._saveShopIdentity()">${editing ? "Save Changes" : "🔑 Open My Card Shop!"}</button>
@@ -6872,11 +7132,21 @@ function openOnboardingModal(editing = false) {
   window._randName = () => { curName = randChoice(SHOP_NAMES); const inp = document.getElementById("shop-name-in"); if (inp) inp.value = curName; };
   window._pickIcon = (ic) => { selIcon = ic; render(); };
   window._pickTheme = (th) => { selTheme = th; document.documentElement.setAttribute("data-theme", th); render(); };
+  window._pickMeta = (mm) => { selMeta = mm; render(); };
   window._saveShopIdentity = () => {
     const val = (document.getElementById("shop-name-in").value || "").trim() || "Mint & Mana";
     S.shopName = val; S.shopIcon = selIcon; S.theme = selTheme; S.named = true;
+    if (!editing) {
+      S.settings.metaMode = selMeta;
+      if (selMeta === "random") {
+        S.randomMetaEras = [];
+        S.seenBans = [];
+        ensureRandomMetaErasForDate(getEffectiveDate(), S);
+      }
+      rollMorningNews(S);
+    }
     applyTheme(); saveState(); closeModal(); renderAll();
-    showToast(`🎉 Welcome to ${S.shopName}!`);
+    showToast(`🎉 Welcome to ${S.shopName}${!editing && selMeta === "random" ? " (🎲 Random Meta)" : ""}!`);
   };
   render();
 }
@@ -7240,7 +7510,9 @@ function findCatalogMatchForMetaCard(cardName, preferredSetIds = []) {
 }
 
 function getMetaCardProfile(cardName, era = null) {
-  const cubeMatch = CUBE_301.find(c => normCardKey(c.name) === normCardKey(cardName));
+  const nk = normCardKey(cardName);
+  const eraSnap = era && Array.isArray(era.cards) ? era.cards.find(c => normCardKey(c.name) === nk) : null;
+  const cubeMatch = CUBE_301.find(c => normCardKey(c.name) === nk);
   const dbRow = META_CARD_DB[cardName] || null;
   const prefSets = [];
   const primarySid = getMetaCardPrimarySetId(cardName, era);
@@ -7249,18 +7521,19 @@ function getMetaCardProfile(cardName, era = null) {
   if (era && era.sets) era.sets.forEach(sid => { if (SETS_BY_ID[sid] && !prefSets.includes(sid)) prefSets.push(sid); });
 
   const catMatch = findCatalogMatchForMetaCard(cardName, prefSets);
-  const chosenSetId = catMatch?.setId || prefSets.find(sid => SETS_BY_ID[sid] && isSetReleased(SETS_BY_ID[sid])) || prefSets[0] || (era?.game === "pokemon" ? "pk_base1" : "mtg_usg");
+  const chosenSetId = catMatch?.setId || eraSnap?.setId || prefSets.find(sid => SETS_BY_ID[sid] && isSetReleased(SETS_BY_ID[sid])) || prefSets[0] || (era?.game === "pokemon" ? "pk_base1" : "mtg_usg");
   const set = SETS_BY_ID[chosenSetId] || null;
 
-  const type = catMatch?.type || (dbRow ? dbRow[0] : (cubeMatch ? cubeMatch.type : (era?.game === "pokemon" ? "C" : "mA")));
+  const type = catMatch?.type || eraSnap?.type || (dbRow ? dbRow[0] : (cubeMatch ? cubeMatch.type : (era?.game === "pokemon" ? "C" : "mA")));
   const cost = dbRow ? dbRow[1] : (cubeMatch ? (cubeMatch.cost || "") : "");
-  const typeLine = dbRow ? dbRow[2] : (cubeMatch ? (cubeMatch.cat === "CR" ? `${cubeMatch.typeLine} (${cubeMatch.pow}/${cubeMatch.tou})` : cubeMatch.typeLine) : (era?.game === "pokemon" ? "Pokémon TCG Staple" : "Magic: The Gathering Staple"));
-  const oracle = dbRow ? dbRow[3] : (cubeMatch ? (cubeMatch.oracle || "Classic tournament creature.") : "Iconic competitive tournament staple.");
-  const estBase = catMatch ? Number(catMatch.base) : (dbRow ? Number(dbRow[5]) : 12.0);
+  const rarLbl = RARITY_INFO[catMatch?.rar || eraSnap?.rar]?.label || "";
+  const typeLine = dbRow ? dbRow[2] : (cubeMatch ? (cubeMatch.cat === "CR" ? `${cubeMatch.typeLine} (${cubeMatch.pow}/${cubeMatch.tou})` : cubeMatch.typeLine) : (era?.isRandom ? `${era.game === "pokemon" ? "Pokémon TCG" : "MTG"} ${rarLbl || "Breakout"} (${eraSnap?.role || "Meta Star"})` : (era?.game === "pokemon" ? "Pokémon TCG Staple" : "Magic: The Gathering Staple")));
+  const oracle = dbRow ? dbRow[3] : (cubeMatch ? (cubeMatch.oracle || "Classic tournament creature.") : (era?.isRandom ? `Surprise alternate-history breakout! Serving as a key ${eraSnap?.role || "tournament staple"} in the ${era.title} meta.` : "Iconic competitive tournament staple."));
+  const estBase = catMatch ? Number(catMatch.base) : (eraSnap?.base ? Number(eraSnap.base) : (dbRow ? Number(dbRow[5]) : 12.0));
 
   const cardObj = catMatch ? { ...catMatch } : {
-    setId: chosenSetId, num: "META", name: cardName,
-    rar: era?.game === "pokemon" ? "H" : "R",
+    setId: chosenSetId, num: eraSnap?.num || "META", name: cardName,
+    rar: eraSnap?.rar || (era?.game === "pokemon" ? "H" : "R"),
     type, base: estBase, foilBase: null
   };
   return {
@@ -7419,7 +7692,7 @@ function jumpToSetBinder(setId) {
 }
 
 function openMetaCardInspector(eraId, cardIdx, isFoil = false) {
-  const era = PRO_META_ERAS.find(e => e.id === eraId);
+  const era = getAllMetaEras(S).find(e => e.id === eraId) || PRO_META_ERAS.find(e => e.id === eraId);
   if (!era || !era.cards[cardIdx]) return;
   const metaCard = era.cards[cardIdx];
   UI.metaInspect = { eraId, cardIdx, isFoil: !!isFoil };
@@ -7715,7 +7988,7 @@ function renderStartScreen() {
                 <div class="shop-icon">${S.shopIcon}</div>
                 <div style="min-width:0;">
                   <div class="shop-title">${esc(S.shopName)}</div>
-                  <div class="shop-sub">${formatPrettyDate(S.simDate)} · Day ${S.day} · Rep Lv.${S.repLevel}</div>
+                  <div class="shop-sub">${formatPrettyDate(S.simDate)} · Day ${S.day} · Rep Lv.${S.repLevel} · ${isRandomMetaMode(S) ? "🎲 Random Meta" : "🕰️ Historical"}</div>
                 </div>
               </div>
               <span class="badge green" style="font-size:12px;">${fmtShort(S.cash)}</span>
