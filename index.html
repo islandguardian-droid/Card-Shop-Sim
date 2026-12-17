@@ -635,6 +635,101 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 }
 .wall-hit-card.hot { border-color: var(--accent2); background: var(--accent2-light); }
 
+
+/* Tetris-Style Storefront Floorplan & Flow Engine (v3.0) */
+.grid-scroll-wrap {
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  padding: 4px 2px 6px; margin: 0 -2px;
+}
+.shop-grid-board {
+  display: grid; gap: 2px; padding: 6px;
+  background: var(--bg2); border: 2px solid var(--border);
+  border-radius: 14px; margin: 0 auto; position: relative;
+  user-select: none; touch-action: manipulation;
+}
+.shop-grid-board.zoomed { width: max-content; }
+.g-tile {
+  aspect-ratio: 1 / 1; border-radius: 6px;
+  background: var(--card); border: 1px solid rgba(128,128,128,0.16);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: relative; cursor: pointer; font-size: 13px; line-height: 1;
+  transition: transform 0.08s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  overflow: hidden;
+}
+.shop-grid-board.zoomed .g-tile { width: 38px; height: 38px; font-size: 16px; }
+.g-tile:active { transform: scale(0.94); }
+.g-tile.walked { background: var(--card); }
+.g-tile.unwalked { background: repeating-linear-gradient(45deg, var(--bg2), var(--bg2) 4px, rgba(220,38,38,0.08) 4px, rgba(220,38,38,0.08) 8px); }
+.g-tile.back-zone { box-shadow: inset 0 0 0 1px rgba(100,116,139,0.22); }
+.g-tile.door-tile {
+  background: linear-gradient(180deg, var(--accent-light), var(--accent));
+  color: #fff; border-color: var(--accent); font-weight: 900;
+}
+.g-tile.occ { border-width: 1.5px; font-weight: 800; }
+.g-tile.cat-retail { background: rgba(217,119,6,0.18); border-color: rgba(217,119,6,0.65); }
+.g-tile.cat-counter { background: rgba(31,111,84,0.22); border-color: var(--accent); }
+.g-tile.cat-singles { background: rgba(59,130,246,0.20); border-color: #3b82f6; }
+.g-tile.cat-play { background: rgba(168,85,247,0.20); border-color: #9333ea; }
+.g-tile.cat-backroom { background: rgba(100,116,139,0.25); border-color: #64748b; }
+.g-tile.cat-decor { background: rgba(234,179,8,0.20); border-color: #ca8a04; }
+.g-tile.cat-walk { background: rgba(16,185,129,0.16); border-style: dashed; border-color: var(--accent); }
+.g-tile.selected {
+  box-shadow: 0 0 0 2.5px var(--accent2) inset, 0 0 8px rgba(217,119,6,0.45);
+  z-index: 3;
+}
+.g-tile.blocked {
+  box-shadow: 0 0 0 2px var(--danger) inset;
+  background: rgba(220,38,38,0.22) !important;
+}
+.g-tile.brush-hint {
+  box-shadow: 0 0 0 2px var(--accent) inset;
+}
+.g-tile-sub {
+  font-size: 7.5px; font-weight: 900; opacity: 0.78; letter-spacing: -0.2px;
+  margin-top: 1px; white-space: nowrap;
+}
+.g-shopper {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; pointer-events: none; animation: shopperBob 0.9s infinite alternate ease-in-out;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35));
+}
+@keyframes shopperBob {
+  0% { transform: translateY(0px) scale(1); }
+  100% { transform: translateY(-2px) scale(1.08); }
+}
+.shape-mini {
+  display: inline-grid; gap: 2px; padding: 3px;
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 6px;
+  vertical-align: middle; flex-shrink: 0;
+}
+.shape-mini-c {
+  width: 9px; height: 9px; border-radius: 2px; background: transparent;
+}
+.shape-mini-c.on { background: var(--accent); }
+.flow-grade-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; height: 44px; border-radius: 13px;
+  font-size: 20px; font-weight: 900; color: #fff; flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.16);
+}
+.flow-S { background: linear-gradient(135deg, #d97706, #eab308); }
+.flow-A { background: linear-gradient(135deg, #15803d, #10b981); }
+.flow-B { background: linear-gradient(135deg, #2563eb, #0ea5e9); }
+.flow-C { background: linear-gradient(135deg, #64748b, #475569); }
+.flow-D { background: linear-gradient(135deg, #dc2626, #e11d48); }
+.fixture-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 9px; border-radius: 12px; background: var(--card2);
+  border: 1.5px solid var(--border); margin-bottom: 6px; cursor: pointer;
+}
+.fixture-card.active {
+  border-color: var(--accent); background: var(--accent-light);
+}
+.flow-tip-row {
+  font-size: 11.5px; display: flex; align-items: flex-start; gap: 6px;
+  padding: 3px 0; color: var(--muted);
+}
+
 </style>
 </head>
 <body class="on-start">
@@ -648,7 +743,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v2.11";
+const APP_VERSION = "v3.0";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -750,30 +845,34 @@ const SHOP_LOCATIONS = [
   {
     id: "strip_mall", name: "Small-Town Strip Mall", short: "Strip Mall", icon: "🏘️",
     rent: 12, moveFee: 0, unlockNetWorth: 0, unlockYear: 1999, unlockDay: 1,
+    startW: 7, startH: 7, maxW: 9, maxH: 8, expandCost: 220,
     trafficMult: 1.00, singlesMult: 1.00, metaMult: 1.00, tableMult: 1.00,
     oopMult: 1.00, markupTol: 1.00, highTicketBonus: 1.00, auctionMult: 1.00,
-    vibe: "Cozy local regulars & families. Forgiving low rent with +15% Pokémon & in-print booster buzz."
+    vibe: "Cozy local regulars & families (7×7 → 9×8 floorplan). Forgiving low rent with +15% Pokémon & in-print booster buzz."
   },
   {
     id: "college_town", name: "College Town Commons", short: "College Town", icon: "🎓",
     rent: 38, moveFee: 750, unlockNetWorth: 10000, unlockYear: 2001, unlockDay: 24,
+    startW: 9, startH: 8, maxW: 11, maxH: 10, expandCost: 420,
     trafficMult: 1.25, singlesMult: 1.18, metaMult: 1.45, tableMult: 1.45,
     oopMult: 1.05, markupTol: 1.00, highTicketBonus: 1.05, auctionMult: 1.05,
-    vibe: "Packed campus LGS! +25% foot traffic, +45% active Pro Tour/Worlds Meta Singles demand, and +45% Play Table seat fees."
+    vibe: "Packed campus LGS (9×8 → 11×10 floorplan)! +25% traffic, +45% active Pro Tour/Worlds Meta Singles & Play Table seat fees."
   },
   {
     id: "metro_downtown", name: "Metro Downtown Flagship", short: "Metro Flagship", icon: "🏙️",
     rent: 95, moveFee: 2500, unlockNetWorth: 35000, unlockYear: 2005, unlockDay: 60,
+    startW: 11, startH: 10, maxW: 13, maxH: 11, expandCost: 780,
     trafficMult: 1.45, singlesMult: 1.40, metaMult: 1.35, tableMult: 1.25,
     oopMult: 1.25, markupTol: 1.14, highTicketBonus: 1.20, auctionMult: 1.10,
-    vibe: "High-spending city collectors! +45% traffic, +40% Glass Singles Case & Slab sales, and shoppers happily pay +15% markup."
+    vibe: "High-spending city flagship (11×10 → 13×11 floorplan)! +45% traffic, +40% Glass Singles & Slab sales, +15% markup tolerance."
   },
   {
     id: "collector_district", name: "Upscale Collector District", short: "Collector Dist.", icon: "💼",
     rent: 180, moveFee: 7500, unlockNetWorth: 100000, unlockYear: 2012, unlockDay: 120,
+    startW: 13, startH: 11, maxW: 15, maxH: 13, expandCost: 1350,
     trafficMult: 1.60, singlesMult: 1.65, metaMult: 1.40, tableMult: 1.30,
     oopMult: 1.65, markupTol: 1.20, highTicketBonus: 1.40, auctionMult: 1.20,
-    vibe: "Whales & vintage investors! +65% OOP Vintage Sealed & Gem Mint 10 Slab demand, +20% Sunday Auction whale bids, $250+ grails fly."
+    vibe: "Flagship emporium (13×11 → 15×13 floorplan)! +65% OOP Vintage & Gem Mint 10 demand, +20% Auction whale bids, $250+ grails fly."
   }
 ];
 const SHOP_LOC_BY_ID = {};
@@ -1162,7 +1261,9 @@ const TROPHIES = [
   { id:"y2k", name:"Survived Y2K!", icon:"🕰️", desc:"Reach the year 2000 on your shop calendar.", check:s => Number((s.simDate || "1999").slice(0,4)) >= 2000 },
   { id:"cash_10k", name:"Card Shop Mogul", icon:"💰", desc:"Hold $10,000 cash on hand.", check:s => s.cash >= 10000 },
   { id:"draft_champ", name:"Cube Champion", icon:"🥇", desc:"Go 3–0 in an 8-player Powered Classic Cube Draft.", check:s => (s.stats.draftTrophies || 0) >= 1 },
-  { id:"cube_vet", name:"Classic Drafter", icon:"🎲", desc:"Complete 3 Powered Classic Cube Draft pods.", check:s => (s.stats.draftsPlayed || 0) >= 3 }
+  { id:"cube_vet", name:"Classic Drafter", icon:"🎲", desc:"Complete 3 Powered Classic Cube Draft pods.", check:s => (s.stats.draftsPlayed || 0) >= 3 },
+  { id:"grid_s_rank", name:"Feng Shui Shopkeeper", icon:"🗺️", desc:"Design a storefront floorplan with Grade S (88+) Flow Rating.", check:s => evaluateShopFloorplan(s).score >= 88 },
+  { id:"grid_expand", name:"Blueprint Architect", icon:"📐", desc:"Expand your storefront floorplan at least twice.", check:s => (s.stats.gridExpansions || 0) >= 2 }
 ];
 
 // =====================================================================
@@ -1625,9 +1726,10 @@ function moveToShopLocation(locId) {
     addRep(40);
   }
   S.location = locId;
+  syncGridForLocationChange(loc);
   saveState();
   renderAll();
-  showToast(`${loc.icon} Relocated ${S.shopName} to ${loc.name}!`);
+  showToast(`${loc.icon} Relocated ${S.shopName} to ${loc.name} (${S.grid.w}×${S.grid.h} grid)!`);
 }
 
 function bookWeekendConvention() {
@@ -1893,6 +1995,798 @@ function hostBulkLearnToPlayNight() {
     : `🧒 Built starter decks from ${BULK_NIGHT_CARDS} bulk cards! +18 Rep & +15% traffic today!`);
 }
 
+
+// =====================================================================
+// TETRIS-STYLE STOREFRONT GRID, MULTI-SHAPE FIXTURES & FLOW ENGINE (v3.0)
+// =====================================================================
+const GRID_CATALOG = [
+  // RETAIL & CHECKOUT
+  {
+    id: "counter", cat: "retail", styleCat: "counter", name: "Checkout Counter", short: "Reg", icon: "🧾",
+    cost: 220, cells: [[0,0],[1,0]], walkable: false, isCounter: true,
+    shelfCap: 20, singlesCap: 0, tables: 0, vibe: 2,
+    desc: "2×1 register counter. Place near the front door for fast checkouts! (+20 counter pack slots)"
+  },
+  {
+    id: "l_counter", cat: "retail", styleCat: "counter", name: "L-Corner Register", short: "L-Reg", icon: "🛎️",
+    cost: 420, cells: [[0,0],[1,0],[0,1]], walkable: false, isCounter: true,
+    shelfCap: 25, singlesCap: 6, tables: 0, vibe: 5,
+    desc: "3-tile L-shaped flagship counter! Register + built-in impulse singles glass (+6 singles, +5 Vibe)."
+  },
+  {
+    id: "wall_shelf", cat: "retail", styleCat: "retail", name: "Cedar Wall Shelf", short: "Shelf", icon: "🪵",
+    cost: 110, cells: [[0,0]], walkable: false,
+    shelfCap: 25, singlesCap: 0, tables: 0, vibe: 1,
+    desc: "Compact 1×1 cedar shelf (+25 Sealed Shelf slots). Great for tight edges!"
+  },
+  {
+    id: "aisle_rack", cat: "retail", styleCat: "retail", name: "Double Booster Aisle", short: "Aisle", icon: "📚",
+    cost: 240, cells: [[0,0],[1,0]], walkable: false,
+    shelfCap: 60, singlesCap: 0, tables: 0, vibe: 2,
+    desc: "2×1 double-sided retail rack (+60 Sealed Shelf slots). Rotate horizontal or vertical!"
+  },
+  {
+    id: "t_endcap", cat: "retail", styleCat: "retail", name: "Mega Aisle Endcap", short: "T-Rack", icon: "🏛️",
+    cost: 520, cells: [[0,0],[1,0],[2,0],[1,1]], walkable: false,
+    shelfCap: 130, singlesCap: 0, tables: 0, vibe: 5,
+    desc: "4-tile T-shaped display centerpiece (+130 Sealed Shelf slots, +5 Vibe)!"
+  },
+  {
+    id: "singles_case", cat: "retail", styleCat: "singles", name: "Glass Singles Case", short: "Glass", icon: "💎",
+    cost: 280, cells: [[0,0],[1,0]], walkable: false, isSingles: true,
+    shelfCap: 0, singlesCap: 12, tables: 0, vibe: 3,
+    desc: "2×1 illuminated glass case (+12 Singles/Slab slots). Put near Register or right wall for Sightline bonus!"
+  },
+  {
+    id: "l_case", cat: "retail", styleCat: "singles", name: "L-Corner Slab Gallery", short: "L-Case", icon: "💠",
+    cost: 480, cells: [[0,0],[1,0],[0,1]], walkable: false, isSingles: true,
+    shelfCap: 0, singlesCap: 22, tables: 0, vibe: 6,
+    desc: "3-tile L-shaped collector showcase (+22 Singles/Slab slots, +6 Vibe)!"
+  },
+
+  // PLAY HALL
+  {
+    id: "play_table", cat: "play", styleCat: "play", name: "Tournament Table (2×2)", short: "Table", icon: "🏆",
+    cost: 320, cells: [[0,0],[1,0],[0,1],[1,1]], walkable: false, isTable: true,
+    shelfCap: 0, singlesCap: 0, tables: 1.25, vibe: 3,
+    desc: "2×2 full tournament table (+1.25 Play Table power). Leave open seating space around it!"
+  },
+  {
+    id: "cmd_pod", cat: "play", styleCat: "play", name: "Commander Pod Table", short: "Pod", icon: "⚔️",
+    cost: 210, cells: [[0,0],[1,0]], walkable: false, isTable: true,
+    shelfCap: 0, singlesCap: 0, tables: 0.75, vibe: 2,
+    desc: "Compact 2×1 4-player pod table (+0.75 Play Table power). Fits narrow rooms!"
+  },
+  {
+    id: "soda_cooler", cat: "play", styleCat: "play", name: "Soda & Snack Cooler", short: "Soda", icon: "🥤",
+    cost: 180, cells: [[0,0]], walkable: false, isCooler: true,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
+    desc: "1×1 refreshment cooler. Place near Play Tables for +12% seat fees & +4 Vibe!"
+  },
+
+  // BACKROOM & WALLS
+  {
+    id: "part_wall", cat: "backroom", styleCat: "backroom", name: "Partition Wall", short: "Wall", icon: "🧱",
+    cost: 20, cells: [[0,0]], walkable: false, isWall: true,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "1×1 divider wall to carve out a real Backroom or quiet Tournament Hall!"
+  },
+  {
+    id: "swing_door", cat: "backroom", styleCat: "walk", name: "Backroom Swing Door", short: "Gate", icon: "🚪",
+    cost: 35, cells: [[0,0]], walkable: true, isDoorway: true,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 1,
+    desc: "Walkable 1×1 pass-through gate so shoppers & staff glide smoothly between walled rooms!"
+  },
+  {
+    id: "back_rack", cat: "backroom", styleCat: "backroom", name: "Backroom Storage Rack", short: "Stock", icon: "📦",
+    cost: 160, cells: [[0,0],[1,0]], walkable: false, isBackroom: true,
+    shelfCap: 15, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "2×1 overstock rack (+15 shelf overflow). Tuck in back half/behind a wall for Zoning bonus!"
+  },
+  {
+    id: "vault_safe", cat: "backroom", styleCat: "backroom", name: "Climate Vault Safe", short: "Vault", icon: "🔐",
+    cost: 360, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, isVault: true,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 3,
+    desc: "2×1 climate-controlled OOP vault (+15% Vault appreciation each & +3 Vibe)!"
+  },
+
+  // COSMETICS, STATUES & POSTERS
+  {
+    id: "neon_sign", cat: "decor", styleCat: "decor", name: "Neon Window Sign", short: "Neon", icon: "✨",
+    cost: 220, cells: [[0,0]], walkable: false, isNeon: true,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 6,
+    desc: "1×1 glowing window sign (+6 Vibe). Place on the front two rows for +8% Walk-In Traffic!"
+  },
+  {
+    id: "dragon_statue", cat: "decor", styleCat: "decor", name: "Fire Dragon Statue", short: "Dragon", icon: "🐉",
+    cost: 340, cells: [[0,0]], walkable: false, gameAura: "pokemon",
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 9,
+    desc: "1×1 centerpiece Pokémon Dragon statue (+9 Vibe & +10% Pokémon shelf demand)!"
+  },
+  {
+    id: "lotus_pedestal", cat: "decor", styleCat: "decor", name: "Black Lotus Pedestal", short: "Lotus", icon: "🪷",
+    cost: 380, cells: [[0,0]], walkable: false, gameAura: "mtg",
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 10,
+    desc: "1×1 iconic MTG Lotus display pedestal (+10 Vibe & +10% Magic shelf demand)!"
+  },
+  {
+    id: "poster_pk", cat: "decor", styleCat: "decor", name: "Vintage Pokémon Poster", short: "PK Art", icon: "🖼️",
+    cost: 130, cells: [[0,0]], walkable: false, gameAura: "pokemon",
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
+    desc: "1×1 framed Base Set / Neo art poster (+4 Vibe & +6% Pokémon buzz)."
+  },
+  {
+    id: "poster_mtg", cat: "decor", styleCat: "decor", name: "Classic MTG Art Banner", short: "MTG Art", icon: "🚩",
+    cost: 130, cells: [[0,0]], walkable: false, gameAura: "mtg",
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
+    desc: "1×1 Urza's / Tempest art banner (+4 Vibe & +6% Magic buzz)."
+  },
+  {
+    id: "trophy_case", cat: "decor", styleCat: "decor", name: "Shop Trophy Case", short: "Trophy", icon: "🥇",
+    cost: 260, cells: [[0,0],[1,0]], walkable: false, isTrophy: true,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 6,
+    desc: "2×1 showcase (+6 Vibe + +2 bonus Vibe for every Cube Trophy & Gem 10 you own)!"
+  },
+  {
+    id: "mana_rug", cat: "decor", styleCat: "walk", name: "Mana Symbol Rug (Walkable)", short: "Rug", icon: "🌀",
+    cost: 240, cells: [[0,0],[1,0],[0,1],[1,1]], walkable: true,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 7,
+    desc: "Walkable 2×2 centerpiece floor rug! Shoppers stroll right across it (+7 Vibe, never blocks aisles!)."
+  }
+];
+const GRID_ITEM_BY_ID = {};
+GRID_CATALOG.forEach(g => { GRID_ITEM_BY_ID[g.id] = g; });
+
+function getRotatedCells(itemId, rot = 0) {
+  const def = GRID_ITEM_BY_ID[itemId];
+  if (!def) return [[0,0]];
+  let pts = def.cells.map(([x, y]) => [x, y]);
+  const r = ((rot % 4) + 4) % 4;
+  for (let i = 0; i < r; i++) {
+    pts = pts.map(([x, y]) => [-y, x]);
+  }
+  const minX = Math.min(...pts.map(p => p[0]));
+  const minY = Math.min(...pts.map(p => p[1]));
+  return pts.map(([x, y]) => [x - minX, y - minY]);
+}
+
+function getDoorPos(w, h) {
+  return { x: Math.floor(w / 2), y: h - 1 };
+}
+
+function getPlacedCells(item) {
+  return getRotatedCells(item.id, item.rot || 0).map(([dx, dy]) => [item.x + dx, item.y + dy]);
+}
+
+function canPlaceOnGrid(grid, itemId, x, y, rot, ignoreUid = null) {
+  const def = GRID_ITEM_BY_ID[itemId];
+  if (!def || !grid) return { ok: false, reason: "Invalid fixture." };
+  const door = getDoorPos(grid.w, grid.h);
+  const cells = getRotatedCells(itemId, rot).map(([dx, dy]) => [x + dx, y + dy]);
+  const occupied = new Set();
+  (grid.items || []).forEach(it => {
+    if (ignoreUid && it.uid === ignoreUid) return;
+    getPlacedCells(it).forEach(([cx, cy]) => occupied.add(cx + "," + cy));
+  });
+  for (const [cx, cy] of cells) {
+    if (cx < 0 || cy < 0 || cx >= grid.w || cy >= grid.h) {
+      return { ok: false, reason: "Doesn't fit inside the walls — rotate or pick another tile!" };
+    }
+    if (cx === door.x && cy === door.y) {
+      return { ok: false, reason: "Keep the Front Door tile open!" };
+    }
+    if (occupied.has(cx + "," + cy)) {
+      return { ok: false, reason: "Overlaps another fixture — try rotating or moving!" };
+    }
+  }
+  return { ok: true, cells };
+}
+
+function makeStarterGridForState(st) {
+  const loc = SHOP_LOC_BY_ID[st?.location] || SHOP_LOCATIONS[0];
+  const w = loc.startW || 7;
+  const h = loc.startH || 7;
+  const grid = { w, h, items: [], stash: [] };
+
+  // Build desired starter/migrated fixture list based on existing upgrades
+  const shelfLvs = st?.upgrades?.shelves || 0;
+  const caseLvs = st?.upgrades?.singlesCase || 0;
+  const tableLvs = st?.upgrades?.tables || 0;
+  const vaultLvs = st?.upgrades?.vaultClimate || 0;
+
+  const queue = [
+    { id: "counter", rot: 0, pref: "front_left" },
+    { id: "singles_case", rot: 0, pref: "front_right" },
+    { id: "aisle_rack", rot: 0, pref: "mid" },
+    { id: "wall_shelf", rot: 0, pref: "wall" },
+    { id: "play_table", rot: 0, pref: "back_right" },
+    { id: "back_rack", rot: 0, pref: "back_left" }
+  ];
+  // Add migrated upgrade fixtures so existing players lose zero capacity!
+  for (let i = 0; i < Math.ceil(shelfLvs / 2); i++) queue.push({ id: "aisle_rack", rot: 0, pref: "mid" });
+  if (shelfLvs % 2 === 1) queue.push({ id: "wall_shelf", rot: 0, pref: "wall" });
+  for (let i = 0; i < caseLvs; i++) queue.push({ id: "singles_case", rot: 0, pref: "front_right" });
+  for (let i = 0; i < tableLvs; i++) queue.push({ id: i % 2 === 0 ? "play_table" : "cmd_pod", rot: 0, pref: "back_right" });
+  for (let i = 0; i < Math.min(2, vaultLvs); i++) queue.push({ id: "vault_safe", rot: 0, pref: "back_left" });
+
+  autoPlaceFixturesIntoGrid(grid, queue);
+  return grid;
+}
+
+function autoPlaceFixturesIntoGrid(grid, list) {
+  const door = getDoorPos(grid.w, grid.h);
+  const reserveWalk = new Set([
+    `${door.x},${door.y}`,
+    `${door.x},${Math.max(0, door.y - 1)}`,
+    `${door.x},${Math.max(0, door.y - 2)}`
+  ]);
+
+  const tryPlaceItem = (entry) => {
+    const def = GRID_ITEM_BY_ID[entry.id];
+    if (!def) return false;
+    const pref = entry.pref || (def.isCounter ? "front_left" : def.isSingles ? "front_right" : def.isTable ? "back_right" : def.isBackroom ? "back_left" : def.isNeon ? "front_row" : "mid");
+    const candidates = [];
+    for (let y = 0; y < grid.h; y++) {
+      for (let x = 0; x < grid.w; x++) {
+        for (let rot = 0; rot < 4; rot++) {
+          const chk = canPlaceOnGrid(grid, entry.id, x, y, rot);
+          if (!chk.ok) continue;
+          if (!def.walkable && chk.cells.some(([cx, cy]) => reserveWalk.has(cx + "," + cy))) continue;
+          // Score placement for high flow!
+          let sc = 0;
+          if (pref === "front_left") sc -= (Math.abs(y - (grid.h - 2)) * 4 + x * 2);
+          else if (pref === "front_right") sc -= (Math.abs(y - (grid.h - 2)) * 3 + Math.abs(x - (grid.w - 2)) * 2);
+          else if (pref === "front_row") sc -= (Math.abs(y - (grid.h - 1)) * 5);
+          else if (pref === "back_left") sc -= (y * 3 + x * 2);
+          else if (pref === "back_right") sc -= (y * 2.5 + Math.abs(x - (grid.w - 2)) * 2);
+          else if (pref === "wall") sc -= (Math.min(x, grid.w - 1 - x) * 3 + Math.abs(y - Math.floor(grid.h / 2)));
+          else sc -= (Math.abs(y - Math.floor(grid.h / 2)) * 2 + (x === door.x ? 5 : 0));
+          // Slight breathing room preference (avoid jamming directly against every neighbor)
+          if ((x === 0 || x === grid.w - 1 || y === 0) && !def.isTable) sc += 1.5;
+          if (def.isTable && x > 0 && y > 0 && x < grid.w - 2 && y < grid.h - 2) sc += 3.5;
+          candidates.push({ x, y, rot, sc });
+        }
+      }
+    }
+    candidates.sort((a, b) => b.sc - a.sc);
+    for (const c of candidates.slice(0, 12)) {
+      const trial = { uid: uid(), id: entry.id, x: c.x, y: c.y, rot: c.rot };
+      grid.items.push(trial);
+      // Verify all existing non-wall items remain reachable after placing!
+      const ev = evaluateShopFloorplan({ ...S, grid }, true);
+      if (ev.blockedCount === 0) return true;
+      grid.items.pop();
+    }
+    // Fallback: stash if no clean spot fits
+    grid.stash.push(entry.id);
+    return false;
+  };
+
+  // Place counters & tables first, then singles, shelves, backroom, decor
+  const orderRank = (id) => {
+    const d = GRID_ITEM_BY_ID[id];
+    if (!d) return 9;
+    if (d.isCounter) return 1;
+    if (d.isTable) return 2;
+    if (d.isSingles) return 3;
+    if (d.isBackroom) return 4;
+    if (d.cat === "retail") return 5;
+    if (d.isWall || d.isDoorway) return 7;
+    return 6;
+  };
+  [...list].sort((a, b) => orderRank(a.id) - orderRank(b.id)).forEach(tryPlaceItem);
+}
+
+function evaluateShopFloorplan(st = S, lightCheck = false) {
+  const g = st?.grid;
+  if (!g || !g.w || !g.h) {
+    return {
+      score: 75, grade: "B", gradeCls: "flow-B",
+      trafficMult: 1.0, singlesMult: 1.0, tableMult: 1.0, markupTol: 1.0,
+      pkAura: 1.0, mtgAura: 1.0, vaultBonus: 1.0,
+      shelfCap: 80, singlesCap: 12, tablesCount: 1,
+      reachableUids: new Set(), blockedCount: 0, walkableSet: new Set(),
+      vibe: 0, tips: []
+    };
+  }
+  const w = g.w, h = g.h;
+  const door = getDoorPos(w, h);
+  const cellOwner = {}; // "x,y" -> placed item
+  const solidSet = new Set();
+  (g.items || []).forEach(it => {
+    const def = GRID_ITEM_BY_ID[it.id];
+    if (!def) return;
+    getPlacedCells(it).forEach(([cx, cy]) => {
+      const k = cx + "," + cy;
+      cellOwner[k] = it;
+      if (!def.walkable) solidSet.add(k);
+    });
+  });
+
+  // BFS from Front Door across all non-solid tiles
+  const visited = new Set();
+  const q = [[door.x, door.y]];
+  visited.add(door.x + "," + door.y);
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  let head = 0;
+  while (head < q.length) {
+    const [cx, cy] = q[head++];
+    for (const [dx, dy] of dirs) {
+      const nx = cx + dx, ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const nk = nx + "," + ny;
+      if (visited.has(nk) || solidSet.has(nk)) continue;
+      visited.add(nk);
+      q.push([nx, ny]);
+    }
+  }
+
+  // Check reachability & stats per placed item
+  const reachableUids = new Set();
+  let coreTotal = 0, coreReach = 0, blockedCount = 0;
+  let shelfCap = 30, singlesCap = 6, tablesRaw = 0;
+  let hasCounter = false, counterFront = false, counterCells = [];
+  let hasSingles = false, singlesPrime = false;
+  let tableCount = 0, comfyTables = 0, coolerNearTable = false;
+  let backroomTotal = 0, backroomTucked = 0, neonFront = false;
+  let pkAura = 1.0, mtgAura = 1.0, vaultCount = 0;
+  let rawVibe = 0;
+  const decorCounts = {};
+  const tableItems = [];
+
+  (g.items || []).forEach(it => {
+    const def = GRID_ITEM_BY_ID[it.id];
+    if (!def) return;
+    const cells = getPlacedCells(it);
+    let reach = !!def.walkable && cells.some(([cx, cy]) => visited.has(cx + "," + cy));
+    const adjWalk = new Set();
+    cells.forEach(([cx, cy]) => {
+      for (const [dx, dy] of dirs) {
+        const nk = (cx + dx) + "," + (cy + dy);
+        if (visited.has(nk)) { reach = true; adjWalk.add(nk); }
+      }
+    });
+    if (reach) reachableUids.add(it.uid);
+
+    if (!def.isWall && !def.isDoorway) {
+      coreTotal++;
+      if (reach) coreReach++;
+      else blockedCount++;
+    }
+    if (!reach) return;
+
+    shelfCap += def.shelfCap || 0;
+    singlesCap += def.singlesCap || 0;
+    tablesRaw += def.tables || 0;
+    if (def.isVault) vaultCount++;
+
+    if (def.isCounter) {
+      hasCounter = true;
+      cells.forEach(c => counterCells.push(c));
+      if (cells.some(([, cy]) => cy >= Math.floor(h * 0.55))) counterFront = true;
+    }
+    if (def.isSingles) {
+      hasSingles = true;
+      if (cells.some(([cx, cy]) => cx >= Math.floor(w * 0.55) || cy >= Math.floor(h * 0.5))) singlesPrime = true;
+    }
+    if (def.isTable) {
+      tableCount++;
+      tableItems.push({ it, cells });
+      const minRow = Math.min(...cells.map(c => c[1]));
+      if (adjWalk.size >= 3 && minRow < h - 1) comfyTables++;
+    }
+    if (def.isBackroom) {
+      backroomTotal++;
+      const nearWall = cells.some(([cx, cy]) =>
+        dirs.some(([dx, dy]) => {
+          const nb = cellOwner[(cx + dx) + "," + (cy + dy)];
+          return nb && GRID_ITEM_BY_ID[nb.id]?.isWall;
+        })
+      );
+      if (cells.every(([, cy]) => cy <= Math.floor(h * 0.42)) || nearWall) backroomTucked++;
+    }
+    if (def.isNeon && cells.some(([, cy]) => cy >= h - 2)) neonFront = true;
+    if (def.gameAura === "pokemon") pkAura = Math.min(1.30, +(pkAura + (def.id === "dragon_statue" ? 0.10 : 0.06)).toFixed(2));
+    if (def.gameAura === "mtg") mtgAura = Math.min(1.30, +(mtgAura + (def.id === "lotus_pedestal" ? 0.10 : 0.06)).toFixed(2));
+
+    // Vibe with gentle diminishing returns past 3 copies of same item
+    decorCounts[it.id] = (decorCounts[it.id] || 0) + 1;
+    const mult = decorCounts[it.id] <= 2 ? 1.0 : decorCounts[it.id] === 3 ? 0.6 : 0.25;
+    let v = (def.vibe || 0) * mult;
+    if (def.isTrophy) {
+      const trophyBonus = Math.min(8, ((st.stats?.draftTrophies || 0) + (st.stats?.gem10s || 0)) * 2);
+      v += trophyBonus * mult;
+    }
+    rawVibe += v;
+  });
+
+  if (lightCheck) return { blockedCount, reachableUids };
+
+  // Check Singles Case adjacent/near Counter & Cooler near Play Table
+  (g.items || []).forEach(it => {
+    if (!reachableUids.has(it.uid)) return;
+    const def = GRID_ITEM_BY_ID[it.id];
+    const cells = getPlacedCells(it);
+    if (def?.isSingles && counterCells.length) {
+      for (const [sx, sy] of cells) {
+        if (counterCells.some(([cx, cy]) => Math.abs(sx - cx) + Math.abs(sy - cy) <= 2)) singlesPrime = true;
+      }
+    }
+    if (def?.isCooler && tableItems.length) {
+      for (const [sx, sy] of cells) {
+        if (tableItems.some(tb => tb.cells.some(([tx, ty]) => Math.abs(sx - tx) + Math.abs(sy - ty) <= 2))) coolerNearTable = true;
+      }
+    }
+  });
+
+  const tips = [];
+  // 1. Entrance & Reachability (0-30)
+  const decompClear = visited.has(door.x + "," + Math.max(0, door.y - 1));
+  let sReach = (decompClear ? 10 : 2);
+  if (!decompClear) tips.push("🚧 Leave the tile directly inside the Front Door open as a welcome zone (+8 Flow).");
+  const reachRatio = coreTotal > 0 ? (coreReach / coreTotal) : 1;
+  sReach += Math.round(reachRatio * 20);
+  if (blockedCount > 0) tips.push(`⛔ ${blockedCount} fixture${blockedCount>1?"s are":" is"} blocked from the Front Door — open a walkable aisle!`);
+
+  // 2. Aisle Width & Loop Flow (0-25)
+  const totalTiles = w * h;
+  const openRatio = visited.size / Math.max(1, totalTiles);
+  let sAisle = 0;
+  if (openRatio >= 0.34 && openRatio <= 0.78) sAisle += 14;
+  else if (openRatio >= 0.24) sAisle += 9;
+  else sAisle += 4;
+  if (openRatio < 0.34) tips.push("📐 Aisles feel cramped (<34% open floor). Expand your grid or widen walkways!");
+  // Loop quality: % of visited walkable tiles with >= 2 walkable neighbors (smooth browsing loop!)
+  let loopTiles = 0;
+  visited.forEach(k => {
+    const [cx, cy] = k.split(",").map(Number);
+    let n = 0;
+    for (const [dx, dy] of dirs) if (visited.has((cx + dx) + "," + (cy + dy))) n++;
+    if (n >= 2) loopTiles++;
+  });
+  const loopRatio = visited.size > 0 ? (loopTiles / visited.size) : 0;
+  sAisle += Math.round(Math.min(1, loopRatio / 0.80) * 11);
+
+  // 3. Smart Retail Zoning (0-25)
+  let sZone = 0;
+  if (hasCounter) {
+    sZone += 8 + (counterFront ? 4 : 1);
+    if (!counterFront) tips.push("🧾 Move your Checkout Counter closer to the front half of the shop (+3 Flow).");
+  } else {
+    tips.push("🧾 Place a Checkout Counter on the floor so shoppers can check out smoothly (+12 Flow)!");
+  }
+  if (hasSingles) {
+    sZone += singlesPrime ? 5 : 2;
+    if (!singlesPrime) tips.push("💎 Put a Glass Singles Case near the Counter or right wall for prime sightlines (+3 Flow).");
+  } else {
+    tips.push("💎 Add a Glass Singles Case to showcase hits & slabs (+5 Flow).");
+  }
+  if (tableCount > 0) {
+    sZone += Math.round((comfyTables / tableCount) * 5);
+    if (comfyTables < tableCount) tips.push("🏆 Leave open seating tiles around Play Tables & keep them off the front wall!");
+  }
+  if (backroomTotal > 0) {
+    sZone += Math.round((backroomTucked / backroomTotal) * 3);
+    if (backroomTucked < backroomTotal) tips.push("📦 Tuck Backroom Racks & Vaults in the back half or behind a Partition Wall (+3 Flow).");
+  } else {
+    sZone += 2;
+  }
+
+  // 4. Cosmetics & Vibe Aura (0-20)
+  const vibePts = Math.min(20, Math.round((rawVibe / 28) * 17) + (neonFront ? 2 : 0) + (coolerNearTable ? 1 : 0));
+  if (vibePts < 12) tips.push("✨ Add Statues, Posters, a Trophy Case, or a Walkable Mana Rug to boost Shop Vibe!");
+  if (!neonFront && (g.items || []).some(it => it.id === "neon_sign")) {
+    tips.push("✨ Move your Neon Sign to the front two rows to draw +8% extra walk-ins!");
+  }
+  if (tableCount > 0 && !coolerNearTable) {
+    tips.push("🥤 Place a Soda Cooler next to a Play Table for +12% tournament seat fees!");
+  }
+
+  const score = Math.max(15, Math.min(100, sReach + sAisle + sZone + vibePts));
+  const grade = score >= 95 ? "S+" : score >= 88 ? "S" : score >= 78 ? "A" : score >= 65 ? "B" : score >= 50 ? "C" : "D";
+  const gradeCls = score >= 88 ? "flow-S" : score >= 78 ? "flow-A" : score >= 65 ? "flow-B" : score >= 50 ? "flow-C" : "flow-D";
+
+  // Gameplay multipliers derived from Flow Rating + Fixtures
+  const baseFlowTraf = score >= 95 ? 1.35 : score >= 88 ? 1.26 : score >= 78 ? 1.16 : score >= 65 ? 1.07 : score >= 50 ? 1.00 : 0.88;
+  const trafficMult = +(baseFlowTraf * (neonFront ? 1.08 : 1.0)).toFixed(2);
+  const singlesMult = +(1.0 + Math.max(0, score - 55) * 0.0055 + (singlesPrime ? 0.06 : 0)).toFixed(2);
+  const tableMult = +(1.0 + (tableCount > 0 && comfyTables === tableCount ? 0.15 : 0) + (coolerNearTable ? 0.12 : 0) + Math.max(0, score - 60) * 0.003).toFixed(2);
+  const markupTol = +(1.0 + Math.max(0, score - 65) * 0.004).toFixed(2);
+  const vaultBonus = +(1.0 + vaultCount * 0.15).toFixed(2);
+  const tablesCount = Math.max(tableCount > 0 ? 1 : 0, Math.round(tablesRaw));
+
+  return {
+    score, grade, gradeCls,
+    sReach, sAisle, sZone, vibePts, rawVibe: Math.round(rawVibe),
+    trafficMult, singlesMult, tableMult, markupTol,
+    pkAura, mtgAura, vaultBonus, neonFront, coolerNearTable,
+    shelfCap, singlesCap, tablesCount,
+    reachableUids, blockedCount, walkableSet: visited, cellOwner,
+    tips: tips.slice(0, 4)
+  };
+}
+
+function renderMiniShapeHtml(itemId, rot = 0) {
+  const cells = getRotatedCells(itemId, rot);
+  const maxX = Math.max(...cells.map(c => c[0]));
+  const maxY = Math.max(...cells.map(c => c[1]));
+  const set = new Set(cells.map(([x, y]) => x + "," + y));
+  let out = "";
+  for (let y = 0; y <= maxY; y++) {
+    for (let x = 0; x <= maxX; x++) {
+      out += `<span class="shape-mini-c ${set.has(x + "," + y) ? "on" : ""}"></span>`;
+    }
+  }
+  return `<span class="shape-mini" style="grid-template-columns:repeat(${maxX + 1},9px);">${out}</span>`;
+}
+
+// =====================================================================
+// GRID EDITOR ACTIONS (BUY, PLACE, MOVE, ROTATE, STASH, SELL, EXPAND)
+// =====================================================================
+function selectGridBrush(itemId, fromStash = false) {
+  UI.gridSelectedUid = null;
+  if (UI.gridBrush && UI.gridBrush.id === itemId && UI.gridBrush.fromStash === fromStash) {
+    UI.gridBrush = null;
+  } else {
+    UI.gridBrush = { id: itemId, rot: 0, fromStash: !!fromStash };
+  }
+  renderMain();
+}
+
+function rotateGridBrush() {
+  if (UI.gridBrush) {
+    UI.gridBrush.rot = ((UI.gridBrush.rot || 0) + 1) % 4;
+    renderMain();
+  } else if (UI.gridSelectedUid) {
+    rotatePlacedFixture(UI.gridSelectedUid);
+  }
+}
+
+function cancelGridSelection() {
+  UI.gridBrush = null;
+  UI.gridSelectedUid = null;
+  renderMain();
+}
+
+function tapGridTile(x, y) {
+  const g = S.grid;
+  if (!g) return;
+  const door = getDoorPos(g.w, g.h);
+
+  // If currently holding a brush (buying new, placing from stash, or moving existing)
+  if (UI.gridBrush) {
+    const b = UI.gridBrush;
+    const def = GRID_ITEM_BY_ID[b.id];
+    if (!def) return;
+    const chk = canPlaceOnGrid(g, b.id, x, y, b.rot || 0, b.moveUid || null);
+    if (!chk.ok) {
+      // Smart fallback: if player tapped a non-top-left cell of a 2x2/L piece, try nudging anchor by -1!
+      let snapped = null;
+      const shape = getRotatedCells(b.id, b.rot || 0);
+      for (const [dx, dy] of shape) {
+        if (dx === 0 && dy === 0) continue;
+        const alt = canPlaceOnGrid(g, b.id, x - dx, y - dy, b.rot || 0, b.moveUid || null);
+        if (alt.ok) { snapped = { x: x - dx, y: y - dy }; break; }
+      }
+      if (!snapped) return showToast(chk.reason);
+      x = snapped.x; y = snapped.y;
+    }
+
+    if (b.moveUid) {
+      const it = g.items.find(i => i.uid === b.moveUid);
+      if (it) { it.x = x; it.y = y; it.rot = b.rot || 0; }
+      UI.gridSelectedUid = b.moveUid;
+      UI.gridBrush = null;
+      saveState(); renderAll();
+      return showToast(`📍 Moved ${def.name}!`);
+    }
+    if (b.fromStash) {
+      const si = g.stash.indexOf(b.id);
+      if (si === -1) { UI.gridBrush = null; renderMain(); return; }
+      g.stash.splice(si, 1);
+      const newUid = uid();
+      g.items.push({ uid: newUid, id: b.id, x, y, rot: b.rot || 0 });
+      if (!g.stash.includes(b.id)) UI.gridBrush = null;
+      saveState(); renderAll();
+      return showToast(`✅ Placed ${def.name} from Stash!`);
+    }
+    // Buy & place new fixture!
+    if (S.cash < def.cost) return showToast(`Need ${fmtMoney(def.cost)} cash for ${def.name}.`);
+    S.cash = +(S.cash - def.cost).toFixed(2);
+    const newUid = uid();
+    g.items.push({ uid: newUid, id: b.id, x, y, rot: b.rot || 0 });
+    addRep(8);
+    // Keep wall/door brush selected for fast multi-tile wall drawing!
+    if (!def.isWall && !def.isDoorway) UI.gridBrush = null;
+    saveState(); renderAll();
+    return showToast(`${def.icon} Built ${def.name} (-${fmtMoney(def.cost)})!`);
+  }
+
+  // Otherwise, check if tapping an existing fixture to select it
+  if (x === door.x && y === door.y) return showToast("🚪 Front Door — customers enter here!");
+  const hit = g.items.find(it => getPlacedCells(it).some(([cx, cy]) => cx === x && cy === y));
+  if (hit) {
+    UI.gridSelectedUid = (UI.gridSelectedUid === hit.uid) ? null : hit.uid;
+    renderMain();
+  } else {
+    UI.gridSelectedUid = null;
+    renderMain();
+  }
+}
+
+function startMoveSelectedFixture() {
+  const it = S.grid?.items.find(i => i.uid === UI.gridSelectedUid);
+  if (!it) return;
+  UI.gridBrush = { id: it.id, rot: it.rot || 0, moveUid: it.uid, fromStash: false };
+  UI.gridSelectedUid = null;
+  renderMain();
+  showToast("Tap an open tile to move it (or tap 🔄 Rotate first)!");
+}
+
+function rotatePlacedFixture(itemUid) {
+  const g = S.grid;
+  const it = g?.items.find(i => i.uid === itemUid);
+  if (!it) return;
+  const nextRot = ((it.rot || 0) + 1) % 4;
+  const chk = canPlaceOnGrid(g, it.id, it.x, it.y, nextRot, it.uid);
+  if (!chk.ok) {
+    // Try nudging 1 tile in any cardinal direction so rotating near a wall feels great!
+    const nudges = [[-1,0],[0,-1],[1,0],[0,1]];
+    let moved = false;
+    for (const [nx, ny] of nudges) {
+      if (canPlaceOnGrid(g, it.id, it.x + nx, it.y + ny, nextRot, it.uid).ok) {
+        it.x += nx; it.y += ny; it.rot = nextRot; moved = true; break;
+      }
+    }
+    if (!moved) return showToast("Not enough room to rotate right here — tap Move first!");
+  } else {
+    it.rot = nextRot;
+  }
+  saveState(); renderAll();
+}
+
+function stashPlacedFixture(itemUid) {
+  const g = S.grid;
+  const idx = g?.items.findIndex(i => i.uid === itemUid);
+  if (idx === -1 || idx === undefined) return;
+  const it = g.items.splice(idx, 1)[0];
+  g.stash.push(it.id);
+  UI.gridSelectedUid = null;
+  saveState(); renderAll();
+  showToast(`📦 Stashed ${GRID_ITEM_BY_ID[it.id]?.name || "fixture"} — place it anytime for free!`);
+}
+
+function sellPlacedFixture(itemUid) {
+  const g = S.grid;
+  const idx = g?.items.findIndex(i => i.uid === itemUid);
+  if (idx === -1 || idx === undefined) return;
+  const it = g.items[idx];
+  const def = GRID_ITEM_BY_ID[it.id];
+  const refund = def ? +(def.cost * 0.70).toFixed(2) : 0;
+  g.items.splice(idx, 1);
+  S.cash = +(S.cash + refund).toFixed(2);
+  UI.gridSelectedUid = null;
+  saveState(); renderAll();
+  showToast(`💵 Sold ${def?.name || "fixture"} for ${fmtMoney(refund)}!`);
+}
+
+function expandShopGrid(axis) {
+  const g = S.grid;
+  const loc = getCurrentLocation();
+  if (!g || !loc) return;
+  if (axis === "w" && g.w >= loc.maxW) return showToast(`Max width (${loc.maxW}) reached for ${loc.short}! Relocate to grow bigger.`);
+  if (axis === "h" && g.h >= loc.maxH) return showToast(`Max depth (${loc.maxH}) reached for ${loc.short}! Relocate to grow bigger.`);
+  const stepsDone = Math.max(0, (g.w - loc.startW) + (g.h - loc.startH));
+  const cost = Math.round((loc.expandCost || 250) * (1 + stepsDone * 0.35));
+  if (S.cash < cost) return showToast(`Need ${fmtMoney(cost)} cash to expand floorplan.`);
+  S.cash = +(S.cash - cost).toFixed(2);
+  if (axis === "w") g.w++;
+  else g.h++;
+  S.stats.gridExpansions = (S.stats.gridExpansions || 0) + 1;
+  addRep(22);
+  saveState(); renderAll();
+  showToast(`📐 Expanded floorplan to ${g.w}×${g.h} (${g.w * g.h} tiles)!`);
+}
+
+function autoArrangeShopGrid() {
+  const g = S.grid;
+  if (!g) return;
+  const allIds = [...g.items.map(i => ({ id: i.id, rot: 0 })), ...g.stash.map(id => ({ id, rot: 0 }))];
+  g.items = [];
+  g.stash = [];
+  autoPlaceFixturesIntoGrid(g, allIds);
+  UI.gridBrush = null;
+  UI.gridSelectedUid = null;
+  saveState(); renderAll();
+  const ev = evaluateShopFloorplan(S);
+  showToast(`✨ Auto-Arranged! Flow Rating: ${ev.grade} (${ev.score}/100)`);
+}
+
+function syncGridForLocationChange(loc) {
+  if (!S.grid) { S.grid = makeStarterGridForState(S); return; }
+  const g = S.grid;
+  g.w = Math.max(loc.startW, Math.min(loc.maxW, Math.max(g.w, loc.startW)));
+  g.h = Math.max(loc.startH, Math.min(loc.maxH, Math.max(g.h, loc.startH)));
+  const door = getDoorPos(g.w, g.h);
+  // Any item out of bounds or sitting on the new centered door tile tucks safely into Stash
+  const kept = [];
+  g.items.forEach(it => {
+    const cells = getPlacedCells(it);
+    const bad = cells.some(([cx, cy]) => cx < 0 || cy < 0 || cx >= g.w || cy >= g.h || (cx === door.x && cy === door.y));
+    if (bad) g.stash.push(it.id);
+    else kept.push(it);
+  });
+  g.items = kept;
+}
+
+function rollLiveGridShoppers(count = 4) {
+  const ev = evaluateShopFloorplan(S);
+  const walkList = [...ev.walkableSet];
+  if (!walkList.length) { UI.gridShoppers = {}; return; }
+  const avatars = ["🧑","👩","🧔","👧","🧙","🧢","🤓","😎"];
+  const chosen = {};
+  const n = Math.min(count, Math.max(1, Math.min(8, Math.floor(walkList.length / 4))));
+  for (let i = 0; i < n; i++) {
+    const k = randChoice(walkList);
+    if (!chosen[k]) chosen[k] = randChoice(avatars);
+  }
+  UI.gridShoppers = chosen;
+}
+
+function renderGridBoardHtml(interactive = true) {
+  const g = S.grid;
+  if (!g) return "";
+  const ev = evaluateShopFloorplan(S);
+  const door = getDoorPos(g.w, g.h);
+  const shoppers = S.phase === "open" ? (UI.gridShoppers || {}) : {};
+  const zoomed = interactive && !!UI.gridZoom;
+  const colsStyle = zoomed
+    ? `grid-template-columns:repeat(${g.w}, 38px);`
+    : `grid-template-columns:repeat(${g.w}, minmax(0, 1fr));`;
+
+  let tilesHtml = "";
+  for (let y = 0; y < g.h; y++) {
+    for (let x = 0; x < g.w; x++) {
+      const k = x + "," + y;
+      const isDoor = (x === door.x && y === door.y);
+      const it = ev.cellOwner[k] || null;
+      const def = it ? GRID_ITEM_BY_ID[it.id] : null;
+      const isAnchor = it && it.x === x && it.y === y;
+      const isSelected = it && UI.gridSelectedUid === it.uid;
+      const isBlocked = it && def && !def.isWall && !def.isDoorway && !ev.reachableUids.has(it.uid);
+      const isWalked = ev.walkableSet.has(k);
+      const isBackRow = y <= Math.floor(g.h * 0.35);
+
+      let cls = "g-tile";
+      if (isDoor) cls += " door-tile";
+      else if (it && def) cls += ` occ cat-${def.styleCat}`;
+      else cls += isWalked ? " walked" : " unwalked";
+      if (isBackRow && !it && !isDoor) cls += " back-zone";
+      if (isSelected) cls += " selected";
+      if (isBlocked) cls += " blocked";
+
+      let inner = "";
+      if (isDoor) {
+        inner = `<span>🚪</span><span class="g-tile-sub">IN</span>`;
+      } else if (it && def) {
+        inner = `<span>${def.icon}</span>${isAnchor ? `<span class="g-tile-sub">${esc(def.short)}</span>` : ""}`;
+      }
+      if (shoppers[k] && !isDoor) {
+        inner += `<span class="g-shopper">${shoppers[k]}</span>`;
+      }
+      const clickAttr = interactive ? `onclick="tapGridTile(${x},${y})"` : `onclick="UI.shopSub='layout';renderMain()"`;
+      tilesHtml += `<div class="${cls}" ${clickAttr}>${inner}</div>`;
+    }
+  }
+  return `
+    <div class="grid-scroll-wrap">
+      <div class="shop-grid-board ${zoomed ? "zoomed" : ""}" style="${colsStyle}">
+        ${tilesHtml}
+      </div>
+    </div>
+  `;
+}
+
 function getItemLivePrice(sku, applyShopPreset = true) {
   const it = parseSku(sku);
   if (!it) return 1;
@@ -1958,7 +2852,7 @@ function pickInitialStock() {
 function defaultState() {
   const startDate = pickStartDate();
   const starter = pickInitialStock();
-  return {
+  const st = {
     named: false,
     shopName: "Mint & Mana",
     shopIcon: "🐉",
@@ -2012,12 +2906,16 @@ function defaultState() {
     dailyLog: [],
     dailySummary: null,
     dailyPrompt: null,
+    grid: null,
     stats: {
       totalRev: 0, packsRipped: 0, bigHits: 0, gem10s: 0,
       auctionSales: 0, singlesSold: 0, daysWorked: 0,
-      draftsPlayed: 0, draftTrophies: 0, draftWins: 0, draftLosses: 0, chaosDrafts: 0
+      draftsPlayed: 0, draftTrophies: 0, draftWins: 0, draftLosses: 0, chaosDrafts: 0,
+      gridExpansions: 0
     }
   };
+  st.grid = makeStarterGridForState(st);
+  return st;
 }
 
 let S = null;
@@ -2038,6 +2936,11 @@ let UI = {
   ripGame: "pokemon",
   quickRipQty: 1,
   ripPicker: null,
+  gridCat: "retail",
+  gridBrush: null,
+  gridSelectedUid: null,
+  gridZoom: false,
+  gridShoppers: {},
   binderGame: "pokemon",
   binderSeries: "all",
   binderSet: "",
@@ -2088,6 +2991,11 @@ function loadState() {
     merged.communityRegs = Math.max(0, Math.min(MAX_COMMUNITY_REGS, Number(parsed.communityRegs) || 0));
     merged.bulkNightUsedDay = Number(parsed.bulkNightUsedDay) || 0;
     merged.postedHitIds = Array.isArray(parsed.postedHitIds) ? parsed.postedHitIds : [];
+    if (!merged.grid || !Array.isArray(merged.grid.items) || !merged.grid.w) {
+      merged.grid = makeStarterGridForState(merged);
+    } else {
+      if (!Array.isArray(merged.grid.stash)) merged.grid.stash = [];
+    }
     if (!merged.news || !merged.news.length) rollMorningNews(merged);
     if (merged.phase === "open") merged.phase = "morning";
     return merged;
@@ -2121,11 +3029,20 @@ function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toS
 function randChoice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function weekdayInfo(day = S.day) { return WEEKDAYS[(day - 1) % 7]; }
 
-function getShelfCap() { return 80 + S.upgrades.shelves * 30; }
+function getShelfCap() {
+  const ev = evaluateShopFloorplan(S);
+  return Math.max(40, ev.shelfCap);
+}
 function getShelfUsed() { return Object.values(S.shelf).reduce((a,b) => a + (b || 0), 0); }
-function getCaseCap() { return 12 + S.upgrades.singlesCase * 12; }
+function getCaseCap() {
+  const ev = evaluateShopFloorplan(S);
+  return Math.max(6, ev.singlesCap);
+}
 function getOnlineCap() { return S.upgrades.online * 10; }
-function getTablesCount() { return 1 + S.upgrades.tables; }
+function getTablesCount() {
+  const ev = evaluateShopFloorplan(S);
+  return ev.tablesCount;
+}
 
 function countUniqueSet(setId, st = S) {
   const b = st.binder[setId] || {};
@@ -2985,14 +3902,16 @@ function simulateOneHour() {
   const wd = weekdayInfo();
   const loc = getCurrentLocation();
   const draw = getCustomerDrawSummary();
+  const flow = evaluateShopFloorplan(S);
   const convMult = S.conventionToday ? 1.85 : 1.0;
   const loyaltyRebate = draw.loyaltyOn ? 0.96 : 1.0;
   const ev = PLAY_EVENTS.find(e => e.id === S.playEvent) || PLAY_EVENTS[0];
   const trafficBoost = (S.staff.clerk ? 1.30 : 1.0) *
                        (S.news.some(n => n.target === "traffic") ? 1.25 : 1.0) *
                        (1 + (S.repLevel - 1) * 0.08) *
-                       loc.trafficMult * convMult * draw.trafficMult;
+                       loc.trafficMult * convMult * draw.trafficMult * flow.trafficMult;
   const arrivals = Math.max(1, Math.round((1.7 + Math.random() * 2.0) * trafficBoost));
+  rollLiveGridShoppers(arrivals);
   const shelfSkus = Object.keys(S.shelf).filter(k => S.shelf[k] > 0 && parseSku(k));
 
   for (let i = 0; i < arrivals; i++) {
@@ -3002,7 +3921,7 @@ function simulateOneHour() {
     // 1. Glass Singles Case Check (Location + Pro Tour Meta + Customer Draw + Convention boosted!)
     const caseItems = S.singles.filter(s => s.loc === "case");
     const baseSinglesChance = (wd.dept === "singles" || wd.dept === "auctions") ? 0.28 : 0.17;
-    const singlesChance = Math.min(0.72, baseSinglesChance * loc.singlesMult * draw.singlesMult * (S.conventionToday ? 1.45 : 1.0));
+    const singlesChance = Math.min(0.75, baseSinglesChance * loc.singlesMult * draw.singlesMult * flow.singlesMult * (S.conventionToday ? 1.45 : 1.0));
     if (caseItems.length > 0 && Math.random() < singlesChance) {
       // Weight active Pro Tour/Worlds Meta cards & Gem 10 slabs higher!
       const wCase = caseItems.map(item => {
@@ -3019,7 +3938,7 @@ function simulateOneHour() {
       const pickMeta = getMetaStatusForCardName(pick.name);
       const val = +(getCardLiveValue(pick, pick.grade, pick.foil) * (S.pricing.singles || 1) * loyaltyRebate).toFixed(2);
       const preset = S.pricing.singles || 1;
-      const baseProb = preset <= 0.96 ? 0.92 : preset <= 1.02 ? 0.80 : (0.64 * loc.markupTol * draw.markupTol);
+      const baseProb = preset <= 0.96 ? 0.92 : preset <= 1.02 ? 0.80 : (0.64 * loc.markupTol * draw.markupTol * flow.markupTol);
       const metaBuyBoost = (pickMeta && (pickMeta.kind === "surge" || pickMeta.kind === "rumor")) ? 1.22 : (pickMeta?.kind === "banned" ? 0.65 : 1.0);
       const highCap = val > 250 ? Math.min(0.98, 0.72 * loc.highTicketBonus * draw.highTicketBonus) : 1.0;
       const buyProb = Math.min(0.98, baseProb * metaBuyBoost * highCap);
@@ -3053,6 +3972,8 @@ function simulateOneHour() {
       if (getSetMetaBoost(it.setId)) w *= 1.45 * loc.metaMult;
       if (draw.wh && draw.wh.setId === it.setId) w *= 1.40;
       if (draw.rp && draw.rp.setId === it.setId) w *= 2.25;
+      if (it.game === "pokemon") w *= flow.pkAura;
+      if (it.game === "mtg") w *= flow.mtgAura;
       if (getSetStatus(it.set) === "oop") w *= loc.oopMult;
       if (it.col) w *= loc.singlesMult * draw.highTicketBonus;
       const live = getItemLivePrice(sku, true);
@@ -3066,7 +3987,7 @@ function simulateOneHour() {
     for (const item of weighted) { r -= item.w; if (r <= 0) { picked = item; break; } }
 
     const preset = S.pricing[picked.it.game] || 1;
-    const buyProb = Math.min(0.98, preset <= 0.96 ? 0.95 : preset <= 1.02 ? 0.85 : (0.70 * loc.markupTol * draw.markupTol));
+    const buyProb = Math.min(0.98, preset <= 0.96 ? 0.95 : preset <= 1.02 ? 0.85 : (0.70 * loc.markupTol * draw.markupTol * flow.markupTol));
     if (Math.random() <= buyProb && S.shelf[picked.sku] > 0) {
       const unitPrice = +(getItemLivePrice(picked.sku, true) * loyaltyRebate).toFixed(2);
       const maxPackQty = (picked.it.packs === 1 && unitPrice < 14 && S.shelf[picked.sku] >= 2 && Math.random() < 0.45)
@@ -3088,7 +4009,7 @@ function simulateOneHour() {
 
   // 3. Play Table Hourly Seat Fees
   const tables = getTablesCount();
-  const tableMult = (S.staff.host ? 1.50 : 1.0) * (["Tue","Wed","Fri","Sat"].includes(wd.name) ? 1.35 : 1.0) * loc.tableMult * draw.tableMult;
+  const tableMult = (S.staff.host ? 1.50 : 1.0) * (["Tue","Wed","Fri","Sat"].includes(wd.name) ? 1.35 : 1.0) * loc.tableMult * draw.tableMult * flow.tableMult;
   const fee = +(tables * (2.8 + Math.random() * 2.2) * tableMult).toFixed(2);
   S.cash = +(S.cash + fee).toFixed(2);
   UI.shiftStats.tables += fee;
@@ -3187,7 +4108,7 @@ function startNextDay() {
   });
 
   // Vault extra climate appreciation
-  const vaultBoost = 1 + S.upgrades.vaultClimate * 0.40;
+  const vaultBoost = (1 + S.upgrades.vaultClimate * 0.40) * evaluateShopFloorplan(S).vaultBonus;
   S.vault.forEach(v => {
     const set = SETS_BY_ID[v.setId];
     const isOop = set && getSetStatus(set) === "oop";
@@ -3525,8 +4446,13 @@ function buyUpgrade(id) {
   if (S.cash < cost) return showToast(`Need ${fmtMoney(cost)} cash.`);
   S.cash = +(S.cash - cost).toFixed(2);
   S.upgrades[id] = lv + 1;
+  // Also grant a matching placeable fixture in your Floorplan Stash!
+  if (S.grid) {
+    const mapId = id === "shelves" ? "aisle_rack" : id === "singlesCase" ? "singles_case" : id === "tables" ? "play_table" : id === "vaultClimate" ? "vault_safe" : null;
+    if (mapId) S.grid.stash.push(mapId);
+  }
   addRep(25);
-  showToast(`✨ Upgraded ${u.name} to Lv.${lv + 1}!`);
+  showToast(`✨ Upgraded ${u.name} to Lv.${lv + 1}! (Added fixture to Layout Stash!)`);
   saveState();
   renderAll();
 }
@@ -3710,16 +4636,20 @@ function viewShop() {
   const loc = getCurrentLocation();
   const nw = getShopNetWorthBreakdown();
   const draw = getCustomerDrawSummary();
+  const flow = evaluateShopFloorplan(S);
   const activePromoCount = (draw.ad ? 1 : 0) + (draw.wh ? 1 : 0) + (draw.rp ? 1 : 0) + (draw.loyaltyOn ? 1 : 0);
   const hasNewLocReady = SHOP_LOCATIONS.some(l => l.id !== S.location && !(S.unlockedLocations || []).includes(l.id) && isLocationEligible(l, nw.total));
   const metaAlert = bans.length ? "🚨" : rumors.length ? "💬" : "";
+  const stashN = S.grid?.stash?.length || 0;
   const subs = [
     { id:"floor", label:"🏪 Floor" },
+    { id:"layout", label:`🗺️ Layout (${flow.grade})${stashN ? ` · 📦${stashN}` : ""}` },
     { id:"promote", label:`📣 Promote${activePromoCount ? ` (${activePromoCount})` : (S.newReleases?.length ? " 🎉" : "")}` },
     { id:"meta", label:`🏆 Meta (${activeEras.length})${metaAlert ? " " + metaAlert : ""}` },
     { id:"location", label:`${loc.icon} Location${hasNewLocReady ? " 🆕" : ""}` }
   ];
-  const body = UI.shopSub === "promote" ? viewPromoteTab() :
+  const body = UI.shopSub === "layout" ? viewLayoutTab() :
+               UI.shopSub === "promote" ? viewPromoteTab() :
                UI.shopSub === "meta" ? viewMetaTab() :
                UI.shopSub === "location" ? viewLocationTab() :
                viewShopFloor();
@@ -3728,6 +4658,166 @@ function viewShop() {
       ${subs.map(s => `<button class="pill ${UI.shopSub===s.id?'active':''}" onclick="UI.shopSub='${s.id}';renderMain()">${s.label}</button>`).join("")}
     </div>
     ${body}
+  `;
+}
+
+function viewLayoutTab() {
+  const g = S.grid || makeStarterGridForState(S);
+  const loc = getCurrentLocation();
+  const flow = evaluateShopFloorplan(S);
+  const selItem = UI.gridSelectedUid ? g.items.find(i => i.uid === UI.gridSelectedUid) : null;
+  const selDef = selItem ? GRID_ITEM_BY_ID[selItem.id] : null;
+  const stepsDone = Math.max(0, (g.w - loc.startW) + (g.h - loc.startH));
+  const expCost = Math.round((loc.expandCost || 250) * (1 + stepsDone * 0.35));
+  const canExpW = g.w < loc.maxW;
+  const canExpH = g.h < loc.maxH;
+
+  // Group stashed fixtures by id
+  const stashCounts = {};
+  (g.stash || []).forEach(id => { stashCounts[id] = (stashCounts[id] || 0) + 1; });
+  const stashEntries = Object.entries(stashCounts);
+
+  const cats = [
+    ["retail", "🪵 Shelves & Cases"],
+    ["play", "🏆 Play Hall"],
+    ["backroom", "📦 Backroom & Walls"],
+    ["decor", "✨ Statues & Posters"]
+  ];
+  const catItems = GRID_CATALOG.filter(x => x.cat === UI.gridCat);
+  const flowTrafficPct = Math.round((flow.trafficMult - 1) * 100);
+  const flowSinglesPct = Math.round((flow.singlesMult - 1) * 100);
+  const flowTablesPct = Math.round((flow.tableMult - 1) * 100);
+
+  return `
+    <div class="card" style="border-top:4px solid var(--accent);">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <div class="flow-grade-badge ${flow.gradeCls}">${flow.grade}</div>
+        <div style="min-width:0;flex:1;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <div class="card-title">Storefront Flow: ${flow.score}/100</div>
+            <span class="badge">${g.w}×${g.h} (${g.w*g.h} tiles)</span>
+          </div>
+          <div class="list-meta">
+            Crowd <b>${flowTrafficPct >= 0 ? "+" : ""}${flowTrafficPct}%</b> · Singles <b>+${flowSinglesPct}%</b> · Tables <b>+${flowTablesPct}%</b> · Vibe <b>${flow.rawVibe}</b>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid2" style="gap:6px;margin-bottom:8px;font-size:11px;">
+        <div class="stat-box" style="padding:6px 8px;">🚪 Access <b>${flow.sReach}/30</b> · 🚶 Aisles <b>${flow.sAisle}/25</b></div>
+        <div class="stat-box" style="padding:6px 8px;">🧭 Zoning <b>${flow.sZone}/25</b> · ✨ Vibe <b>${flow.vibePts}/20</b></div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+        <div style="font-size:11.5px;font-weight:800;color:var(--muted);">
+          🪵 ${flow.shelfCap} Shelf · 💎 ${flow.singlesCap} Case · 🏆 ${flow.tablesCount} Tables
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button class="btn xs ${UI.gridZoom?'primary':''}" onclick="UI.gridZoom=!UI.gridZoom;renderMain()">${UI.gridZoom ? "🔍 Fit" : "🔍 Zoom"}</button>
+          <button class="btn xs" onclick="autoArrangeShopGrid()">✨ Auto</button>
+        </div>
+      </div>
+
+      ${UI.gridBrush ? `
+        <div class="target-banner" style="margin-bottom:6px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${renderMiniShapeHtml(UI.gridBrush.id, UI.gridBrush.rot || 0)}
+            <span>${UI.gridBrush.moveUid ? "Moving" : UI.gridBrush.fromStash ? "Placing" : "Building"} <b>${esc(GRID_ITEM_BY_ID[UI.gridBrush.id]?.name)}</b> — tap a tile!</span>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button class="btn xs primary" onclick="rotateGridBrush()">🔄 Rotate</button>
+            <button class="btn xs" onclick="cancelGridSelection()">Cancel</button>
+          </div>
+        </div>
+      ` : selItem && selDef ? `
+        <div class="target-banner" style="margin-bottom:6px;background:var(--accent-light);border-color:var(--accent);">
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${renderMiniShapeHtml(selItem.id, selItem.rot || 0)}
+            <div>
+              <b>${selDef.icon} ${esc(selDef.name)}</b>
+              <div style="font-size:10px;font-weight:600;color:var(--muted);">${!selDef.isWall && !selDef.isDoorway && !flow.reachableUids.has(selItem.uid) ? "⛔ Blocked from entrance!" : esc(selDef.desc)}</div>
+            </div>
+          </div>
+          <div class="btn-row" style="width:100%;margin-top:4px;">
+            <button class="btn xs primary" onclick="startMoveSelectedFixture()">↔ Move</button>
+            <button class="btn xs" onclick="rotatePlacedFixture('${selItem.uid}')">🔄 Rotate</button>
+            <button class="btn xs" onclick="stashPlacedFixture('${selItem.uid}')">📦 Stash</button>
+            <button class="btn xs danger" onclick="sellPlacedFixture('${selItem.uid}')">💵 $${Math.round(selDef.cost * 0.7)}</button>
+          </div>
+        </div>
+      ` : `<div class="list-meta" style="margin-bottom:4px;">👆 Tap any placed fixture to Move/Rotate/Stash, or pick a piece below to build!</div>`}
+
+      ${renderGridBoardHtml(true)}
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap;">
+        <span class="list-meta">${loc.icon} ${esc(loc.short)} Max: <b>${loc.maxW}×${loc.maxH}</b></span>
+        <div style="display:flex;gap:5px;">
+          <button class="btn xs ${canExpW?'primary':''}" onclick="expandShopGrid('w')" ${(!canExpW || S.cash < expCost) ? "disabled" : ""}>
+            ${canExpW ? `+1 Col (${fmtMoney(expCost)})` : "Max Width"}
+          </button>
+          <button class="btn xs ${canExpH?'primary':''}" onclick="expandShopGrid('h')" ${(!canExpH || S.cash < expCost) ? "disabled" : ""}>
+            ${canExpH ? `+1 Row (${fmtMoney(expCost)})` : "Max Depth"}
+          </button>
+        </div>
+      </div>
+
+      ${flow.tips.length ? `
+        <div class="divider"></div>
+        <div style="font-size:11px;font-weight:800;color:var(--ink);margin-bottom:2px;">💡 Flow Coaching Tips</div>
+        ${flow.tips.map(t => `<div class="flow-tip-row">${t}</div>`).join("")}
+      ` : `<div class="list-meta" style="margin-top:8px;color:var(--accent);font-weight:800;">🌟 Masterpiece Layout! Every zone is dialed in for peak sales!</div>`}
+    </div>
+
+    ${stashEntries.length ? `
+      <div class="card" style="border-color:var(--accent2);background:var(--accent2-light);">
+        <div class="card-hd" style="margin-bottom:6px;">
+          <div class="card-title">📦 Fixture Stash (Free to Place)</div>
+          <span class="badge amber">${g.stash.length} stored</span>
+        </div>
+        ${stashEntries.map(([id, cnt]) => {
+          const d = GRID_ITEM_BY_ID[id];
+          if (!d) return "";
+          const active = UI.gridBrush && UI.gridBrush.id === id && UI.gridBrush.fromStash;
+          return `
+            <div class="fixture-card ${active ? "active" : ""}" onclick="selectGridBrush('${id}',true)">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                ${renderMiniShapeHtml(id, active ? UI.gridBrush.rot : 0)}
+                <div style="min-width:0;">
+                  <div style="font-weight:800;font-size:12.5px;">${d.icon} ${esc(d.name)} <span class="badge amber">x${cnt}</span></div>
+                  <div class="list-meta">${esc(d.desc)}</div>
+                </div>
+              </div>
+              <span class="badge green">Place</span>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    ` : ""}
+
+    <div class="card">
+      <div class="card-hd" style="margin-bottom:6px;">
+        <div class="card-title">🛠️ Buy &amp; Place Tetris Fixtures</div>
+        ${UI.gridBrush ? `<button class="btn xs primary" onclick="rotateGridBrush()">🔄 Rotate Piece</button>` : ""}
+      </div>
+      <div class="subtabs" style="margin-bottom:8px;">
+        ${cats.map(([k, lbl]) => `<button class="pill ${UI.gridCat===k?'active':''}" onclick="UI.gridCat='${k}';renderMain()">${lbl}</button>`).join("")}
+      </div>
+      ${catItems.map(d => {
+        const active = UI.gridBrush && UI.gridBrush.id === d.id && !UI.gridBrush.fromStash && !UI.gridBrush.moveUid;
+        return `
+          <div class="fixture-card ${active ? "active" : ""}" onclick="selectGridBrush('${d.id}',false)">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+              ${renderMiniShapeHtml(d.id, active ? UI.gridBrush.rot : 0)}
+              <div style="min-width:0;">
+                <div style="font-weight:800;font-size:12.5px;">${d.icon} ${esc(d.name)}</div>
+                <div class="list-meta">${esc(d.desc)}</div>
+              </div>
+            </div>
+            <span class="badge ${S.cash >= d.cost ? "green" : ""}" style="flex-shrink:0;">${fmtMoney(d.cost)}</span>
+          </div>
+        `;
+      }).join("")}
+    </div>
   `;
 }
 
@@ -4202,11 +5292,15 @@ function viewShopFloor() {
       <div class="card-hd">
         <div>
           <div class="card-title">Daily Shift Control</div>
-          <div class="card-sub">Shelves: ${shelfUsed}/${shelfCap} · Backroom: ${backCount}</div>
+          <div class="card-sub">Shelves: ${shelfUsed}/${shelfCap} · Backroom: ${backCount} · Flow: <b>${evaluateShopFloorplan(S).grade} (${evaluateShopFloorplan(S).score})</b></div>
         </div>
-        ${S.dailySummary && S.phase === "after" ? `<button class="btn xs" onclick="openClosingModal()">🧾 Slip</button>` : ""}
+        <div style="display:flex;gap:4px;">
+          <button class="btn xs" onclick="UI.shopSub='layout';renderMain()">🗺️ Grid</button>
+          ${S.dailySummary && S.phase === "after" ? `<button class="btn xs" onclick="openClosingModal()">🧾 Slip</button>` : ""}
+        </div>
       </div>
       ${shiftCtrl}
+      ${S.phase === "open" ? `<div style="margin-top:8px;">${renderGridBoardHtml(false)}</div>` : ""}
     </div>
 
     ${promptHtml}
@@ -5989,6 +7083,7 @@ function renderStartScreen() {
           <span class="badge">🃏 ${pkSets} Pokémon Sets</span>
           <span class="badge">🧙 ${mtgSets} MTG Sets</span>
           <span class="badge">📘 ${totalCards} Cards</span>
+          <span class="badge">🗺️ Tetris Shop Grid</span>
           <span class="badge">🏆 301 Powered Cube</span>
           <span class="badge">🏅 1–10 Grading</span>
         </div>
