@@ -730,6 +730,43 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
   padding: 3px 0; color: var(--muted);
 }
 
+
+/* Living Grid Fixtures, Stock Bars, Window Showcase & Blueprints (v3.1) */
+.g-tile.cat-window {
+  background: linear-gradient(135deg, rgba(250,204,21,0.28), rgba(245,158,11,0.16), rgba(59,130,246,0.18));
+  border-color: #eab308;
+}
+.g-tile.cat-window.has-display {
+  box-shadow: 0 0 10px rgba(234,179,8,0.45);
+  border-color: #f59e0b;
+}
+.g-stock-bar {
+  position: absolute; left: 3px; right: 3px; bottom: 2px;
+  height: 3px; border-radius: 2px; background: rgba(0,0,0,0.16);
+  overflow: hidden; pointer-events: none;
+}
+.g-stock-fill { height: 100%; border-radius: 2px; transition: width 0.2s ease; }
+.g-stock-fill.hi { background: #16a34a; }
+.g-stock-fill.mid { background: #d97706; }
+.g-stock-fill.lo { background: #dc2626; }
+.g-dept-tag {
+  position: absolute; top: 1px; right: 2px;
+  font-size: 6.5px; font-weight: 900; padding: 0 2px;
+  border-radius: 3px; line-height: 1.25; pointer-events: none;
+}
+.g-dept-tag.pk { background: #f59e0b; color: #fff; }
+.g-dept-tag.mtg { background: #2563eb; color: #fff; }
+.g-dept-tag.oop { background: #7c3aed; color: #fff; }
+.bp-bar {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 8px;
+}
+.bp-slot {
+  padding: 6px 5px; border-radius: 10px; background: var(--card2);
+  border: 1px solid var(--border); text-align: center; font-size: 10.5px;
+}
+.bp-slot.saved { border-color: var(--accent); background: var(--accent-light); }
+.fixture-card.locked { opacity: 0.56; cursor: not-allowed; }
+
 </style>
 </head>
 <body class="on-start">
@@ -743,7 +780,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.0";
+const APP_VERSION = "v3.1";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -2043,6 +2080,12 @@ const GRID_CATALOG = [
     shelfCap: 0, singlesCap: 22, tables: 0, vibe: 6,
     desc: "3-tile L-shaped collector showcase (+22 Singles/Slab slots, +6 Vibe)!"
   },
+  {
+    id: "window_case", cat: "retail", styleCat: "window", name: "Front Window Showcase", short: "Window", icon: "🪟",
+    cost: 240, cells: [[0,0]], walkable: false, isWindow: true,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 6,
+    desc: "1×1 glowing street-facing pedestal! Feature a real Grail Slab or Vaulted Box on the front 2 rows to draw whales!"
+  },
 
   // PLAY HALL
   {
@@ -2132,10 +2175,280 @@ const GRID_CATALOG = [
     cost: 240, cells: [[0,0],[1,0],[0,1],[1,1]], walkable: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 7,
     desc: "Walkable 2×2 centerpiece floor rug! Shoppers stroll right across it (+7 Vibe, never blocks aisles!)."
+  },
+  {
+    id: "neo_lugia", cat: "decor", styleCat: "decor", name: "Neo Lugia Silver Standee", short: "Lugia", icon: "🪽",
+    cost: 260, cells: [[0,0]], walkable: false, gameAura: "pokemon", auraAmt: 0.08, unlockYear: 2000,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 8,
+    desc: "Era Unlock (2000): 1×1 Neo Genesis centerpiece (+8 Vibe & +8% Pokémon demand)!"
+  },
+  {
+    id: "mirrodin_statue", cat: "decor", styleCat: "decor", name: "Mirrodin Chrome Golem", short: "Golem", icon: "🤖",
+    cost: 320, cells: [[0,0]], walkable: false, gameAura: "mtg", auraAmt: 0.08, unlockYear: 2003,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 9,
+    desc: "Era Unlock (2003): 1×1 metallic Mirrodin sculpture (+9 Vibe & +8% Magic demand)!"
+  },
+  {
+    id: "goyf_plaque", cat: "decor", styleCat: "decor", name: "Pro Tour Tarmogoyf Plaque", short: "Goyf", icon: "🦖",
+    cost: 360, cells: [[0,0]], walkable: false, singlesAura: 0.10, unlockYear: 2007,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 9,
+    desc: "Era Unlock (2007): 1×1 Future Sight collector plaque (+9 Vibe & +10% Singles Case browsing)!"
+  },
+  {
+    id: "innistrad_lamp", cat: "decor", styleCat: "decor", name: "Innistrad Gothic Lantern", short: "Lantern", icon: "🏮",
+    cost: 310, cells: [[0,0]], walkable: false, gameAura: "mtg", auraAmt: 0.08, tableAura: 0.06, unlockYear: 2011,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 8,
+    desc: "Era Unlock (2011): 1×1 spooky Innistrad lamp (+8 Vibe, +8% Magic & +6% Play Tables)!"
+  },
+  {
+    id: "boom_led_wall", cat: "decor", styleCat: "decor", name: "RGB Collector LED Wall", short: "LED Wall", icon: "🌈",
+    cost: 460, cells: [[0,0],[1,0]], walkable: false, singlesAura: 0.10, trafficAura: 0.08, unlockYear: 2020,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 12,
+    desc: "Era Unlock (2020): 2×1 modern stream backdrop (+12 Vibe, +10% Singles & +8% Walk-In Traffic)!"
+  },
+  {
+    id: "dragapult_standee", cat: "decor", styleCat: "decor", name: "Worlds Dragapult Standee", short: "Dragapult", icon: "👻",
+    cost: 420, cells: [[0,0]], walkable: false, gameAura: "pokemon", auraAmt: 0.10, tableAura: 0.06, unlockYear: 2025,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 11,
+    desc: "Era Unlock (2025): 1×1 Worlds Champion display (+11 Vibe, +10% Pokémon & +6% Play Tables)!"
   }
 ];
 const GRID_ITEM_BY_ID = {};
 GRID_CATALOG.forEach(g => { GRID_ITEM_BY_ID[g.id] = g; });
+
+
+// =====================================================================
+// LIVING GRID HELPERS: TAGS, LIVE STOCK BARS, WINDOW SHOWCASE, BLUEPRINTS (v3.1)
+// =====================================================================
+const SHELF_TAG_INFO = {
+  all: { label: "Mixed", short: "", cls: "" },
+  pokemon: { label: "🃏 Pokémon", short: "PKM", cls: "pk" },
+  mtg: { label: "🧙 Magic", short: "MTG", cls: "mtg" },
+  oop: { label: "🔒 Vintage OOP", short: "OOP", cls: "oop" }
+};
+const BP_DEFAULT_NAMES = ["Retail Rush", "Tournament Hall", "Custom"];
+
+function isGridItemUnlocked(def) {
+  if (!def || !def.unlockYear) return true;
+  if (S?.settings?.sandboxAll) return true;
+  const curYr = Number(String(getEffectiveDate() || "1999").slice(0, 4)) || 1999;
+  return curYr >= def.unlockYear;
+}
+
+function isShelfTaggable(def) {
+  return !!(def && def.cat === "retail" && !def.isCounter && !def.isSingles && !def.isWindow && (def.shelfCap || 0) > 0);
+}
+
+function getShelfStockByDept() {
+  let total = 0, pokemon = 0, mtg = 0, oop = 0;
+  for (const [sku, q] of Object.entries(S?.shelf || {})) {
+    const qty = Number(q) || 0;
+    if (qty <= 0) continue;
+    const it = parseSku(sku);
+    if (!it) continue;
+    total += qty;
+    if (it.game === "pokemon") pokemon += qty;
+    else if (it.game === "mtg") mtg += qty;
+    if (getSetStatus(it.set) === "oop") oop += qty;
+  }
+  return { total, pokemon, mtg, oop };
+}
+
+function getShelfFillRatioForTag(tag, shelfCounts = null, shelfCap = null) {
+  const sc = shelfCounts || getShelfStockByDept();
+  const cap = Math.max(20, shelfCap || getShelfCap());
+  if (tag === "pokemon") return Math.min(1, sc.pokemon / Math.max(12, cap * 0.45));
+  if (tag === "mtg") return Math.min(1, sc.mtg / Math.max(12, cap * 0.45));
+  if (tag === "oop") return Math.min(1, sc.oop / Math.max(6, cap * 0.25));
+  return Math.min(1, sc.total / cap);
+}
+
+function setFixtureTag(itemUid, tag) {
+  const it = S.grid?.items.find(i => i.uid === itemUid);
+  if (!it) return;
+  it.tag = tag === "all" ? null : tag;
+  saveState();
+  renderAll();
+  const info = SHELF_TAG_INFO[tag] || SHELF_TAG_INFO.all;
+  showToast(`🏷️ Tagged shelf as ${info.label}!`);
+}
+
+function resolveWindowShowcaseInfo(st = S) {
+  const wd = st?.grid?.windowDisplay;
+  if (!wd || !wd.kind || !wd.uid) return null;
+  if (wd.kind === "single") {
+    const s = (st.singles || []).find(x => x.uid === wd.uid);
+    if (!s) return null;
+    const val = getCardLiveValue(s, s.grade, s.foil);
+    const set = SETS_BY_ID[s.setId];
+    return {
+      kind: "single", uid: s.uid, setId: s.setId, game: set?.game || "pokemon",
+      name: s.name, type: s.type, grade: s.grade, foil: !!s.foil, val,
+      sub: `${set ? set.short : s.setId}${s.grade ? ` · Grade ${s.grade}` : ""}${s.foil ? ` · ${foilLabelForSet(s.setId)}` : ""}`
+    };
+  }
+  if (wd.kind === "vault") {
+    const v = (st.vault || []).find(x => x.uid === wd.uid);
+    if (!v) return null;
+    const it = parseSku(v.sku);
+    if (!it) return null;
+    const val = +(getItemLivePrice(v.sku, false) * (v.valueMult || 1)).toFixed(2);
+    return {
+      kind: "vault", uid: v.uid, setId: it.setId, game: it.game,
+      name: it.name, type: it.game === "pokemon" ? "L" : "mA", grade: null, foil: false, val,
+      sub: `Vaulted Sealed (${it.set.year})`
+    };
+  }
+  return null;
+}
+
+function openWindowShowcasePicker() {
+  const cur = resolveWindowShowcaseInfo(S);
+  const topSingles = [...(S.singles || [])]
+    .filter(s => s.loc !== "auction")
+    .sort((a,b) => getCardLiveValue(b, b.grade, b.foil) - getCardLiveValue(a, a.grade, a.foil))
+    .slice(0, 14);
+  const vaultItems = (S.vault || []).filter(v => !v.auction && parseSku(v.sku)).slice(0, 10);
+
+  document.getElementById("modal-root").innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <div class="card-hd" style="margin-bottom:6px;">
+          <div>
+            <div class="modal-title" style="font-size:16.5px;margin:0;">🪟 Front Window Showcase</div>
+            <div class="card-sub">Feature a Grail Card, Slab, or Vaulted Box to pull collectors off the street!</div>
+          </div>
+          <button class="btn xs" onclick="closeModal()">✕</button>
+        </div>
+
+        ${cur ? `
+          <div class="stat-box" style="margin-bottom:10px;border:1.5px solid #eab308;background:var(--accent2-light);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <div>
+                <div style="font-size:10.5px;font-weight:800;color:var(--accent2);">CURRENTLY IN FRONT WINDOW</div>
+                <div style="font-weight:900;font-size:13.5px;">${cur.kind === "single" ? cardNameHtml(cur) : esc(cur.name)}</div>
+                <div class="list-meta">${esc(cur.sub)} · <b>${fmtMoney(cur.val)}</b></div>
+              </div>
+              <button class="btn xs" onclick="clearWindowShowcaseItem()">Clear</button>
+            </div>
+          </div>
+        ` : ""}
+
+        <div style="font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:5px;">💎 Your Top Singles &amp; Slabs</div>
+        <div style="max-height:190px;overflow-y:auto;margin-bottom:10px;">
+          ${topSingles.length ? topSingles.map(s => {
+            const val = getCardLiveValue(s, s.grade, s.foil);
+            const set = SETS_BY_ID[s.setId];
+            const isSel = cur && cur.kind === "single" && cur.uid === s.uid;
+            return `
+              <div class="list-row" style="padding:6px 0;">
+                <div class="list-left">
+                  <div class="list-name" style="font-size:12.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                    <span class="type-dot dot-${esc(s.type)}"></span>
+                    ${cardNameHtml(s)} ${s.grade ? `<span class="badge amber">Grade ${s.grade}</span>` : ""} ${s.foil ? `<span class="badge rev">${foilLabelForSet(s.setId)}</span>` : ""}
+                  </div>
+                  <div class="list-meta">${esc(set ? set.short : s.setId)} · <b style="color:var(--accent);">${fmtMoney(val)}</b></div>
+                </div>
+                <button class="btn xs ${isSel?'':'primary'}" onclick="setWindowShowcaseItem('single','${s.uid}')" ${isSel?'disabled':''}>${isSel ? "Featured ✓" : "Feature"}</button>
+              </div>
+            `;
+          }).join("") : `<div class="list-meta">No hits in your Singles Tray/Case yet — rip packs or move a favorite from your Binder!</div>`}
+        </div>
+
+        <div style="font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:5px;">🔐 Vaulted Sealed Boxes &amp; Packs</div>
+        <div style="max-height:150px;overflow-y:auto;margin-bottom:10px;">
+          ${vaultItems.length ? vaultItems.map(v => {
+            const it = parseSku(v.sku);
+            const val = +(getItemLivePrice(v.sku, false) * (v.valueMult || 1)).toFixed(2);
+            const isSel = cur && cur.kind === "vault" && cur.uid === v.uid;
+            return `
+              <div class="list-row" style="padding:6px 0;">
+                <div class="list-left">
+                  <div class="list-name" style="font-size:12.5px;">🔐 ${esc(it.name)}</div>
+                  <div class="list-meta">${it.set.year} · <b style="color:var(--accent);">${fmtMoney(val)}</b></div>
+                </div>
+                <button class="btn xs ${isSel?'':'amber'}" onclick="setWindowShowcaseItem('vault','${v.uid}')" ${isSel?'disabled':''}>${isSel ? "Featured ✓" : "Feature"}</button>
+              </div>
+            `;
+          }).join("") : `<div class="list-meta">Vault a sealed Vintage Box or Pack in Order → Vault to showcase it here!</div>`}
+        </div>
+
+        <button class="btn sm block" onclick="closeModal()">Close</button>
+      </div>
+    </div>
+  `;
+}
+
+function setWindowShowcaseItem(kind, itemUid) {
+  if (!S.grid) return;
+  S.grid.windowDisplay = { kind, uid: itemUid };
+  saveState();
+  closeModal();
+  renderAll();
+  const info = resolveWindowShowcaseInfo(S);
+  showToast(`🪟 Showcasing ${info ? info.name : "item"} in your Front Window!`);
+}
+
+function clearWindowShowcaseItem() {
+  if (!S.grid) return;
+  S.grid.windowDisplay = null;
+  saveState();
+  closeModal();
+  renderAll();
+  showToast("Cleared Front Window Showcase.");
+}
+
+function saveGridBlueprint(slotIdx) {
+  const g = S.grid;
+  if (!g) return;
+  if (!Array.isArray(g.blueprints)) g.blueprints = [null, null, null];
+  const ev = evaluateShopFloorplan(S);
+  g.blueprints[slotIdx] = {
+    name: BP_DEFAULT_NAMES[slotIdx] || `Blueprint ${slotIdx + 1}`,
+    w: g.w, h: g.h, grade: ev.grade, score: ev.score,
+    items: g.items.map(it => ({ id: it.id, x: it.x, y: it.y, rot: it.rot || 0, tag: it.tag || null }))
+  };
+  saveState();
+  renderMain();
+  showToast(`💾 Saved "${g.blueprints[slotIdx].name}" (${ev.grade} · ${ev.score}/100)!`);
+}
+
+function loadGridBlueprint(slotIdx) {
+  const g = S.grid;
+  if (!g || !Array.isArray(g.blueprints) || !g.blueprints[slotIdx]) return showToast("Empty blueprint slot — save a layout first!");
+  const bp = g.blueprints[slotIdx];
+  // Gather full inventory pool of owned fixtures (placed + stash) so nothing is ever duplicated or lost
+  const ownedPool = {};
+  (g.items || []).forEach(it => { ownedPool[it.id] = (ownedPool[it.id] || 0) + 1; });
+  (g.stash || []).forEach(id => { ownedPool[id] = (ownedPool[id] || 0) + 1; });
+
+  const newItems = [];
+  const tempGrid = { w: g.w, h: g.h, items: newItems, stash: [] };
+  let placed = 0, skipped = 0;
+
+  (bp.items || []).forEach(bIt => {
+    if ((ownedPool[bIt.id] || 0) > 0 && canPlaceOnGrid(tempGrid, bIt.id, bIt.x, bIt.y, bIt.rot || 0).ok) {
+      ownedPool[bIt.id]--;
+      newItems.push({ uid: uid(), id: bIt.id, x: bIt.x, y: bIt.y, rot: bIt.rot || 0, tag: bIt.tag || null });
+      placed++;
+    } else {
+      skipped++;
+    }
+  });
+
+  const newStash = [];
+  Object.entries(ownedPool).forEach(([id, cnt]) => {
+    for (let i = 0; i < cnt; i++) newStash.push(id);
+  });
+
+  g.items = newItems;
+  g.stash = newStash;
+  UI.gridBrush = null;
+  UI.gridSelectedUid = null;
+  saveState();
+  renderAll();
+  showToast(`📂 Loaded "${bp.name}" (${placed} placed${newStash.length ? `, ${newStash.length} in Stash` : ""}${skipped ? `, ${skipped} skipped` : ""})!`);
+}
 
 function getRotatedCells(itemId, rot = 0) {
   const def = GRID_ITEM_BY_ID[itemId];
@@ -2186,7 +2499,7 @@ function makeStarterGridForState(st) {
   const loc = SHOP_LOC_BY_ID[st?.location] || SHOP_LOCATIONS[0];
   const w = loc.startW || 7;
   const h = loc.startH || 7;
-  const grid = { w, h, items: [], stash: [] };
+  const grid = { w, h, items: [], stash: [], windowDisplay: null, blueprints: [null, null, null] };
 
   // Build desired starter/migrated fixture list based on existing upgrades
   const shelfLvs = st?.upgrades?.shelves || 0;
@@ -2250,7 +2563,7 @@ function autoPlaceFixturesIntoGrid(grid, list) {
     }
     candidates.sort((a, b) => b.sc - a.sc);
     for (const c of candidates.slice(0, 12)) {
-      const trial = { uid: uid(), id: entry.id, x: c.x, y: c.y, rot: c.rot };
+      const trial = { uid: uid(), id: entry.id, x: c.x, y: c.y, rot: c.rot, tag: entry.tag || null };
       grid.items.push(trial);
       // Verify all existing non-wall items remain reachable after placing!
       const ev = evaluateShopFloorplan({ ...S, grid }, true);
@@ -2283,7 +2596,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     return {
       score: 75, grade: "B", gradeCls: "flow-B",
       trafficMult: 1.0, singlesMult: 1.0, tableMult: 1.0, markupTol: 1.0,
-      pkAura: 1.0, mtgAura: 1.0, vaultBonus: 1.0,
+      pkAura: 1.0, mtgAura: 1.0, oopAura: 1.0, vaultBonus: 1.0, winInfo: null, winSetId: null, winGame: null, hasWindowCase: false, windowFront: false,
       shelfCap: 80, singlesCap: 12, tablesCount: 1,
       reachableUids: new Set(), blockedCount: 0, walkableSet: new Set(),
       vibe: 0, tips: []
@@ -2329,7 +2642,10 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
   let hasSingles = false, singlesPrime = false;
   let tableCount = 0, comfyTables = 0, coolerNearTable = false;
   let backroomTotal = 0, backroomTucked = 0, neonFront = false;
-  let pkAura = 1.0, mtgAura = 1.0, vaultCount = 0;
+  let windowFront = false, hasWindowCase = false;
+  let pkShelfCnt = 0, mtgShelfCnt = 0, oopShelfCnt = 0;
+  let pkAura = 1.0, mtgAura = 1.0, oopAura = 1.0, vaultCount = 0;
+  let singlesAura = 0, tableAura = 0, trafficAura = 0;
   let rawVibe = 0;
   const decorCounts = {};
   const tableItems = [];
@@ -2386,8 +2702,20 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
       if (cells.every(([, cy]) => cy <= Math.floor(h * 0.42)) || nearWall) backroomTucked++;
     }
     if (def.isNeon && cells.some(([, cy]) => cy >= h - 2)) neonFront = true;
-    if (def.gameAura === "pokemon") pkAura = Math.min(1.30, +(pkAura + (def.id === "dragon_statue" ? 0.10 : 0.06)).toFixed(2));
-    if (def.gameAura === "mtg") mtgAura = Math.min(1.30, +(mtgAura + (def.id === "lotus_pedestal" ? 0.10 : 0.06)).toFixed(2));
+    if (def.isWindow) {
+      hasWindowCase = true;
+      if (cells.some(([, cy]) => cy >= h - 2)) windowFront = true;
+    }
+    if (isShelfTaggable(def)) {
+      if (it.tag === "pokemon") pkShelfCnt++;
+      else if (it.tag === "mtg") mtgShelfCnt++;
+      else if (it.tag === "oop") oopShelfCnt++;
+    }
+    if (def.gameAura === "pokemon") pkAura = Math.min(1.40, +(pkAura + (def.auraAmt || (def.id === "dragon_statue" ? 0.10 : 0.06))).toFixed(2));
+    if (def.gameAura === "mtg") mtgAura = Math.min(1.40, +(mtgAura + (def.auraAmt || (def.id === "lotus_pedestal" ? 0.10 : 0.06))).toFixed(2));
+    if (def.singlesAura) singlesAura = Math.min(0.25, +(singlesAura + def.singlesAura).toFixed(2));
+    if (def.tableAura) tableAura = Math.min(0.20, +(tableAura + def.tableAura).toFixed(2));
+    if (def.trafficAura) trafficAura = Math.min(0.16, +(trafficAura + def.trafficAura).toFixed(2));
 
     // Vibe with gentle diminishing returns past 3 copies of same item
     decorCounts[it.id] = (decorCounts[it.id] || 0) + 1;
@@ -2471,10 +2799,33 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
   } else {
     sZone += 2;
   }
+  // Department signage bonus (+2 Zoning when both PKM & MTG shelves are clearly signed!)
+  if (pkShelfCnt > 0 && mtgShelfCnt > 0) sZone = Math.min(25, sZone + 2);
+  else if (pkShelfCnt === 0 || mtgShelfCnt === 0) tips.push("🏷️ Tag one shelf 🃏 PKM & one 🧙 MTG for +12% dept demand & +2 Zoning Flow!");
+
+  // Shelf department bonuses
+  if (pkShelfCnt > 0) pkAura = Math.min(1.50, +(pkAura + Math.min(0.24, pkShelfCnt * 0.12)).toFixed(2));
+  if (mtgShelfCnt > 0) mtgAura = Math.min(1.50, +(mtgAura + Math.min(0.24, mtgShelfCnt * 0.12)).toFixed(2));
+  if (oopShelfCnt > 0) oopAura = Math.min(1.30, +(oopAura + Math.min(0.24, oopShelfCnt * 0.12)).toFixed(2));
+
+  // Front Window Showcase live impact!
+  const winInfo = resolveWindowShowcaseInfo(st);
+  let winTrafficBoost = 1.0, winSinglesBoost = 0, winSetId = null, winGame = null;
+  if (hasWindowCase && winInfo) {
+    const frontFactor = windowFront ? 1.0 : 0.5;
+    const rawW = (winInfo.grade === 10 || winInfo.val >= 300) ? 0.22 : winInfo.val >= 100 ? 0.15 : winInfo.val >= 25 ? 0.10 : 0.06;
+    winTrafficBoost = +(1.0 + rawW * frontFactor).toFixed(2);
+    winSinglesBoost = +(0.20 * frontFactor).toFixed(2);
+    winSetId = winInfo.setId;
+    winGame = winInfo.game;
+    if (!windowFront) tips.push("🪟 Move your Front Window Showcase to the front 2 rows for full 2× street-draw power!");
+  } else if (hasWindowCase && !winInfo) {
+    tips.push("🪟 Tap your Front Window Showcase to feature a Grail Slab or Vaulted Box!");
+  }
 
   // 4. Cosmetics & Vibe Aura (0-20)
-  const vibePts = Math.min(20, Math.round((rawVibe / 28) * 17) + (neonFront ? 2 : 0) + (coolerNearTable ? 1 : 0));
-  if (vibePts < 12) tips.push("✨ Add Statues, Posters, a Trophy Case, or a Walkable Mana Rug to boost Shop Vibe!");
+  const vibePts = Math.min(20, Math.round((rawVibe / 28) * 16) + (neonFront ? 2 : 0) + (coolerNearTable ? 1 : 0) + (windowFront && winInfo ? 2 : 0));
+  if (vibePts < 12) tips.push("✨ Add Statues, Era Posters, a Front Window Showcase, or a Mana Rug to boost Vibe!");
   if (!neonFront && (g.items || []).some(it => it.id === "neon_sign")) {
     tips.push("✨ Move your Neon Sign to the front two rows to draw +8% extra walk-ins!");
   }
@@ -2486,11 +2837,11 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
   const grade = score >= 95 ? "S+" : score >= 88 ? "S" : score >= 78 ? "A" : score >= 65 ? "B" : score >= 50 ? "C" : "D";
   const gradeCls = score >= 88 ? "flow-S" : score >= 78 ? "flow-A" : score >= 65 ? "flow-B" : score >= 50 ? "flow-C" : "flow-D";
 
-  // Gameplay multipliers derived from Flow Rating + Fixtures
+  // Gameplay multipliers derived from Flow Rating + Living Fixtures
   const baseFlowTraf = score >= 95 ? 1.35 : score >= 88 ? 1.26 : score >= 78 ? 1.16 : score >= 65 ? 1.07 : score >= 50 ? 1.00 : 0.88;
-  const trafficMult = +(baseFlowTraf * (neonFront ? 1.08 : 1.0)).toFixed(2);
-  const singlesMult = +(1.0 + Math.max(0, score - 55) * 0.0055 + (singlesPrime ? 0.06 : 0)).toFixed(2);
-  const tableMult = +(1.0 + (tableCount > 0 && comfyTables === tableCount ? 0.15 : 0) + (coolerNearTable ? 0.12 : 0) + Math.max(0, score - 60) * 0.003).toFixed(2);
+  const trafficMult = +(baseFlowTraf * (neonFront ? 1.08 : 1.0) * (1 + trafficAura) * winTrafficBoost).toFixed(2);
+  const singlesMult = +(1.0 + Math.max(0, score - 55) * 0.0055 + (singlesPrime ? 0.06 : 0) + singlesAura + winSinglesBoost).toFixed(2);
+  const tableMult = +(1.0 + (tableCount > 0 && comfyTables === tableCount ? 0.15 : 0) + (coolerNearTable ? 0.12 : 0) + tableAura + Math.max(0, score - 60) * 0.003).toFixed(2);
   const markupTol = +(1.0 + Math.max(0, score - 65) * 0.004).toFixed(2);
   const vaultBonus = +(1.0 + vaultCount * 0.15).toFixed(2);
   const tablesCount = Math.max(tableCount > 0 ? 1 : 0, Math.round(tablesRaw));
@@ -2499,7 +2850,8 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     score, grade, gradeCls,
     sReach, sAisle, sZone, vibePts, rawVibe: Math.round(rawVibe),
     trafficMult, singlesMult, tableMult, markupTol,
-    pkAura, mtgAura, vaultBonus, neonFront, coolerNearTable,
+    pkAura, mtgAura, oopAura, vaultBonus, neonFront, coolerNearTable,
+    hasWindowCase, windowFront, winInfo, winSetId, winGame, winTrafficBoost,
     shelfCap, singlesCap, tablesCount,
     reachableUids, blockedCount, walkableSet: visited, cellOwner,
     tips: tips.slice(0, 4)
@@ -2524,6 +2876,10 @@ function renderMiniShapeHtml(itemId, rot = 0) {
 // GRID EDITOR ACTIONS (BUY, PLACE, MOVE, ROTATE, STASH, SELL, EXPAND)
 // =====================================================================
 function selectGridBrush(itemId, fromStash = false) {
+  const def = GRID_ITEM_BY_ID[itemId];
+  if (!fromStash && def && !isGridItemUnlocked(def)) {
+    return showToast(`🔒 ${def.name} unlocks in ${def.unlockYear} (or enable Sandbox Mode)!`);
+  }
   UI.gridSelectedUid = null;
   if (UI.gridBrush && UI.gridBrush.id === itemId && UI.gridBrush.fromStash === fromStash) {
     UI.gridBrush = null;
@@ -2691,7 +3047,7 @@ function expandShopGrid(axis) {
 function autoArrangeShopGrid() {
   const g = S.grid;
   if (!g) return;
-  const allIds = [...g.items.map(i => ({ id: i.id, rot: 0 })), ...g.stash.map(id => ({ id, rot: 0 }))];
+  const allIds = [...g.items.map(i => ({ id: i.id, rot: 0, tag: i.tag || null })), ...g.stash.map(id => ({ id, rot: 0, tag: null }))];
   g.items = [];
   g.stash = [];
   autoPlaceFixturesIntoGrid(g, allIds);
@@ -2739,6 +3095,8 @@ function renderGridBoardHtml(interactive = true) {
   const ev = evaluateShopFloorplan(S);
   const door = getDoorPos(g.w, g.h);
   const shoppers = S.phase === "open" ? (UI.gridShoppers || {}) : {};
+  const shelfCounts = getShelfStockByDept();
+  const shelfCap = Math.max(40, ev.shelfCap || 80);
   const zoomed = interactive && !!UI.gridZoom;
   const colsStyle = zoomed
     ? `grid-template-columns:repeat(${g.w}, 38px);`
@@ -2759,8 +3117,10 @@ function renderGridBoardHtml(interactive = true) {
 
       let cls = "g-tile";
       if (isDoor) cls += " door-tile";
-      else if (it && def) cls += ` occ cat-${def.styleCat}`;
-      else cls += isWalked ? " walked" : " unwalked";
+      else if (it && def) {
+        cls += ` occ cat-${def.styleCat}`;
+        if (def.isWindow && ev.winInfo) cls += " has-display";
+      } else cls += isWalked ? " walked" : " unwalked";
       if (isBackRow && !it && !isDoor) cls += " back-zone";
       if (isSelected) cls += " selected";
       if (isBlocked) cls += " blocked";
@@ -2769,7 +3129,20 @@ function renderGridBoardHtml(interactive = true) {
       if (isDoor) {
         inner = `<span>🚪</span><span class="g-tile-sub">IN</span>`;
       } else if (it && def) {
-        inner = `<span>${def.icon}</span>${isAnchor ? `<span class="g-tile-sub">${esc(def.short)}</span>` : ""}`;
+        const iconTxt = (def.isWindow && ev.winInfo) ? (ev.winInfo.kind === "vault" ? "🔐" : "🌟") : def.icon;
+        const subTxt = (def.isWindow && ev.winInfo) ? (ev.winInfo.grade ? `PSA${ev.winInfo.grade}` : "GRAIL") : def.short;
+        inner = `<span>${iconTxt}</span>${isAnchor ? `<span class="g-tile-sub">${esc(subTxt)}</span>` : ""}`;
+        // Department Tag badge & Live Stock Fill Bar on retail shelves!
+        if (isShelfTaggable(def)) {
+          const tagInfo = SHELF_TAG_INFO[it.tag || "all"] || SHELF_TAG_INFO.all;
+          if (isAnchor && tagInfo.short) {
+            inner += `<span class="g-dept-tag ${tagInfo.cls}">${tagInfo.short}</span>`;
+          }
+          const ratio = getShelfFillRatioForTag(it.tag || "all", shelfCounts, shelfCap);
+          const pct = Math.round(ratio * 100);
+          const barCls = pct >= 50 ? "hi" : pct >= 18 ? "mid" : "lo";
+          inner += `<div class="g-stock-bar"><div class="g-stock-fill ${barCls}" style="width:${Math.max(4, pct)}%;"></div></div>`;
+        }
       }
       if (shoppers[k] && !isDoor) {
         inner += `<span class="g-shopper">${shoppers[k]}</span>`;
@@ -2995,6 +3368,10 @@ function loadState() {
       merged.grid = makeStarterGridForState(merged);
     } else {
       if (!Array.isArray(merged.grid.stash)) merged.grid.stash = [];
+      if (!Array.isArray(merged.grid.blueprints) || merged.grid.blueprints.length < 3) {
+        merged.grid.blueprints = [null, null, null];
+      }
+      if (typeof merged.grid.windowDisplay === "undefined") merged.grid.windowDisplay = null;
     }
     if (!merged.news || !merged.news.length) rollMorningNews(merged);
     if (merged.phase === "open") merged.phase = "morning";
@@ -3974,7 +4351,9 @@ function simulateOneHour() {
       if (draw.rp && draw.rp.setId === it.setId) w *= 2.25;
       if (it.game === "pokemon") w *= flow.pkAura;
       if (it.game === "mtg") w *= flow.mtgAura;
-      if (getSetStatus(it.set) === "oop") w *= loc.oopMult;
+      if (getSetStatus(it.set) === "oop") w *= loc.oopMult * (flow.oopAura || 1.0);
+      if (flow.winSetId && flow.winSetId === it.setId) w *= 1.28;
+      else if (flow.winGame && flow.winGame === it.game) w *= 1.12;
       if (it.col) w *= loc.singlesMult * draw.highTicketBonus;
       const live = getItemLivePrice(sku, true);
       if (live > 200) w *= Math.min(0.95, 0.40 * loc.highTicketBonus * draw.highTicketBonus);
@@ -4738,6 +5117,21 @@ function viewLayoutTab() {
               <div style="font-size:10px;font-weight:600;color:var(--muted);">${!selDef.isWall && !selDef.isDoorway && !flow.reachableUids.has(selItem.uid) ? "⛔ Blocked from entrance!" : esc(selDef.desc)}</div>
             </div>
           </div>
+          ${isShelfTaggable(selDef) ? `
+            <div style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:5px;flex-wrap:wrap;">
+              <span style="font-size:10.5px;font-weight:800;">🏷️ Dept Tag:</span>
+              <div class="price-seg">
+                ${[["all","Mixed"],["pokemon","🃏 PKM"],["mtg","🧙 MTG"],["oop","🔒 OOP"]].map(([tk,tl]) => `
+                  <button class="${(selItem.tag || 'all')===tk?'active':''}" onclick="setFixtureTag('${selItem.uid}','${tk}')">${tl}</button>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
+          ${selDef.isWindow ? `
+            <button class="btn xs amber block" style="margin-top:5px;" onclick="openWindowShowcasePicker()">
+              ${flow.winInfo ? `🪟 Change Featured (${esc(flow.winInfo.name)})` : "🪟 Feature Grail Slab or Vaulted Box!"}
+            </button>
+          ` : ""}
           <div class="btn-row" style="width:100%;margin-top:4px;">
             <button class="btn xs primary" onclick="startMoveSelectedFixture()">↔ Move</button>
             <button class="btn xs" onclick="rotatePlacedFixture('${selItem.uid}')">🔄 Rotate</button>
@@ -4759,6 +5153,34 @@ function viewLayoutTab() {
             ${canExpH ? `+1 Row (${fmtMoney(expCost)})` : "Max Depth"}
           </button>
         </div>
+      </div>
+
+      ${flow.hasWindowCase ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding:7px 9px;border-radius:10px;background:var(--accent2-light);border:1px solid #eab308;">
+          <div style="min-width:0;font-size:11.5px;">
+            🪟 <b>Window Display:</b> ${flow.winInfo ? `${flow.winInfo.kind === "single" ? cardNameHtml(flow.winInfo) : esc(flow.winInfo.name)} (${fmtMoney(flow.winInfo.val)} · +${Math.round((flow.winTrafficBoost - 1) * 100)}% draw)` : "Empty — feature a Grail Slab or Box!"}
+          </div>
+          <button class="btn xs amber" style="flex-shrink:0;" onclick="openWindowShowcasePicker()">${flow.winInfo ? "Swap" : "Feature"}</button>
+        </div>
+      ` : ""}
+
+      <div class="divider"></div>
+      <div style="font-size:11px;font-weight:800;color:var(--ink);margin-bottom:5px;">📐 Floorplan Blueprints (1-Tap Swap)</div>
+      <div class="bp-bar">
+        ${[0, 1, 2].map(si => {
+          const bp = (g.blueprints || [])[si];
+          const nm = bp ? bp.name : BP_DEFAULT_NAMES[si];
+          return `
+            <div class="bp-slot ${bp ? "saved" : ""}">
+              <div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(nm)}</div>
+              <div style="font-size:9.5px;color:var(--muted);margin:1px 0 4px;">${bp ? `${bp.grade} (${bp.score}) · ${bp.items.length} pcs` : "Empty Slot"}</div>
+              <div style="display:flex;gap:3px;justify-content:center;">
+                <button class="btn xs" style="padding:2px 6px;min-height:22px;font-size:10px;" onclick="saveGridBlueprint(${si})">💾</button>
+                <button class="btn xs primary" style="padding:2px 6px;min-height:22px;font-size:10px;" onclick="loadGridBlueprint(${si})" ${bp ? "" : "disabled"}>Load</button>
+              </div>
+            </div>
+          `;
+        }).join("")}
       </div>
 
       ${flow.tips.length ? `
@@ -4803,17 +5225,18 @@ function viewLayoutTab() {
         ${cats.map(([k, lbl]) => `<button class="pill ${UI.gridCat===k?'active':''}" onclick="UI.gridCat='${k}';renderMain()">${lbl}</button>`).join("")}
       </div>
       ${catItems.map(d => {
-        const active = UI.gridBrush && UI.gridBrush.id === d.id && !UI.gridBrush.fromStash && !UI.gridBrush.moveUid;
+        const unlocked = isGridItemUnlocked(d);
+        const active = unlocked && UI.gridBrush && UI.gridBrush.id === d.id && !UI.gridBrush.fromStash && !UI.gridBrush.moveUid;
         return `
-          <div class="fixture-card ${active ? "active" : ""}" onclick="selectGridBrush('${d.id}',false)">
+          <div class="fixture-card ${active ? "active" : ""} ${unlocked ? "" : "locked"}" onclick="selectGridBrush('${d.id}',false)">
             <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
               ${renderMiniShapeHtml(d.id, active ? UI.gridBrush.rot : 0)}
               <div style="min-width:0;">
-                <div style="font-weight:800;font-size:12.5px;">${d.icon} ${esc(d.name)}</div>
+                <div style="font-weight:800;font-size:12.5px;">${d.icon} ${esc(d.name)} ${d.unlockYear ? `<span class="badge ${unlocked?'green':''}">${unlocked ? `✨ ${d.unlockYear}` : `🔒 ${d.unlockYear}`}</span>` : ""}</div>
                 <div class="list-meta">${esc(d.desc)}</div>
               </div>
             </div>
-            <span class="badge ${S.cash >= d.cost ? "green" : ""}" style="flex-shrink:0;">${fmtMoney(d.cost)}</span>
+            <span class="badge ${unlocked && S.cash >= d.cost ? "green" : ""}" style="flex-shrink:0;">${unlocked ? fmtMoney(d.cost) : `🔒 ${d.unlockYear}`}</span>
           </div>
         `;
       }).join("")}
@@ -5686,7 +6109,8 @@ function viewSinglesAndBulk() {
   const renderSingleRow = (s) => {
     const val = getCardLiveValue(s, s.grade, s.foil);
     const set = SETS_BY_ID[s.setId];
-    const slabBadge = s.grade ? `<span class="badge ${s.grade===10?'amber':s.grade===9?'green':''}">Grade ${s.grade}</span>` : "";
+    const isWinFeat = S.grid?.windowDisplay?.kind === "single" && S.grid?.windowDisplay?.uid === s.uid;
+    const slabBadge = (s.grade ? `<span class="badge ${s.grade===10?'amber':s.grade===9?'green':''}">Grade ${s.grade}</span>` : "") + (isWinFeat ? ` <span class="badge amber">🪟 Window</span>` : "");
     const foilBadge = s.foil ? `<span class="badge rev">${foilLabelForSet(s.setId)}</span>` : (s.rar === "M" ? `<span class="badge mythic">MYTHIC</span>` : s.rar === "H" ? `<span class="badge holo">HOLO</span>` : "");
     return `
       <div class="list-row">
