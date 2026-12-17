@@ -780,7 +780,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.1";
+const APP_VERSION = "v3.2";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -881,35 +881,35 @@ const NEWS_POOL = [
 const SHOP_LOCATIONS = [
   {
     id: "strip_mall", name: "Small-Town Strip Mall", short: "Strip Mall", icon: "🏘️",
-    rent: 12, moveFee: 0, unlockNetWorth: 0, unlockYear: 1999, unlockDay: 1,
-    startW: 7, startH: 7, maxW: 9, maxH: 8, expandCost: 220,
+    rent: 16, moveFee: 0, unlockNetWorth: 0, unlockYear: 1999, unlockDay: 1,
+    startW: 7, startH: 7, maxW: 9, maxH: 8, expandCost: 220, maxBoxesPerDay: 2,
     trafficMult: 1.00, singlesMult: 1.00, metaMult: 1.00, tableMult: 1.00,
     oopMult: 1.00, markupTol: 1.00, highTicketBonus: 1.00, auctionMult: 1.00,
-    vibe: "Cozy local regulars & families (7×7 → 9×8 floorplan). Forgiving low rent with +15% Pokémon & in-print booster buzz."
+    vibe: "Cozy local regulars & families (7×7 → 9×8 · up to 2 Box buyers/day). Low rent with +15% Pokémon & in-print booster buzz."
   },
   {
     id: "college_town", name: "College Town Commons", short: "College Town", icon: "🎓",
-    rent: 38, moveFee: 750, unlockNetWorth: 10000, unlockYear: 2001, unlockDay: 24,
-    startW: 9, startH: 8, maxW: 11, maxH: 10, expandCost: 420,
+    rent: 42, moveFee: 750, unlockNetWorth: 10000, unlockYear: 2001, unlockDay: 24,
+    startW: 9, startH: 8, maxW: 11, maxH: 10, expandCost: 420, maxBoxesPerDay: 4,
     trafficMult: 1.25, singlesMult: 1.18, metaMult: 1.45, tableMult: 1.45,
     oopMult: 1.05, markupTol: 1.00, highTicketBonus: 1.05, auctionMult: 1.05,
-    vibe: "Packed campus LGS (9×8 → 11×10 floorplan)! +25% traffic, +45% active Pro Tour/Worlds Meta Singles & Play Table seat fees."
+    vibe: "Packed campus LGS (9×8 → 11×10 · up to 4 Box buyers/day)! +25% traffic, +45% active Pro Tour/Worlds Meta Singles & Play Table seat fees."
   },
   {
     id: "metro_downtown", name: "Metro Downtown Flagship", short: "Metro Flagship", icon: "🏙️",
-    rent: 95, moveFee: 2500, unlockNetWorth: 35000, unlockYear: 2005, unlockDay: 60,
-    startW: 11, startH: 10, maxW: 13, maxH: 11, expandCost: 780,
+    rent: 98, moveFee: 2500, unlockNetWorth: 35000, unlockYear: 2005, unlockDay: 60,
+    startW: 11, startH: 10, maxW: 13, maxH: 11, expandCost: 780, maxBoxesPerDay: 7,
     trafficMult: 1.45, singlesMult: 1.40, metaMult: 1.35, tableMult: 1.25,
     oopMult: 1.25, markupTol: 1.14, highTicketBonus: 1.20, auctionMult: 1.10,
-    vibe: "High-spending city flagship (11×10 → 13×11 floorplan)! +45% traffic, +40% Glass Singles & Slab sales, +15% markup tolerance."
+    vibe: "High-spending city flagship (11×10 → 13×11 · up to 7 Box buyers/day)! +45% traffic, +40% Glass Singles & Slab sales, +15% markup tolerance."
   },
   {
     id: "collector_district", name: "Upscale Collector District", short: "Collector Dist.", icon: "💼",
-    rent: 180, moveFee: 7500, unlockNetWorth: 100000, unlockYear: 2012, unlockDay: 120,
-    startW: 13, startH: 11, maxW: 15, maxH: 13, expandCost: 1350,
+    rent: 185, moveFee: 7500, unlockNetWorth: 100000, unlockYear: 2012, unlockDay: 120,
+    startW: 13, startH: 11, maxW: 15, maxH: 13, expandCost: 1350, maxBoxesPerDay: 12,
     trafficMult: 1.60, singlesMult: 1.65, metaMult: 1.40, tableMult: 1.30,
     oopMult: 1.65, markupTol: 1.20, highTicketBonus: 1.40, auctionMult: 1.20,
-    vibe: "Flagship emporium (13×11 → 15×13 floorplan)! +65% OOP Vintage & Gem Mint 10 demand, +20% Auction whale bids, $250+ grails fly."
+    vibe: "Flagship emporium (13×11 → 15×13 · up to 12 Box buyers/day)! +65% OOP Vintage & Gem Mint 10 demand, +20% Auction whale bids, $250+ grails fly."
   }
 ];
 const SHOP_LOC_BY_ID = {};
@@ -1272,18 +1272,29 @@ const CUSTOMER_NAMES = [
 const AUCTION_BOTS = ["BinderBen","SlabQueen","KantoKarl","GrailHunter99","UrzaPete","MintConditionMo","FoilFiona","LotusLou"];
 
 const UPGRADES = [
-  { id:"shelves", name:"Extra Cedar Shelves", icon:"🪵", baseCost:260, step:220, max:10, desc:"+30 total sealed shelf slots per level." },
-  { id:"singlesCase", name:"Glass Singles Case", icon:"💎", baseCost:320, step:280, max:6, desc:"+12 singles/slab display slots per level." },
-  { id:"tables", name:"Tournament Play Tables", icon:"🏆", baseCost:350, step:300, max:6, desc:"+1 play table (up to 7) for seat fees & event boosts." },
-  { id:"online", name:"Online Storefront", icon:"🌐", baseCost:450, step:450, max:4, desc:"Unlock global online singles & slab sales between shifts." },
-  { id:"vaultClimate", name:"Climate-Controlled Vault", icon:"🔐", baseCost:400, step:380, max:4, desc:"Boosts Out-of-Print sealed appreciation rate by +40%/lv." }
+  { id:"shelves", name:"Extra Cedar Shelves", icon:"🪵", baseCost:260, step:220, max:10, minRep:2, desc:"+30 total sealed shelf slots per level (also adds a free Aisle Rack to Layout Stash)." },
+  { id:"singlesCase", name:"Glass Singles Case", icon:"💎", baseCost:320, step:280, max:6, minRep:2, desc:"+12 singles/slab display slots per level (adds a Glass Case to Layout Stash)." },
+  { id:"tables", name:"Tournament Play Tables", icon:"🏆", baseCost:350, step:300, max:6, minRep:2, desc:"Adds a 2×2 Tournament Table to Layout Stash for seat fees & event boosts." },
+  { id:"online", name:"Online Storefront", icon:"🌐", baseCost:450, step:450, max:4, minRep:3, desc:"Unlock global online singles & slab sales between shifts." },
+  { id:"vaultClimate", name:"Climate-Controlled Vault", icon:"🔐", baseCost:400, step:380, max:4, minRep:3, desc:"Boosts Out-of-Print sealed appreciation rate by +40%/lv (adds a Vault Safe to Stash)." }
 ];
 
 const STAFF_LIST = [
-  { id:"clerk", name:"Counter Clerk (Riley)", icon:"🧾", hire:320, wage:20, desc:"+30% daily foot traffic & smoother checkouts." },
-  { id:"stocker", name:"Stock Manager (Jordan)", icon:"📦", hire:480, wage:30, desc:"Auto-refills shelves every morning & can auto-reorder in-print packs." },
-  { id:"singles", name:"Singles Specialist (Avery)", icon:"✨", hire:580, wage:35, desc:"Auto-fills empty Glass Case & Online slots with your top hits." },
-  { id:"host", name:"Tournament Organizer (Morgan)", icon:"🏆", hire:440, wage:25, desc:"+50% Play Table seat fees & +35% Event Format sales boost." }
+  { id:"clerk", name:"Counter Clerk (Riley)", icon:"🧾", hire:320, wage:20, minRep:3, desc:"+30% daily foot traffic & smoother checkouts." },
+  { id:"stocker", name:"Stock Manager (Jordan)", icon:"📦", hire:480, wage:30, minRep:3, desc:"Auto-refills shelves every morning & can auto-reorder in-print packs." },
+  { id:"singles", name:"Singles Specialist (Avery)", icon:"✨", hire:580, wage:35, minRep:3, desc:"Auto-fills empty Glass Case & Online slots with your top hits." },
+  { id:"host", name:"Tournament Organizer (Morgan)", icon:"🏆", hire:440, wage:25, minRep:3, desc:"+50% Play Table seat fees & +35% Event Format sales boost." }
+];
+
+const DIST_LICENSES = [
+  { id:"bundles", name:"Bundles & ETB License", icon:"📦", minRep:2, cost:140, repReward:20,
+    desc:"Unlocks 6-Pack Bundles, Fat Packs & Elite Trainer Boxes in Distributor!" },
+  { id:"boxes", name:"Authorized Box Dealer", icon:"🗃️", minRep:4, cost:450, repReward:30,
+    desc:"Unlocks full 36-Pack Booster Boxes for retail sales & box-breaks!" },
+  { id:"oop", name:"Vintage OOP Broker", icon:"🏺", minRep:5, cost:650, repReward:35,
+    desc:"Unlocks secondary-market Out-of-Print Vintage Sealed distributor lots!" },
+  { id:"premier", name:"Premier Allocation", icon:"🌟", minRep:7, cost:1200, repReward:50,
+    desc:"Unlocks MTG Collector Boosters/Boxes + permanent 5% Wholesale Rebate on all orders!" }
 ];
 
 const TROPHIES = [
@@ -1300,7 +1311,8 @@ const TROPHIES = [
   { id:"draft_champ", name:"Cube Champion", icon:"🥇", desc:"Go 3–0 in an 8-player Powered Classic Cube Draft.", check:s => (s.stats.draftTrophies || 0) >= 1 },
   { id:"cube_vet", name:"Classic Drafter", icon:"🎲", desc:"Complete 3 Powered Classic Cube Draft pods.", check:s => (s.stats.draftsPlayed || 0) >= 3 },
   { id:"grid_s_rank", name:"Feng Shui Shopkeeper", icon:"🗺️", desc:"Design a storefront floorplan with Grade S (88+) Flow Rating.", check:s => evaluateShopFloorplan(s).score >= 88 },
-  { id:"grid_expand", name:"Blueprint Architect", icon:"📐", desc:"Expand your storefront floorplan at least twice.", check:s => (s.stats.gridExpansions || 0) >= 2 }
+  { id:"grid_expand", name:"Blueprint Architect", icon:"📐", desc:"Expand your storefront floorplan at least twice.", check:s => (s.stats.gridExpansions || 0) >= 2 },
+  { id:"box_dealer", name:"Authorized Box Dealer", icon:"🗃️", desc:"Unlock the 36-Pack Booster Box Distributor License.", check:s => !!(s.licenses && s.licenses.boxes) }
 ];
 
 // =====================================================================
@@ -1662,7 +1674,7 @@ function getSetMetaBoost(setId, refIso = getEffectiveDate()) {
   if (set && !isSetReleased(set)) return null;
   const eras = getActiveMetaEras(refIso);
   for (const era of eras) {
-    if (era.sets && era.sets.includes(setId)) return { mult: 1.22, era };
+    if (era.sets && era.sets.includes(setId)) return { mult: 1.15, era };
   }
   return null;
 }
@@ -1729,10 +1741,21 @@ function getShopNetWorthBreakdown() {
       Object.values(bf).forEach(cnt => { if (cnt > 0) binder += cnt * 4.50; });
     }
   });
-  const total = +(cash + sealed + vault + singles + binder).toFixed(2);
+  let fixtures = 0;
+  if (S.grid) {
+    (S.grid.items || []).forEach(it => {
+      const d = GRID_ITEM_BY_ID[it.id];
+      if (d) fixtures += d.cost * 0.70;
+    });
+    (S.grid.stash || []).forEach(id => {
+      const d = GRID_ITEM_BY_ID[id];
+      if (d) fixtures += d.cost * 0.70;
+    });
+  }
+  const total = +(cash + sealed + vault + singles + binder + fixtures).toFixed(2);
   return {
     cash: +cash.toFixed(2), sealed: +sealed.toFixed(2), vault: +vault.toFixed(2),
-    singles: +singles.toFixed(2), binder: +binder.toFixed(2), total
+    singles: +singles.toFixed(2), binder: +binder.toFixed(2), fixtures: +fixtures.toFixed(2), total
   };
 }
 
@@ -1795,7 +1818,7 @@ const AD_TIERS = [
   {
     id: "grassroots", tier: 1, cost: 75, days: 4,
     trafficMult: 1.25, singlesMult: 1.08, tableMult: 1.12, highMult: 1.00, markupTol: 1.00,
-    minRep: 1, minNw: 0,
+    minRep: 2, minNw: 999999,
     eras: [
       { maxYear: 2004, icon: "📰", name: "Local Newspaper & Mall Flyers", desc: "Classified ad + flyers on strip-mall corkboards (+25% traffic, +12% tables for 4 shifts)." },
       { maxYear: 2013, icon: "💻", name: "Forum Banners & Campus Flyers", desc: "Banner ads on local TCG forums & corkboards (+25% traffic, +12% tables for 4 shifts)." },
@@ -1805,7 +1828,7 @@ const AD_TIERS = [
   {
     id: "regional", tier: 2, cost: 190, days: 4,
     trafficMult: 1.45, singlesMult: 1.22, tableMult: 1.20, highMult: 1.10, markupTol: 1.05,
-    minRep: 1, minNw: 0,
+    minRep: 3, minNw: 999999,
     eras: [
       { maxYear: 2004, icon: "📻", name: "Local Radio Spot & Comic Inserts", desc: "Drive-time radio shoutouts & comic shop inserts (+45% traffic, +22% Singles Case for 4 shifts)." },
       { maxYear: 2013, icon: "🎙️", name: "Radio Ad & Regional Event Sponsor", desc: "Sponsor regional deck techs & radio spots (+45% traffic, +22% Singles Case for 4 shifts)." },
@@ -1815,7 +1838,7 @@ const AD_TIERS = [
   {
     id: "blockbuster", tier: 3, cost: 420, days: 5,
     trafficMult: 1.65, singlesMult: 1.38, tableMult: 1.30, highMult: 1.25, markupTol: 1.14,
-    minRep: 3, minNw: 12000,
+    minRep: 4, minNw: 12000,
     eras: [
       { maxYear: 2004, icon: "📺", name: "Local TV Spot & Magazine Feature", desc: "Cable TV ad + Scrye/Beckett shop spotlight (+65% traffic, +38% Singles & big boxes for 5 shifts)." },
       { maxYear: 2013, icon: "🎥", name: "YouTube Box-Break Sponsorship", desc: "Sponsor a huge YouTube box-break channel (+65% traffic, +38% Singles & big boxes for 5 shifts)." },
@@ -1901,7 +1924,7 @@ function startAdCampaign(tierId) {
   const info = getEraAdInfo(tier);
   const nw = getShopNetWorthBreakdown().total;
   if (!S.settings.sandboxAll && (S.repLevel || 1) < tier.minRep && nw < tier.minNw) {
-    return showToast(`Unlocks at Rep Lv.${tier.minRep} or ${fmtShort(tier.minNw)} Net Worth!`);
+    return showToast(tier.minNw < 900000 ? `Unlocks at Rep Lv.${tier.minRep} or ${fmtShort(tier.minNw)} Net Worth!` : `Unlocks at Rep Lv.${tier.minRep}!`);
   }
   if (S.cash < tier.cost) return showToast(`Need ${fmtMoney(tier.cost)} cash for ${info.name}.`);
   S.cash = +(S.cash - tier.cost).toFixed(2);
@@ -1989,6 +2012,7 @@ function postOwnedSingleToWall(singleUid) {
 }
 
 function hostReleaseParty(setId) {
+  if (!S.settings.sandboxAll && (S.repLevel || 1) < 2) return showToast("🔒 Release-Day Parties unlock at Rep Lv.2!");
   if (S.phase !== "morning") return showToast("Book Release-Day Parties during Morning before opening!");
   if (S.releaseParty) return showToast("You already have a Release Party booked for today!");
   const set = SETS_BY_ID[setId];
@@ -2006,6 +2030,9 @@ function hostReleaseParty(setId) {
 }
 
 function toggleLoyaltyProgram() {
+  if (!S.loyaltyOn && !S.settings.sandboxAll && (S.repLevel || 1) < 2) {
+    return showToast("🔒 Loyalty Punch Cards unlock at Rep Lv.2!");
+  }
   S.loyaltyOn = !S.loyaltyOn;
   saveState();
   renderAll();
@@ -2045,7 +2072,7 @@ const GRID_CATALOG = [
     desc: "2×1 register counter. Place near the front door for fast checkouts! (+20 counter pack slots)"
   },
   {
-    id: "l_counter", cat: "retail", styleCat: "counter", name: "L-Corner Register", short: "L-Reg", icon: "🛎️",
+    id: "l_counter", minRep: 3, cat: "retail", styleCat: "counter", name: "L-Corner Register", short: "L-Reg", icon: "🛎️",
     cost: 420, cells: [[0,0],[1,0],[0,1]], walkable: false, isCounter: true,
     shelfCap: 25, singlesCap: 6, tables: 0, vibe: 5,
     desc: "3-tile L-shaped flagship counter! Register + built-in impulse singles glass (+6 singles, +5 Vibe)."
@@ -2057,13 +2084,13 @@ const GRID_CATALOG = [
     desc: "Compact 1×1 cedar shelf (+25 Sealed Shelf slots). Great for tight edges!"
   },
   {
-    id: "aisle_rack", cat: "retail", styleCat: "retail", name: "Double Booster Aisle", short: "Aisle", icon: "📚",
+    id: "aisle_rack", minRep: 2, cat: "retail", styleCat: "retail", name: "Double Booster Aisle", short: "Aisle", icon: "📚",
     cost: 240, cells: [[0,0],[1,0]], walkable: false,
     shelfCap: 60, singlesCap: 0, tables: 0, vibe: 2,
     desc: "2×1 double-sided retail rack (+60 Sealed Shelf slots). Rotate horizontal or vertical!"
   },
   {
-    id: "t_endcap", cat: "retail", styleCat: "retail", name: "Mega Aisle Endcap", short: "T-Rack", icon: "🏛️",
+    id: "t_endcap", minRep: 3, cat: "retail", styleCat: "retail", name: "Mega Aisle Endcap", short: "T-Rack", icon: "🏛️",
     cost: 520, cells: [[0,0],[1,0],[2,0],[1,1]], walkable: false,
     shelfCap: 130, singlesCap: 0, tables: 0, vibe: 5,
     desc: "4-tile T-shaped display centerpiece (+130 Sealed Shelf slots, +5 Vibe)!"
@@ -2075,13 +2102,13 @@ const GRID_CATALOG = [
     desc: "2×1 illuminated glass case (+12 Singles/Slab slots). Put near Register or right wall for Sightline bonus!"
   },
   {
-    id: "l_case", cat: "retail", styleCat: "singles", name: "L-Corner Slab Gallery", short: "L-Case", icon: "💠",
+    id: "l_case", minRep: 3, cat: "retail", styleCat: "singles", name: "L-Corner Slab Gallery", short: "L-Case", icon: "💠",
     cost: 480, cells: [[0,0],[1,0],[0,1]], walkable: false, isSingles: true,
     shelfCap: 0, singlesCap: 22, tables: 0, vibe: 6,
     desc: "3-tile L-shaped collector showcase (+22 Singles/Slab slots, +6 Vibe)!"
   },
   {
-    id: "window_case", cat: "retail", styleCat: "window", name: "Front Window Showcase", short: "Window", icon: "🪟",
+    id: "window_case", minRep: 2, cat: "retail", styleCat: "window", name: "Front Window Showcase", short: "Window", icon: "🪟",
     cost: 240, cells: [[0,0]], walkable: false, isWindow: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 6,
     desc: "1×1 glowing street-facing pedestal! Feature a real Grail Slab or Vaulted Box on the front 2 rows to draw whales!"
@@ -2089,19 +2116,19 @@ const GRID_CATALOG = [
 
   // PLAY HALL
   {
-    id: "play_table", cat: "play", styleCat: "play", name: "Tournament Table (2×2)", short: "Table", icon: "🏆",
+    id: "play_table", minRep: 3, cat: "play", styleCat: "play", name: "Tournament Table (2×2)", short: "Table", icon: "🏆",
     cost: 320, cells: [[0,0],[1,0],[0,1],[1,1]], walkable: false, isTable: true,
     shelfCap: 0, singlesCap: 0, tables: 1.25, vibe: 3,
     desc: "2×2 full tournament table (+1.25 Play Table power). Leave open seating space around it!"
   },
   {
-    id: "cmd_pod", cat: "play", styleCat: "play", name: "Commander Pod Table", short: "Pod", icon: "⚔️",
+    id: "cmd_pod", minRep: 2, cat: "play", styleCat: "play", name: "Commander Pod Table", short: "Pod", icon: "⚔️",
     cost: 210, cells: [[0,0],[1,0]], walkable: false, isTable: true,
     shelfCap: 0, singlesCap: 0, tables: 0.75, vibe: 2,
     desc: "Compact 2×1 4-player pod table (+0.75 Play Table power). Fits narrow rooms!"
   },
   {
-    id: "soda_cooler", cat: "play", styleCat: "play", name: "Soda & Snack Cooler", short: "Soda", icon: "🥤",
+    id: "soda_cooler", minRep: 2, cat: "play", styleCat: "play", name: "Soda & Snack Cooler", short: "Soda", icon: "🥤",
     cost: 180, cells: [[0,0]], walkable: false, isCooler: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
     desc: "1×1 refreshment cooler. Place near Play Tables for +12% seat fees & +4 Vibe!"
@@ -2127,7 +2154,7 @@ const GRID_CATALOG = [
     desc: "2×1 overstock rack (+15 shelf overflow). Tuck in back half/behind a wall for Zoning bonus!"
   },
   {
-    id: "vault_safe", cat: "backroom", styleCat: "backroom", name: "Climate Vault Safe", short: "Vault", icon: "🔐",
+    id: "vault_safe", minRep: 3, cat: "backroom", styleCat: "backroom", name: "Climate Vault Safe", short: "Vault", icon: "🔐",
     cost: 360, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, isVault: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 3,
     desc: "2×1 climate-controlled OOP vault (+15% Vault appreciation each & +3 Vibe)!"
@@ -2135,79 +2162,79 @@ const GRID_CATALOG = [
 
   // COSMETICS, STATUES & POSTERS
   {
-    id: "neon_sign", cat: "decor", styleCat: "decor", name: "Neon Window Sign", short: "Neon", icon: "✨",
+    id: "neon_sign", minRep: 2, cat: "decor", styleCat: "decor", name: "Neon Window Sign", short: "Neon", icon: "✨",
     cost: 220, cells: [[0,0]], walkable: false, isNeon: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 6,
     desc: "1×1 glowing window sign (+6 Vibe). Place on the front two rows for +8% Walk-In Traffic!"
   },
   {
-    id: "dragon_statue", cat: "decor", styleCat: "decor", name: "Fire Dragon Statue", short: "Dragon", icon: "🐉",
+    id: "dragon_statue", minRep: 3, cat: "decor", styleCat: "decor", name: "Fire Dragon Statue", short: "Dragon", icon: "🐉",
     cost: 340, cells: [[0,0]], walkable: false, gameAura: "pokemon",
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 9,
     desc: "1×1 centerpiece Pokémon Dragon statue (+9 Vibe & +10% Pokémon shelf demand)!"
   },
   {
-    id: "lotus_pedestal", cat: "decor", styleCat: "decor", name: "Black Lotus Pedestal", short: "Lotus", icon: "🪷",
+    id: "lotus_pedestal", minRep: 3, cat: "decor", styleCat: "decor", name: "Black Lotus Pedestal", short: "Lotus", icon: "🪷",
     cost: 380, cells: [[0,0]], walkable: false, gameAura: "mtg",
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 10,
     desc: "1×1 iconic MTG Lotus display pedestal (+10 Vibe & +10% Magic shelf demand)!"
   },
   {
-    id: "poster_pk", cat: "decor", styleCat: "decor", name: "Vintage Pokémon Poster", short: "PK Art", icon: "🖼️",
+    id: "poster_pk", minRep: 2, cat: "decor", styleCat: "decor", name: "Vintage Pokémon Poster", short: "PK Art", icon: "🖼️",
     cost: 130, cells: [[0,0]], walkable: false, gameAura: "pokemon",
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
     desc: "1×1 framed Base Set / Neo art poster (+4 Vibe & +6% Pokémon buzz)."
   },
   {
-    id: "poster_mtg", cat: "decor", styleCat: "decor", name: "Classic MTG Art Banner", short: "MTG Art", icon: "🚩",
+    id: "poster_mtg", minRep: 2, cat: "decor", styleCat: "decor", name: "Classic MTG Art Banner", short: "MTG Art", icon: "🚩",
     cost: 130, cells: [[0,0]], walkable: false, gameAura: "mtg",
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
     desc: "1×1 Urza's / Tempest art banner (+4 Vibe & +6% Magic buzz)."
   },
   {
-    id: "trophy_case", cat: "decor", styleCat: "decor", name: "Shop Trophy Case", short: "Trophy", icon: "🥇",
+    id: "trophy_case", minRep: 3, cat: "decor", styleCat: "decor", name: "Shop Trophy Case", short: "Trophy", icon: "🥇",
     cost: 260, cells: [[0,0],[1,0]], walkable: false, isTrophy: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 6,
     desc: "2×1 showcase (+6 Vibe + +2 bonus Vibe for every Cube Trophy & Gem 10 you own)!"
   },
   {
-    id: "mana_rug", cat: "decor", styleCat: "walk", name: "Mana Symbol Rug (Walkable)", short: "Rug", icon: "🌀",
+    id: "mana_rug", minRep: 3, cat: "decor", styleCat: "walk", name: "Mana Symbol Rug (Walkable)", short: "Rug", icon: "🌀",
     cost: 240, cells: [[0,0],[1,0],[0,1],[1,1]], walkable: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 7,
     desc: "Walkable 2×2 centerpiece floor rug! Shoppers stroll right across it (+7 Vibe, never blocks aisles!)."
   },
   {
-    id: "neo_lugia", cat: "decor", styleCat: "decor", name: "Neo Lugia Silver Standee", short: "Lugia", icon: "🪽",
+    id: "neo_lugia", minRep: 3, cat: "decor", styleCat: "decor", name: "Neo Lugia Silver Standee", short: "Lugia", icon: "🪽",
     cost: 260, cells: [[0,0]], walkable: false, gameAura: "pokemon", auraAmt: 0.08, unlockYear: 2000,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 8,
     desc: "Era Unlock (2000): 1×1 Neo Genesis centerpiece (+8 Vibe & +8% Pokémon demand)!"
   },
   {
-    id: "mirrodin_statue", cat: "decor", styleCat: "decor", name: "Mirrodin Chrome Golem", short: "Golem", icon: "🤖",
+    id: "mirrodin_statue", minRep: 3, cat: "decor", styleCat: "decor", name: "Mirrodin Chrome Golem", short: "Golem", icon: "🤖",
     cost: 320, cells: [[0,0]], walkable: false, gameAura: "mtg", auraAmt: 0.08, unlockYear: 2003,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 9,
     desc: "Era Unlock (2003): 1×1 metallic Mirrodin sculpture (+9 Vibe & +8% Magic demand)!"
   },
   {
-    id: "goyf_plaque", cat: "decor", styleCat: "decor", name: "Pro Tour Tarmogoyf Plaque", short: "Goyf", icon: "🦖",
+    id: "goyf_plaque", minRep: 3, cat: "decor", styleCat: "decor", name: "Pro Tour Tarmogoyf Plaque", short: "Goyf", icon: "🦖",
     cost: 360, cells: [[0,0]], walkable: false, singlesAura: 0.10, unlockYear: 2007,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 9,
     desc: "Era Unlock (2007): 1×1 Future Sight collector plaque (+9 Vibe & +10% Singles Case browsing)!"
   },
   {
-    id: "innistrad_lamp", cat: "decor", styleCat: "decor", name: "Innistrad Gothic Lantern", short: "Lantern", icon: "🏮",
+    id: "innistrad_lamp", minRep: 3, cat: "decor", styleCat: "decor", name: "Innistrad Gothic Lantern", short: "Lantern", icon: "🏮",
     cost: 310, cells: [[0,0]], walkable: false, gameAura: "mtg", auraAmt: 0.08, tableAura: 0.06, unlockYear: 2011,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 8,
     desc: "Era Unlock (2011): 1×1 spooky Innistrad lamp (+8 Vibe, +8% Magic & +6% Play Tables)!"
   },
   {
-    id: "boom_led_wall", cat: "decor", styleCat: "decor", name: "RGB Collector LED Wall", short: "LED Wall", icon: "🌈",
+    id: "boom_led_wall", minRep: 3, cat: "decor", styleCat: "decor", name: "RGB Collector LED Wall", short: "LED Wall", icon: "🌈",
     cost: 460, cells: [[0,0],[1,0]], walkable: false, singlesAura: 0.10, trafficAura: 0.08, unlockYear: 2020,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 12,
     desc: "Era Unlock (2020): 2×1 modern stream backdrop (+12 Vibe, +10% Singles & +8% Walk-In Traffic)!"
   },
   {
-    id: "dragapult_standee", cat: "decor", styleCat: "decor", name: "Worlds Dragapult Standee", short: "Dragapult", icon: "👻",
+    id: "dragapult_standee", minRep: 3, cat: "decor", styleCat: "decor", name: "Worlds Dragapult Standee", short: "Dragapult", icon: "👻",
     cost: 420, cells: [[0,0]], walkable: false, gameAura: "pokemon", auraAmt: 0.10, tableAura: 0.06, unlockYear: 2025,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 11,
     desc: "Era Unlock (2025): 1×1 Worlds Champion display (+11 Vibe, +10% Pokémon & +6% Play Tables)!"
@@ -2228,11 +2255,19 @@ const SHELF_TAG_INFO = {
 };
 const BP_DEFAULT_NAMES = ["Retail Rush", "Tournament Hall", "Custom"];
 
+function getGridItemLockReason(def) {
+  if (!def || S?.settings?.sandboxAll) return null;
+  const reqRep = def.minRep || 1;
+  if ((S?.repLevel || 1) < reqRep) return `Lv.${reqRep}`;
+  if (def.unlockYear) {
+    const curYr = Number(String(getEffectiveDate() || "1999").slice(0, 4)) || 1999;
+    if (curYr < def.unlockYear) return `${def.unlockYear}`;
+  }
+  return null;
+}
+
 function isGridItemUnlocked(def) {
-  if (!def || !def.unlockYear) return true;
-  if (S?.settings?.sandboxAll) return true;
-  const curYr = Number(String(getEffectiveDate() || "1999").slice(0, 4)) || 1999;
-  return curYr >= def.unlockYear;
+  return getGridItemLockReason(def) === null;
 }
 
 function isShelfTaggable(def) {
@@ -2512,9 +2547,10 @@ function makeStarterGridForState(st) {
     { id: "singles_case", rot: 0, pref: "front_right" },
     { id: "aisle_rack", rot: 0, pref: "mid" },
     { id: "wall_shelf", rot: 0, pref: "wall" },
-    { id: "play_table", rot: 0, pref: "back_right" },
     { id: "back_rack", rot: 0, pref: "back_left" }
   ];
+  // Migrated saves from earlier versions keep a starter play table if past Day 1
+  if ((st?.day || 1) > 1 && tableLvs === 0) queue.push({ id: "play_table", rot: 0, pref: "back_right" });
   // Add migrated upgrade fixtures so existing players lose zero capacity!
   for (let i = 0; i < Math.ceil(shelfLvs / 2); i++) queue.push({ id: "aisle_rack", rot: 0, pref: "mid" });
   if (shelfLvs % 2 === 1) queue.push({ id: "wall_shelf", rot: 0, pref: "wall" });
@@ -2792,6 +2828,9 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
   if (tableCount > 0) {
     sZone += Math.round((comfyTables / tableCount) * 5);
     if (comfyTables < tableCount) tips.push("🏆 Leave open seating tiles around Play Tables & keep them off the front wall!");
+  } else {
+    sZone += 2;
+    if ((st?.repLevel || 1) >= 2) tips.push("🏆 Place a Commander Pod ($210) or Tournament Table to earn hourly seat fees (+3 Zoning)!");
   }
   if (backroomTotal > 0) {
     sZone += Math.round((backroomTucked / backroomTotal) * 3);
@@ -2878,7 +2917,8 @@ function renderMiniShapeHtml(itemId, rot = 0) {
 function selectGridBrush(itemId, fromStash = false) {
   const def = GRID_ITEM_BY_ID[itemId];
   if (!fromStash && def && !isGridItemUnlocked(def)) {
-    return showToast(`🔒 ${def.name} unlocks in ${def.unlockYear} (or enable Sandbox Mode)!`);
+    const why = getGridItemLockReason(def);
+    return showToast(`🔒 ${def.name} unlocks at ${why} (or enable Sandbox Mode)!`);
   }
   UI.gridSelectedUid = null;
   if (UI.gridBrush && UI.gridBrush.id === itemId && UI.gridBrush.fromStash === fromStash) {
@@ -3160,6 +3200,52 @@ function renderGridBoardHtml(interactive = true) {
   `;
 }
 
+
+// =====================================================================
+// DISTRIBUTOR LICENSES & SMOOTH ECONOMY HELPERS (v3.2)
+// =====================================================================
+function hasDistLicense(licId) {
+  if (S?.settings?.sandboxAll) return true;
+  return !!(S?.licenses && S.licenses[licId]);
+}
+
+function getRequiredLicenseForSku(sku) {
+  const it = parseSku(sku);
+  if (!it) return null;
+  const status = getSetStatus(it.set);
+  if (it.col) return "premier";
+  if (status === "oop") return "oop";
+  if (it.packs >= 24) return "boxes";
+  if (it.packs > 1) return "bundles";
+  return null; // Loose in-print packs are always unlocked Day 1!
+}
+
+function isSkuLicensed(sku) {
+  const req = getRequiredLicenseForSku(sku);
+  if (!req) return true;
+  return hasDistLicense(req);
+}
+
+function buyDistLicense(licId) {
+  const lic = DIST_LICENSES.find(l => l.id === licId);
+  if (!lic) return;
+  if (hasDistLicense(licId)) return showToast("License already active!");
+  if ((S.repLevel || 1) < lic.minRep) return showToast(`🔒 Requires Shop Reputation Lv.${lic.minRep}!`);
+  if (S.cash < lic.cost) return showToast(`Need ${fmtMoney(lic.cost)} cash for ${lic.name}.`);
+  S.cash = +(S.cash - lic.cost).toFixed(2);
+  if (!S.licenses) S.licenses = { bundles: false, boxes: false, oop: false, premier: false };
+  S.licenses[licId] = true;
+  addRep(lic.repReward || 20);
+  saveState();
+  renderAll();
+  showToast(`${lic.icon} Unlocked ${lic.name}!`);
+}
+
+function applySoftTrafficCap(rawMult) {
+  if (rawMult <= 1.55) return rawMult;
+  return +(1.55 + (rawMult - 1.55) * 0.18).toFixed(3);
+}
+
 function getItemLivePrice(sku, applyShopPreset = true) {
   const it = parseSku(sku);
   if (!it) return 1;
@@ -3177,14 +3263,17 @@ function getItemWholesale(sku) {
   const it = parseSku(sku);
   if (!it) return 1;
   const status = getSetStatus(it.set);
+  const premierMult = hasDistLicense("premier") ? 0.95 : 1.0;
   if (status === "inprint") {
-    let c = it.baseCost;
+    // Tiered realistic LGS wholesale: forgiving 44% on single packs, 58% on Bundles/ETBs, 72% on 36-pack Boxes
+    const whRatio = it.col ? 0.60 : (it.packs >= 24 ? 0.72 : it.packs > 1 ? 0.58 : 0.44);
+    let c = it.baseMsrp * whRatio * premierMult;
     if (S.news.some(n => n.target === "inprint_disc")) c *= 0.90;
     return +c.toFixed(2);
   }
-  // OOP wholesale tracks secondary-market distributor lots (~60% of live market, cozy cap)
+  // OOP wholesale tracks secondary-market distributor lots (~62% of live market)
   const live = getItemLivePrice(sku, false);
-  return +Math.max(it.baseCost, live * 0.60).toFixed(2);
+  return +Math.max(it.baseCost, live * 0.62 * premierMult).toFixed(2);
 }
 
 // =====================================================================
@@ -3204,21 +3293,17 @@ function pickInitialStock() {
   const rel = SETS_LIST.filter(s => s.date <= startDate);
   const pkIn = rel.filter(s => s.game === "pokemon").slice(-2);
   const mtgIn = rel.filter(s => s.game === "mtg" && monthsBetween(s.date, startDate) <= 24).slice(-2);
-  const mtgOld = rel.filter(s => s.game === "mtg" && monthsBetween(s.date, startDate) > 24).slice(-1);
 
   const shelf = {};
   const backroom = {};
   pkIn.forEach((s, i) => {
-    shelf[makeSku(s.id, "pack")] = i === 0 ? 18 : 10;
-    backroom[makeSku(s.id, "pack")] = i === 0 ? 4 : 2;
+    shelf[makeSku(s.id, "pack")] = pkIn.length === 1 ? 15 : (i === 0 ? 10 : 5);
+    if (i === 0) backroom[makeSku(s.id, "pack")] = 2;
   });
   mtgIn.forEach((s, i) => {
-    shelf[makeSku(s.id, "pack")] = i === 0 ? 16 : 12;
-    backroom[makeSku(s.id, "pack")] = i === 0 ? 4 : 2;
+    shelf[makeSku(s.id, "pack")] = mtgIn.length === 1 ? 15 : (i === 0 ? 9 : 6);
+    if (i === 0) backroom[makeSku(s.id, "pack")] = 2;
   });
-  if (mtgOld.length) {
-    backroom[makeSku(mtgOld[0].id, "pack")] = 2;
-  }
   return { shelf, backroom };
 }
 
@@ -3233,7 +3318,7 @@ function defaultState() {
     day: 1,
     simDate: startDate,
     phase: "morning",
-    cash: 2500,
+    cash: 250,
     rep: 0,
     repLevel: 1,
     pricing: { pokemon: 1.0, mtg: 1.0, singles: 1.0 },
@@ -3268,6 +3353,7 @@ function defaultState() {
       cubeStops: "always"
     },
     upgrades: { shelves: 0, singlesCase: 0, tables: 0, online: 0, vaultClimate: 0 },
+    licenses: { bundles: false, boxes: false, oop: false, premier: false },
     staff: { clerk: false, stocker: false, singles: false, host: false },
     news: [],
     newReleases: [],
@@ -3345,6 +3431,18 @@ function loadState() {
     const def = defaultState();
     const merged = { ...def, ...parsed };
     merged.upgrades = { ...def.upgrades, ...(parsed.upgrades || {}) };
+    if (parsed.licenses && typeof parsed.licenses === "object") {
+      merged.licenses = { ...def.licenses, ...parsed.licenses };
+    } else if ((parsed.day || 1) > 1) {
+      // Smooth migration for pre-v3.2 saves: grant licenses matching existing Rep Level!
+      const rl = parsed.repLevel || 1;
+      merged.licenses = {
+        bundles: rl >= 2,
+        boxes: rl >= 4 || Object.keys(parsed.shelf || {}).some(k => k.endsWith("::box")),
+        oop: rl >= 5,
+        premier: rl >= 7
+      };
+    }
     merged.staff = { ...def.staff, ...(parsed.staff || {}) };
     merged.settings = { ...def.settings, ...(parsed.settings || {}) };
     merged.stats = { ...def.stats, ...(parsed.stats || {}) };
@@ -3541,7 +3639,7 @@ function showToast(msg) {
 
 function addRep(amount) {
   S.rep += amount;
-  const need = () => S.repLevel * 120;
+  const need = () => (S.repLevel === 1 ? 75 : S.repLevel * 120);
   while (S.rep >= need()) {
     S.rep -= need();
     S.repLevel++;
@@ -3920,6 +4018,11 @@ async function startRip(sku, source, vaultUid = null, qty = 1, forceLineup = fal
   } else if (source === "shelf") {
     if ((S.shelf[sku] || 0) < reqQty) return showToast("Not enough on shelf!");
   } else if (source === "buy") {
+    const reqLic = getRequiredLicenseForSku(sku);
+    if (reqLic && !hasDistLicense(reqLic)) {
+      const lic = DIST_LICENSES.find(l => l.id === reqLic);
+      return showToast(`🔒 Unlock ${lic ? lic.name : reqLic} in Order → Licenses first!`);
+    }
     const totalCost = +(getItemWholesale(sku) * reqQty).toFixed(2);
     if (S.cash < totalCost) return showToast(`Need ${fmtMoney(totalCost)} cash for ${reqQty}x ${info.name}.`);
   }
@@ -4147,7 +4250,7 @@ function openShopDay() {
   S.phase = "open";
   S.dailyLog = [];
   UI.simHour = 10;
-  UI.shiftStats = { pokemon: 0, mtg: 0, singles: 0, online: 0, tables: 0, customers: 0 };
+  UI.shiftStats = { pokemon: 0, mtg: 0, singles: 0, online: 0, tables: 0, customers: 0, boxesSold: 0 };
   maybeRollDailyPrompt();
   saveState();
   renderAll();
@@ -4283,11 +4386,12 @@ function simulateOneHour() {
   const convMult = S.conventionToday ? 1.85 : 1.0;
   const loyaltyRebate = draw.loyaltyOn ? 0.96 : 1.0;
   const ev = PLAY_EVENTS.find(e => e.id === S.playEvent) || PLAY_EVENTS[0];
-  const trafficBoost = (S.staff.clerk ? 1.30 : 1.0) *
-                       (S.news.some(n => n.target === "traffic") ? 1.25 : 1.0) *
-                       (1 + (S.repLevel - 1) * 0.08) *
-                       loc.trafficMult * convMult * draw.trafficMult * flow.trafficMult;
-  const arrivals = Math.max(1, Math.round((1.7 + Math.random() * 2.0) * trafficBoost));
+  const rawTraffic = (S.staff.clerk ? 1.30 : 1.0) *
+                     (S.news.some(n => n.target === "traffic") ? 1.25 : 1.0) *
+                     (1 + (S.repLevel - 1) * 0.08) *
+                     loc.trafficMult * convMult * draw.trafficMult * flow.trafficMult;
+  const trafficBoost = applySoftTrafficCap(rawTraffic);
+  const arrivals = Math.max(1, Math.round((2.0 + Math.random() * 1.8) * trafficBoost));
   rollLiveGridShoppers(arrivals);
   const shelfSkus = Object.keys(S.shelf).filter(k => S.shelf[k] > 0 && parseSku(k));
 
@@ -4338,10 +4442,14 @@ function simulateOneHour() {
 
     // 2. Sealed Pokémon / MTG Shelf Purchase
     if (!shelfSkus.length) continue;
+    const maxBoxes = (loc.maxBoxesPerDay || 2) + (S.conventionToday ? 3 : 0);
+    const boxesSold = UI.shiftStats.boxesSold || 0;
     const weighted = [];
     shelfSkus.forEach(sku => {
       const it = parseSku(sku);
       if (!it || (S.shelf[sku] || 0) <= 0) return;
+      const isBigBox = it.packs >= 24 || (it.col && it.packs > 1);
+      if (isBigBox && boxesSold >= maxBoxes) return;
       let w = 1.6;
       if (wd.dept === it.game) w *= wd.mult;
       if (ev.game === it.game || ev.game === "both") w *= (S.staff.host ? 1.55 : 1.30);
@@ -4355,10 +4463,13 @@ function simulateOneHour() {
       if (flow.winSetId && flow.winSetId === it.setId) w *= 1.28;
       else if (flow.winGame && flow.winGame === it.game) w *= 1.12;
       if (it.col) w *= loc.singlesMult * draw.highTicketBonus;
+      // Realistic format frequency: loose packs lead volume, Bundles/ETBs mid, full Booster Boxes rarer big-ticket buys!
+      if (isBigBox) w *= 0.08 * Math.min(1.8, loc.highTicketBonus * draw.highTicketBonus);
+      else if (it.packs > 1) w *= 0.22;
       const live = getItemLivePrice(sku, true);
-      if (live > 200) w *= Math.min(0.95, 0.40 * loc.highTicketBonus * draw.highTicketBonus);
-      else if (live > 80) w *= Math.min(0.98, 0.72 * loc.highTicketBonus * draw.highTicketBonus);
-      weighted.push({ sku, it, w });
+      if (!isBigBox && live > 200) w *= Math.min(0.95, 0.45 * loc.highTicketBonus * draw.highTicketBonus);
+      else if (!isBigBox && live > 80) w *= Math.min(0.98, 0.78 * loc.highTicketBonus * draw.highTicketBonus);
+      weighted.push({ sku, it, w, isBigBox });
     });
     if (!weighted.length) continue;
     let r = Math.random() * weighted.reduce((a,b) => a + b.w, 0);
@@ -4366,13 +4477,15 @@ function simulateOneHour() {
     for (const item of weighted) { r -= item.w; if (r <= 0) { picked = item; break; } }
 
     const preset = S.pricing[picked.it.game] || 1;
-    const buyProb = Math.min(0.98, preset <= 0.96 ? 0.95 : preset <= 1.02 ? 0.85 : (0.70 * loc.markupTol * draw.markupTol * flow.markupTol));
+    let buyProb = Math.min(0.98, preset <= 0.96 ? 0.95 : preset <= 1.02 ? 0.85 : (0.70 * loc.markupTol * draw.markupTol * flow.markupTol));
+    if (picked.isBigBox) buyProb *= Math.min(0.95, 0.70 * loc.highTicketBonus);
     if (Math.random() <= buyProb && S.shelf[picked.sku] > 0) {
       const unitPrice = +(getItemLivePrice(picked.sku, true) * loyaltyRebate).toFixed(2);
-      const maxPackQty = (picked.it.packs === 1 && unitPrice < 14 && S.shelf[picked.sku] >= 2 && Math.random() < 0.45)
-        ? Math.min(S.shelf[picked.sku], Math.random() < 0.35 ? 3 : 2) : 1;
+      const maxPackQty = (picked.it.packs === 1 && unitPrice < 14 && S.shelf[picked.sku] >= 2 && Math.random() < 0.58)
+        ? Math.min(S.shelf[picked.sku], Math.random() < 0.42 ? 3 : 2) : 1;
       const total = +(unitPrice * maxPackQty).toFixed(2);
       S.shelf[picked.sku] -= maxPackQty;
+      if (picked.isBigBox) UI.shiftStats.boxesSold = (UI.shiftStats.boxesSold || 0) + 1;
       S.cash = +(S.cash + total).toFixed(2);
       UI.shiftStats[picked.it.game] += total;
       S.stats.totalRev += total;
@@ -4388,11 +4501,13 @@ function simulateOneHour() {
 
   // 3. Play Table Hourly Seat Fees
   const tables = getTablesCount();
-  const tableMult = (S.staff.host ? 1.50 : 1.0) * (["Tue","Wed","Fri","Sat"].includes(wd.name) ? 1.35 : 1.0) * loc.tableMult * draw.tableMult * flow.tableMult;
-  const fee = +(tables * (2.8 + Math.random() * 2.2) * tableMult).toFixed(2);
-  S.cash = +(S.cash + fee).toFixed(2);
-  UI.shiftStats.tables += fee;
-  S.stats.totalRev += fee;
+  if (tables > 0) {
+    const tableMult = (S.staff.host ? 1.50 : 1.0) * (["Tue","Wed","Fri","Sat"].includes(wd.name) ? 1.35 : 1.0) * loc.tableMult * draw.tableMult * flow.tableMult;
+    const fee = +(tables * (1.6 + Math.random() * 1.2) * tableMult).toFixed(2);
+    S.cash = +(S.cash + fee).toFixed(2);
+    UI.shiftStats.tables += fee;
+    S.stats.totalRev += fee;
+  }
 
   // 4. Online Storefront Hourly Check
   if (S.upgrades.online > 0) {
@@ -4693,6 +4808,11 @@ function finalizeAuctionLot() {
 function orderItem(sku, qty) {
   const it = parseSku(sku);
   if (!it) return;
+  const reqLic = getRequiredLicenseForSku(sku);
+  if (reqLic && !hasDistLicense(reqLic)) {
+    const lic = DIST_LICENSES.find(l => l.id === reqLic);
+    return showToast(`🔒 Unlock ${lic ? lic.name : reqLic} in Order → Licenses first!`);
+  }
   const total = +(getItemWholesale(sku) * qty).toFixed(2);
   if (S.cash < total) return showToast(`Need ${fmtMoney(total)} cash.`);
   S.cash = +(S.cash - total).toFixed(2);
@@ -4821,6 +4941,9 @@ function buyUpgrade(id) {
   const u = UPGRADES.find(x => x.id === id);
   const lv = S.upgrades[id] || 0;
   if (lv >= u.max) return;
+  if (!S.settings.sandboxAll && (S.repLevel || 1) < (u.minRep || 1)) {
+    return showToast(`🔒 ${u.name} unlocks at Rep Lv.${u.minRep}!`);
+  }
   const cost = u.baseCost + lv * u.step;
   if (S.cash < cost) return showToast(`Need ${fmtMoney(cost)} cash.`);
   S.cash = +(S.cash - cost).toFixed(2);
@@ -4839,6 +4962,9 @@ function buyUpgrade(id) {
 function hireStaff(id) {
   const st = STAFF_LIST.find(x => x.id === id);
   if (S.staff[id]) return;
+  if (!S.settings.sandboxAll && (S.repLevel || 1) < (st.minRep || 1)) {
+    return showToast(`🔒 Staff hiring unlocks at Rep Lv.${st.minRep}!`);
+  }
   if (S.cash < st.hire) return showToast(`Need ${fmtMoney(st.hire)} to hire ${st.name}.`);
   S.cash = +(S.cash - st.hire).toFixed(2);
   S.staff[id] = true;
@@ -4896,7 +5022,7 @@ function renderTopbar() {
         <div class="shop-icon">${S.shopIcon}</div>
         <div style="min-width:0">
           <div class="shop-title">${esc(S.shopName)}</div>
-          <div class="shop-sub">${dateLbl} · Day ${S.day} (${wd.name}) · Rep Lv.${S.repLevel}</div>
+          <div class="shop-sub">${dateLbl} · Day ${S.day} (${wd.name}) · Rep Lv.${S.repLevel} (${S.rep}/${S.repLevel===1?75:S.repLevel*120})</div>
         </div>
       </div>
       <div class="cash-pill">${fmtShort(S.cash)}</div>
@@ -5225,18 +5351,19 @@ function viewLayoutTab() {
         ${cats.map(([k, lbl]) => `<button class="pill ${UI.gridCat===k?'active':''}" onclick="UI.gridCat='${k}';renderMain()">${lbl}</button>`).join("")}
       </div>
       ${catItems.map(d => {
-        const unlocked = isGridItemUnlocked(d);
+        const lockWhy = getGridItemLockReason(d);
+        const unlocked = !lockWhy;
         const active = unlocked && UI.gridBrush && UI.gridBrush.id === d.id && !UI.gridBrush.fromStash && !UI.gridBrush.moveUid;
         return `
           <div class="fixture-card ${active ? "active" : ""} ${unlocked ? "" : "locked"}" onclick="selectGridBrush('${d.id}',false)">
             <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
               ${renderMiniShapeHtml(d.id, active ? UI.gridBrush.rot : 0)}
               <div style="min-width:0;">
-                <div style="font-weight:800;font-size:12.5px;">${d.icon} ${esc(d.name)} ${d.unlockYear ? `<span class="badge ${unlocked?'green':''}">${unlocked ? `✨ ${d.unlockYear}` : `🔒 ${d.unlockYear}`}</span>` : ""}</div>
+                <div style="font-weight:800;font-size:12.5px;">${d.icon} ${esc(d.name)} ${d.unlockYear ? `<span class="badge ${unlocked?'green':''}">${unlocked ? `✨ ${d.unlockYear}` : `🔒 ${lockWhy}`}</span>` : (!unlocked ? `<span class="badge">🔒 ${lockWhy}</span>` : "")}</div>
                 <div class="list-meta">${esc(d.desc)}</div>
               </div>
             </div>
-            <span class="badge ${unlocked && S.cash >= d.cost ? "green" : ""}" style="flex-shrink:0;">${unlocked ? fmtMoney(d.cost) : `🔒 ${d.unlockYear}`}</span>
+            <span class="badge ${unlocked && S.cash >= d.cost ? "green" : ""}" style="flex-shrink:0;">${unlocked ? fmtMoney(d.cost) : `🔒 ${lockWhy}`}</span>
           </div>
         `;
       }).join("")}
@@ -5302,7 +5429,7 @@ function viewPromoteTab() {
             </div>
             <div style="font-size:11.5px;color:var(--muted);margin-bottom:7px;">${esc(info.desc)}</div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <span class="list-meta">${locked ? `🔒 Rep Lv.${t.minRep} or ${fmtShort(t.minNw)} Net Worth` : isRunning ? `✅ Active (${draw.ad.daysLeft} shift${draw.ad.daysLeft>1?'s':''} left)` : `Ready to launch`}</span>
+              <span class="list-meta">${locked ? (t.minNw < 900000 ? `🔒 Rep Lv.${t.minRep} or ${fmtShort(t.minNw)} NW` : `🔒 Unlocks at Rep Lv.${t.minRep}`) : isRunning ? `✅ Active (${draw.ad.daysLeft} shift${draw.ad.daysLeft>1?'s':''} left)` : `Ready to launch`}</span>
               <button class="btn xs ${isRunning?'':'primary'}" onclick="startAdCampaign('${t.id}')" ${(locked || isRunning || S.cash < t.cost) ? "disabled" : ""}>
                 ${isRunning ? "Running" : `Run (${fmtMoney(t.cost)})`}
               </button>
@@ -5391,7 +5518,7 @@ function viewPromoteTab() {
           <div style="font-weight:800;font-size:13px;">🎟️ Loyalty Punch Cards</div>
           <div class="list-meta">+18% traffic, +20% Play Tables &amp; +12% markup tolerance (4% member rebate)</div>
         </div>
-        <button class="btn xs ${S.loyaltyOn?'primary':''}" onclick="toggleLoyaltyProgram()">${S.loyaltyOn ? "ON" : "OFF"}</button>
+        <button class="btn xs ${S.loyaltyOn?'primary':''}" onclick="toggleLoyaltyProgram()">${(!S.loyaltyOn && !S.settings.sandboxAll && (S.repLevel||1)<2) ? "🔒 Lv.2" : (S.loyaltyOn ? "ON" : "OFF")}</button>
       </div>
       <div class="divider"></div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -5546,7 +5673,7 @@ function viewLocationTab() {
       <div class="grid2" style="margin-bottom:4px;">
         <div class="stat-box"><div class="list-meta">💵 Cash</div><b>${fmtMoney(nw.cash)}</b></div>
         <div class="stat-box"><div class="list-meta">📦 Sealed Stock</div><b>${fmtMoney(nw.sealed)}</b></div>
-        <div class="stat-box"><div class="list-meta">🔐 OOP Vault</div><b>${fmtMoney(nw.vault)}</b></div>
+        <div class="stat-box"><div class="list-meta">🔐 Vault + 🗺️ Fixtures</div><b>${fmtMoney(nw.vault + (nw.fixtures || 0))}</b></div>
         <div class="stat-box"><div class="list-meta">💎 Singles + 📘 Binder</div><b>${fmtMoney(nw.singles + nw.binder)}</b></div>
       </div>
     </div>
@@ -5796,17 +5923,75 @@ function viewShopFloor() {
 
 // ---------------- TAB 2: ORDER & VAULT ----------------
 function viewOrder() {
+  const readyLics = DIST_LICENSES.filter(l => !hasDistLicense(l.id) && (S.repLevel || 1) >= l.minRep).length;
   const subs = [
     { id:"dist", label:"🛒 Distributor" },
+    { id:"licenses", label:`📜 Licenses${readyLics ? ` (${readyLics} 🆕)` : ""}` },
     { id:"stock", label:"📦 Stock & Shelves" },
     { id:"vault", label:`🔐 OOP Vault (${S.vault.reduce((a,v)=>a+v.qty,0)})` }
   ];
-  let body = UI.orderSub === "dist" ? viewDistributor() : UI.orderSub === "stock" ? viewStockManager() : viewVault();
+  let body = UI.orderSub === "dist" ? viewDistributor() :
+             UI.orderSub === "licenses" ? viewLicensesTab() :
+             UI.orderSub === "stock" ? viewStockManager() : viewVault();
   return `
     <div class="subtabs">
       ${subs.map(s => `<button class="pill ${UI.orderSub===s.id?'active':''}" onclick="UI.orderSub='${s.id}';renderMain()">${s.label}</button>`).join("")}
     </div>
     ${body}
+  `;
+}
+
+function viewLicensesTab() {
+  const repNeed = S.repLevel === 1 ? 75 : S.repLevel * 120;
+  const repPct = Math.min(100, Math.round(((S.rep || 0) / repNeed) * 100));
+  const loc = getCurrentLocation();
+  return `
+    <div class="card" style="border-top:4px solid var(--accent2);">
+      <div class="card-hd" style="margin-bottom:4px;">
+        <div>
+          <div class="card-title">📜 Distributor Accounts &amp; Licenses</div>
+          <div class="card-sub">Grow your Reputation selling loose packs &amp; singles to unlock bigger sealed formats!</div>
+        </div>
+        <span class="badge green">Rep Lv.${S.repLevel}</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);font-weight:700;">
+        Progress to Rep Lv.${S.repLevel + 1}: <b>${S.rep}/${repNeed}</b> (${repPct}%) · ${loc.icon} ${esc(loc.short)} Box Demand: <b>${loc.maxBoxesPerDay || 2}/day</b>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${repPct}%;background:var(--accent2);"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="stat-box" style="margin-bottom:8px;border:1.5px solid var(--accent);background:var(--accent-light);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <b>🃏 Tier 0: Starter Booster Account</b>
+          <span class="badge green">ACTIVE</span>
+        </div>
+        <div class="list-meta" style="margin-top:2px;">In-Print Loose Booster Packs (44% wholesale margin) — unlocked Day 1!</div>
+      </div>
+
+      ${DIST_LICENSES.map(l => {
+        const owned = hasDistLicense(l.id);
+        const repOk = S.settings.sandboxAll || (S.repLevel || 1) >= l.minRep;
+        const canBuy = !owned && repOk && S.cash >= l.cost;
+        return `
+          <div class="stat-box" style="margin-bottom:8px;border:${owned?'1.5px solid var(--accent)':repOk?'1.5px solid var(--accent2)':'1px solid var(--border)'};background:${owned?'var(--accent-light)':'var(--card2)'};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">
+              <div style="font-weight:800;font-size:13.5px;">${l.icon} ${esc(l.name)}</div>
+              <span class="badge ${owned?'green':repOk?'amber':''}">${owned ? "LICENSED ✓" : `Rep Lv.${l.minRep} · ${fmtMoney(l.cost)}`}</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:7px;">${esc(l.desc)}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span class="list-meta">${owned ? "✅ Unlocked in Distributor" : repOk ? `Ready! Grants +${l.repReward} Rep` : `🔒 Reach Rep Lv.${l.minRep} (currently Lv.${S.repLevel})`}</span>
+              ${owned ? `<span class="badge green">Active</span>` : `
+                <button class="btn xs ${canBuy?'primary':''}" onclick="buyDistLicense('${l.id}')" ${canBuy?'':'disabled'}>
+                  ${!repOk ? `🔒 Lv.${l.minRep}` : `Unlock (${fmtMoney(l.cost)})`}
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
   `;
 }
 
@@ -5878,16 +6063,23 @@ function viewDistributor() {
               const cost = getItemWholesale(sku);
               const msrp = getItemLivePrice(sku, false);
               const own = (S.shelf[sku] || 0) + (S.backroom[sku] || 0);
+              const reqLicId = getRequiredLicenseForSku(sku);
+              const licensed = !reqLicId || hasDistLicense(reqLicId);
+              const reqLicObj = reqLicId ? DIST_LICENSES.find(l => l.id === reqLicId) : null;
               return `
-                <div class="list-row" style="padding:5px 0;">
+                <div class="list-row" style="padding:5px 0;${licensed ? "" : "opacity:0.65;"}">
                   <div class="list-left">
-                    <div style="font-weight:700;font-size:12.5px;">${f.col ? "🌟 " : ""}${esc(f.label)}</div>
+                    <div style="font-weight:700;font-size:12.5px;">${f.col ? "🌟 " : ""}${esc(f.label)} ${!licensed && reqLicObj ? `<span class="badge">🔒 ${esc(reqLicObj.name.split(" ")[0])} (Lv.${reqLicObj.minRep})</span>` : ""}</div>
                     <div class="list-meta">Buy <b>${fmtMoney(cost)}</b> → Mkt ${fmtMoney(msrp)} · Own: ${own}</div>
                   </div>
-                  <div style="display:flex;gap:4px;">
-                    <button class="btn xs primary" onclick="orderItem('${sku}',1)">+1</button>
-                    <button class="btn xs" onclick="orderItem('${sku}',5)">+5</button>
-                  </div>
+                  ${licensed ? `
+                    <div style="display:flex;gap:4px;">
+                      <button class="btn xs primary" onclick="orderItem('${sku}',1)">+1</button>
+                      <button class="btn xs" onclick="orderItem('${sku}',5)">+5</button>
+                    </div>
+                  ` : `
+                    <button class="btn xs amber" onclick="UI.orderSub='licenses';renderMain()">📜 License</button>
+                  `}
                 </div>
               `;
             }).join("")}
@@ -6553,9 +6745,10 @@ function viewManage() {
               <div class="list-name">${u.icon} ${u.name} <span class="badge">Lv.${lv}/${u.max}</span></div>
               <div class="list-meta">${u.desc}</div>
             </div>
-            <button class="btn xs ${maxed?'':'primary'}" onclick="buyUpgrade('${u.id}')" ${maxed?'disabled':''}>
-              ${maxed ? "MAX" : fmtMoney(cost)}
-            </button>
+            ${(() => {
+              const locked = !S.settings.sandboxAll && (S.repLevel || 1) < (u.minRep || 1);
+              return `<button class="btn xs ${maxed||locked?'':'primary'}" onclick="buyUpgrade('${u.id}')" ${maxed||locked?'disabled':''}>${maxed ? "MAX" : locked ? `🔒 Lv.${u.minRep}` : fmtMoney(cost)}</button>`;
+            })()}
           </div>
         `;
       }).join("")}
@@ -6571,7 +6764,10 @@ function viewManage() {
               <div class="list-name">${st.icon} ${st.name} ${hired?`<span class="badge green">Hired · $${st.wage}/d</span>`:""}</div>
               <div class="list-meta">${st.desc}</div>
             </div>
-            ${!hired ? `<button class="btn xs primary" onclick="hireStaff('${st.id}')">Hire ${fmtMoney(st.hire)}</button>` :
+            ${!hired ? (() => {
+              const locked = !S.settings.sandboxAll && (S.repLevel || 1) < (st.minRep || 1);
+              return `<button class="btn xs ${locked?'':'primary'}" onclick="hireStaff('${st.id}')" ${locked?'disabled':''}>${locked ? `🔒 Lv.${st.minRep}` : `Hire ${fmtMoney(st.hire)}`}</button>`;
+            })() :
               (st.id === "stocker" ? `<button class="btn xs ${S.settings.autoReorder?'amber':''}" onclick="S.settings.autoReorder=!S.settings.autoReorder;saveState();renderMain()">Auto-Buy: ${S.settings.autoReorder?'ON':'OFF'}</button>` : `<span class="badge green">Active</span>`)}
           </div>
         `;
