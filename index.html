@@ -975,7 +975,7 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.17";
+const APP_VERSION = "v3.18";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1839,6 +1839,12 @@ function addDaysToIso(iso, days) {
   return out > maxDate ? maxDate : out;
 }
 
+function daysBetween(earlierIso, laterIso) {
+  const a = parseIsoDate(earlierIso);
+  const b = parseIsoDate(laterIso);
+  return Math.round((b.getTime() - a.getTime()) / 86400000);
+}
+
 function monthsBetween(earlierIso, laterIso) {
   const a = parseIsoDate(earlierIso);
   const b = parseIsoDate(laterIso);
@@ -1850,10 +1856,16 @@ function getEffectiveDate() {
   return S.simDate || "1999-01-15";
 }
 
+function isSetEarlyAccess(set, st = S) {
+  if (!set || !st || st.settings?.sandboxAll) return false;
+  return Array.isArray(st.earlyAccessSets) && st.earlyAccessSets.includes(set.id) && set.date > (st.simDate || "1999-01-15");
+}
+
 function isSetReleased(set) {
   if (!set) return false;
-  if (S.settings.sandboxAll) return true;
-  return set.date <= (S.simDate || "1999-01-15");
+  if (S?.settings?.sandboxAll) return true;
+  if (isSetEarlyAccess(set, S)) return true;
+  return set.date <= (S?.simDate || "1999-01-15");
 }
 
 function getSetStatus(set) {
@@ -2513,6 +2525,7 @@ const AD_TIERS = [
     ]
   }
 ];
+const PRERELEASE_FEE = 120;
 const RELEASE_PARTY_FEE = 120;
 const BULK_NIGHT_CARDS = 25;
 const MAX_COMMUNITY_REGS = 15;
@@ -2551,10 +2564,11 @@ function getCustomerDrawSummary() {
   const bulkToday = (S?.bulkNightUsedDay === S?.day);
   const loyaltyOn = !!S?.loyaltyOn;
 
+  const isPreEvt = !!(rp && rp.kind === "prerelease");
   const trafficMult =
     (ad ? ad.trafficMult : 1.0) *
     (wh ? 1.20 : 1.0) *
-    (rp ? 1.55 : 1.0) *
+    (rp ? (isPreEvt ? 1.45 : 1.55) : 1.0) *
     (loyaltyOn ? 1.18 : 1.0) *
     (1 + regs * 0.02) *
     (bulkToday ? 1.15 : 1.0);
@@ -2566,7 +2580,7 @@ function getCustomerDrawSummary() {
 
   const tableMult =
     (ad ? ad.tableMult : 1.0) *
-    (rp ? 1.35 : 1.0) *
+    (rp ? (isPreEvt ? 2.25 : 1.35) : 1.0) *
     (loyaltyOn ? 1.20 : 1.0);
 
   const markupTol =
@@ -2678,22 +2692,117 @@ function postOwnedSingleToWall(singleUid) {
   postCardToWallOfHits(s, s.grade, `single:${s.uid}`);
 }
 
-function hostReleaseParty(setId) {
-  if (!S.settings.sandboxAll && (S.repLevel || 1) < 2) return showToast("🔒 Release-Day Parties unlock at Rep Lv.2!");
-  if (S.phase !== "morning") return showToast("Book Release-Day Parties during Morning before opening!");
-  if (S.releaseParty) return showToast("You already have a Release Party booked for today!");
-  const set = SETS_BY_ID[setId];
-  if (!set || !isSetReleased(set)) return showToast("That set isn't released yet!");
-  if (S.cash < RELEASE_PARTY_FEE) return showToast(`Need ${fmtMoney(RELEASE_PARTY_FEE)} cash for pizza, promos & setup.`);
-  S.cash = +(S.cash - RELEASE_PARTY_FEE).toFixed(2);
+function getReleaseCalendarInfo(st = S) {
+  const refIso = st?.simDate || "1999-01-15";
+  const pace = st?.settings?.daysPerShift || 7;
+  const preWin = Math.max(14, pace);   // 2 historical weeks before street date (widens if Time Pace > 2w)
+  const relWin = Math.max(30, pace);   // 1 historical month after street date (widens if Time Pace > 1mo)
+  const hostedPre = new Set(st?.hostedEvents?.prerelease || []);
+  const hostedRel = new Set(st?.hostedEvents?.release || []);
+  const prereleases = [];
+  const releases = [];
+  const upcoming = [];
+
+  for (const s of SETS_LIST) {
+    if (!s || !s.date) continue;
+    const dUntil = daysBetween(refIso, s.date);
+    if (dUntil >= 1) {
+      const entry = {
+        set: s, daysUntil: dUntil,
+        preOpensIn: Math.max(0, dUntil - preWin),
+        hosted: hostedPre.has(s.id)
+      };
+      if (dUntil <= preWin) prereleases.push(entry);
+      else upcoming.push(entry);
+    } else {
+      const dSince = -dUntil;
+      if (dSince <= relWin) {
+        releases.push({
+          set: s, daysSince: dSince,
+          daysLeft: Math.max(0, relWin - dSince),
+          hosted: hostedRel.has(s.id)
+        });
+      }
+    }
+  }
+
+  prereleases.sort((a, b) => a.daysUntil - b.daysUntil || a.set.name.localeCompare(b.set.name));
+  releases.sort((a, b) => a.daysSince - b.daysSince || a.set.name.localeCompare(b.set.name));
+  upcoming.sort((a, b) => a.daysUntil - b.daysUntil || a.set.name.localeCompare(b.set.name));
+
+  // In Sandbox Unlock mode with no active calendar window, show top 3 newest sets for Release Events
+  if (st?.settings?.sandboxAll && !releases.length) {
+    [...SETS_LIST].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3).forEach(s => {
+      releases.push({ set: s, daysSince: 0, daysLeft: 30, hosted: hostedRel.has(s.id), sandboxFallback: true });
+    });
+  }
+
+  return { refIso, preWin, relWin, prereleases, releases, upcoming: upcoming.slice(0, 3) };
+}
+
+function fmtDaysCountdown(days) {
+  if (days <= 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  if (days < 14) return `in ${days}d`;
+  if (days < 60) {
+    const wks = Math.round(days / 7);
+    return `in ~${wks} wk${wks === 1 ? "" : "s"}`;
+  }
+  const mos = Math.max(2, Math.round(days / 30));
+  return `in ~${mos} mos`;
+}
+
+function hostPrereleaseEvent(setId) {
+  if (!S.settings.sandboxAll && (S.repLevel || 1) < 2) return showToast("🔒 Pre-Releases unlock at Rep Lv.2!");
+  if (getTablesCount() < 1) return showToast("🏆 Pre-Releases require at least 1 reachable Play Table in 🗺️ Layout!");
+  if (S.phase !== "morning") return showToast("Book Pre-Release Events during Morning before opening!");
+  if (S.releaseParty) return showToast("You already have a launch event booked for today!");
+  const cal = getReleaseCalendarInfo(S);
+  const entry = cal.prereleases.find(x => x.set.id === setId);
+  if (!entry) return showToast(`Pre-Releases only run within ${cal.preWin} days before a set's street date!`);
+  if (entry.hosted) return showToast(`You already hosted the ${entry.set.short} Pre-Release!`);
+  if (S.cash < PRERELEASE_FEE) return showToast(`Need ${fmtMoney(PRERELEASE_FEE)} cash for Pre-Release Kits & setup.`);
+  const set = entry.set;
+  S.cash = +(S.cash - PRERELEASE_FEE).toFixed(2);
+  if (!S.hostedEvents) S.hostedEvents = { prerelease: [], release: [] };
+  if (!S.hostedEvents.prerelease.includes(set.id)) S.hostedEvents.prerelease.push(set.id);
+  if (!Array.isArray(S.earlyAccessSets)) S.earlyAccessSets = [];
+  if (!S.earlyAccessSets.includes(set.id)) S.earlyAccessSets.push(set.id);
   S.releaseParty = {
-    setId: set.id, setName: set.name, setShort: set.short, game: set.game,
-    isFreshRelease: (S.newReleases || []).includes(set.id)
+    kind: "prerelease", setId: set.id, setName: set.name, setShort: set.short, game: set.game, isFreshRelease: false
+  };
+  if (!Array.isArray(S.pendingPrizes)) S.pendingPrizes = [];
+  S.pendingPrizes.push({
+    uid: uid(), setId: set.id, count: 2,
+    label: `🎟️ ${set.short} Pre-Release Preview Kit`
+  });
+  addRep(28);
+  saveState();
+  renderAll();
+  showToast(`🎟️ ${set.short} Pre-Release booked! +2 Early Preview Packs & Early Distributor Access unlocked!`);
+}
+
+function hostReleaseParty(setId) {
+  if (!S.settings.sandboxAll && (S.repLevel || 1) < 2) return showToast("🔒 Release Events unlock at Rep Lv.2!");
+  if (S.phase !== "morning") return showToast("Book Release Events during Morning before opening!");
+  if (S.releaseParty) return showToast("You already have a launch event booked for today!");
+  const cal = getReleaseCalendarInfo(S);
+  const entry = cal.releases.find(x => x.set.id === setId);
+  if (!entry) return showToast("Release Events can only run within 1 month of a set's launch date!");
+  if (entry.hosted) return showToast(`You already hosted the ${entry.set.short} Release Event!`);
+  if (S.cash < RELEASE_PARTY_FEE) return showToast(`Need ${fmtMoney(RELEASE_PARTY_FEE)} cash for pizza, promos & setup.`);
+  const set = entry.set;
+  S.cash = +(S.cash - RELEASE_PARTY_FEE).toFixed(2);
+  if (!S.hostedEvents) S.hostedEvents = { prerelease: [], release: [] };
+  if (!S.hostedEvents.release.includes(set.id)) S.hostedEvents.release.push(set.id);
+  S.releaseParty = {
+    kind: "release", setId: set.id, setName: set.name, setShort: set.short, game: set.game,
+    isFreshRelease: entry.daysSince <= 7
   };
   addRep(28);
   saveState();
   renderAll();
-  showToast(`🎉 Release-Day Party booked for ${set.short}! Huge crowd incoming!`);
+  showToast(`🎉 ${set.short} Release Event booked! Huge crowd & 2.25× set demand incoming!`);
 }
 
 function toggleLoyaltyProgram() {
@@ -7058,6 +7167,8 @@ function defaultState() {
     wallOfHits: [],
     wallHype: null,
     releaseParty: null,
+    hostedEvents: { prerelease: [], release: [] },
+    earlyAccessSets: [],
     loyaltyOn: false,
     communityRegs: 0,
     bulkNightUsedDay: 0,
@@ -7242,6 +7353,11 @@ function loadState() {
     merged.wallOfHits = Array.isArray(parsed.wallOfHits) ? parsed.wallOfHits : [];
     merged.wallHype = parsed.wallHype || null;
     merged.releaseParty = parsed.releaseParty || null;
+    merged.hostedEvents = {
+      prerelease: Array.isArray(parsed.hostedEvents?.prerelease) ? parsed.hostedEvents.prerelease : [],
+      release: Array.isArray(parsed.hostedEvents?.release) ? parsed.hostedEvents.release : []
+    };
+    merged.earlyAccessSets = Array.isArray(parsed.earlyAccessSets) ? parsed.earlyAccessSets : [];
     merged.loyaltyOn = !!parsed.loyaltyOn;
     merged.communityRegs = Math.max(0, Math.min(MAX_COMMUNITY_REGS, Number(parsed.communityRegs) || 0));
     merged.bulkNightUsedDay = Number(parsed.bulkNightUsedDay) || 0;
@@ -8533,6 +8649,7 @@ function simulateOneHour() {
       if (getSetMetaBoost(it.setId)) w *= 1.45 * loc.metaMult;
       if (draw.wh && draw.wh.setId === it.setId) w *= 1.40;
       if (draw.rp && draw.rp.setId === it.setId) w *= 2.25;
+      else if (draw.rp && draw.rp.kind === "prerelease" && draw.rp.game === it.game) w *= 1.45;
       if (it.game === "pokemon") w *= flow.pkAura;
       if (it.game === "mtg") w *= flow.mtgAura;
       if (getSetStatus(it.set) === "oop") w *= loc.oopMult * (flow.oopAura || 1.0);
@@ -8681,14 +8798,22 @@ function simulateOneHour() {
     }
   }
 
-  // 3. Play Table Hourly Seat Fees
+  // 3. Play Table Hourly Seat Fees (plus Prerelease Kit ticket boost!)
   const tables = getTablesCount();
   if (tables > 0) {
     const tableMult = stStats.morganTable * (wd.tableBoost || 1.0) * loc.tableMult * draw.tableMult * flow.tableMult;
-    const fee = +(tables * (1.6 + Math.random() * 1.2) * tableMult).toFixed(2);
+    const isPreEvt = !!(draw.rp && draw.rp.kind === "prerelease");
+    const kitBonus = isPreEvt ? (tables * (4.2 + Math.random() * 2.0)) : 0;
+    const fee = +(tables * (1.6 + Math.random() * 1.2) * tableMult + kitBonus).toFixed(2);
     S.cash = +(S.cash + fee).toFixed(2);
     UI.shiftStats.tables += fee;
     S.stats.totalRev += fee;
+    if (isPreEvt && UI.simHour === 11) {
+      S.dailyLog.unshift({
+        msg: `🎟️ ${draw.rp.setShort} Pre-Release pods packed all ${tables} Play Table${tables > 1 ? "s" : ""}!`,
+        amt: `+${fmtMoney(fee)}`, hit: true
+      });
+    }
   }
 
   // 4. Online Storefront Hourly Check
@@ -8768,6 +8893,12 @@ function startNextDay() {
     if (S.wallHype.daysLeft <= 0) S.wallHype = null;
   }
   S.releaseParty = null;
+  if (Array.isArray(S.earlyAccessSets) && S.earlyAccessSets.length) {
+    S.earlyAccessSets = S.earlyAccessSets.filter(id => {
+      const s = SETS_BY_ID[id];
+      return s && s.date > S.simDate;
+    });
+  }
 
   // Detect brand-new historical set, Board Game & RPG releases!
   const newlyReleased = SETS_LIST.filter(s => s.date > prevDate && s.date <= S.simDate);
@@ -9267,17 +9398,26 @@ const TUTORIAL_STEPS = {
        body: "Buy +1 or +5 packs from Distributor, then head back to the Shop Floor and move them from Backroom storage onto a display shelf!" },
   9: { day: "Day 2 · Morning", title: "Layout Strategy & Zones", reward: 10,
        body: "Open 🏪 Shop → 🗺️ Layout. Tag one card shelf 🃏 PKM or 🧙 MTG for a department boost, then tap 👁️ Zones to see ⚡ Express Restock vs. 🌟 Front Showcase (+15% visibility)." },
-  10: { day: "Day 3 · Morning", title: "Meta Watch & Promote Hub", reward: 10,
-        body: "Check 🏆 Meta to see which 1999 cards are spiking (or facing B&R bans!), then visit 📣 Promote to preview Ads, Wall of Hits, Loyalty & Learn-to-Play Night." }
+  10: { day: "Day 3 · Morning", title: "Meta Watch & Release Calendar", reward: 10,
+        body: "Check 🏆 Meta for live 1999 deck surges & B&R bans, then open 📣 Promote to preview Ads, the Release Calendar (Pre-Releases & Launch Events), and Wall of Hits!" }
 };
 
 const MILESTONE_CARDS = {
   rep2: {
     icon: "⭐", title: "Rep Lv.2 Unlocked — Licenses, Tables & Promos!",
-    body: "New tools just opened up: unlock your Bundles & ETBs License ($140) in Order → Licenses, build Commander Pod Play Tables & a Front Window Showcase in Layout, and launch Ads, Loyalty Punch Cards, or Release-Day Parties in Promote!",
+    body: "New tools just opened up: unlock Bundles & ETBs ($140) in Order → Licenses, place a Commander Pod Play Table (required to host Pre-Releases!) & Front Window Showcase in Layout, and track Pre-Releases (2 wks pre-launch) & Release Events (1 mo post-launch) on the Calendar in Promote!",
     actions: [
       { lbl: "📜 View Licenses", cls: "primary", fn: "dismissMilestoneCard();UI.orderSub='licenses';switchTab('order')" },
-      { lbl: "🗺️ Layout", cls: "amber", fn: "dismissMilestoneCard();UI.shopSub='layout';switchTab('shop')" }
+      { lbl: "🗺️ Layout", cls: "amber", fn: "dismissMilestoneCard();UI.shopSub='layout';switchTab('shop')" },
+      { lbl: "📅 Calendar", cls: "", fn: "dismissMilestoneCard();UI.shopSub='promote';switchTab('shop')" }
+    ]
+  },
+  prerelease: {
+    icon: "🎟️", title: "Pre-Release Window Just Opened!",
+    body: "A brand-new historical set launches within 2 weeks! Place at least 1 Play Table in Layout, then visit Promote to host a Pre-Release Event — earn boosted Play Table kit payouts, 2 early-access Preview Packs to rip, and Early Distributor access before street date!",
+    actions: [
+      { lbl: "📅 Open Promote", cls: "amber", fn: "dismissMilestoneCard();UI.shopSub='promote';switchTab('shop')" },
+      { lbl: "🗺️ Play Tables", cls: "primary", fn: "dismissMilestoneCard();UI.shopSub='layout';UI.gridCat='play';switchTab('shop')" }
     ]
   },
   rep3: {
@@ -9510,11 +9650,19 @@ function onTutorialShopSubVisited(subId) {
     t.step10Meta = true;
     saveState();
     renderAll();
-    showToast("🏆 Checked Meta Watch! Now tap 📣 Promote to finish your Checklist!");
+    showToast("🏆 Checked Meta Watch! Now tap 📣 Promote to inspect your Release Calendar!");
   } else if (subId === "promote" && t.step10Meta && !t.step10Promote) {
-    t.step10Promote = true;
-    completeTutorialStep(10);
+    saveState();
+    renderAll();
   }
+}
+
+function finishTutorialStep10Calendar() {
+  if (activeTutStep(S) !== 10) return;
+  const t = getTutState(S);
+  t.step10Meta = true;
+  t.step10Promote = true;
+  completeTutorialStep(10);
 }
 
 async function claimAndRipTutorialPromo(game = "pokemon") {
@@ -9569,6 +9717,7 @@ function checkTutorialMilestones() {
   const seen = t.milestonesSeen || [];
   let trigger = null;
   if ((S.repLevel || 1) >= 2 && !seen.includes("rep2")) trigger = "rep2";
+  else if (!seen.includes("prerelease") && (S.repLevel || 1) >= 2 && getReleaseCalendarInfo(S).prereleases.some(x => !x.hosted)) trigger = "prerelease";
   else if ((S.repLevel || 1) >= 3 && !seen.includes("rep3")) trigger = "rep3";
   else if (weekdayInfo().name === "Fri" && !seen.includes("friday")) trigger = "friday";
   else if (weekdayInfo().name === "Sun" && !seen.includes("sunday")) trigger = "sunday";
@@ -9675,8 +9824,16 @@ function renderTutorialBannerHtml() {
     } else if (step === 10) {
       const a = t.step10Meta ? "✅" : "⬜";
       const b = t.step10Promote ? "✅" : "⬜";
-      bodyTxt = `${a} Visit 🏆 Meta (1999 surges & B&R) · ${b} Visit 📣 Promote (Ads, Wall of Hits & Loyalty).`;
-      needGoBtn = (UI.tab !== "shop");
+      if (!t.step10Meta) {
+        bodyTxt = `${a} Tap 🏆 Meta to see 1999 deck surges & B&R bans · ${b} Inspect 📅 Release Calendar in 📣 Promote.`;
+        needGoBtn = !(UI.tab === "shop" && UI.shopSub === "meta");
+      } else if (UI.tab === "shop" && UI.shopSub === "promote") {
+        bodyTxt = `${a} Meta checked! Scroll to the glowing 📅 Release Calendar below to see upcoming 1999 sets & Pre-Release rules, then tap ✅ Got It!`;
+        needGoBtn = false;
+      } else {
+        bodyTxt = `${a} Meta checked! Now tap 📣 Promote to inspect your Upcoming Release Calendar & finish (+$10)!`;
+        needGoBtn = true;
+      }
     }
 
     return `
@@ -9888,7 +10045,13 @@ function viewShop() {
   const subs = [
     { id:"floor", label:"🏪 Floor" },
     { id:"layout", label:`🗺️ Layout (${flow.grade})${stashN ? ` · 📦${stashN}` : ""}` },
-    { id:"promote", label:`📣 Promote${activePromoCount ? ` (${activePromoCount})` : (S.newReleases?.length ? " 🎉" : "")}` },
+    { id:"promote", label:(() => {
+        if (activePromoCount) return `📣 Promote (${activePromoCount})`;
+        const c = getReleaseCalendarInfo(S);
+        if (c.prereleases.some(x => !x.hosted)) return "📣 Promote 🎟️";
+        if (c.releases.some(x => !x.hosted)) return "📣 Promote 🎉";
+        return "📣 Promote";
+      })() },
     { id:"meta", label:`🏆 Meta (${activeEras.length})${metaAlert ? " " + metaAlert : ""}` },
     { id:"location", label:`${loc.icon} Location${hasNewLocReady ? " 🆕" : ""}` }
   ];
@@ -10194,13 +10357,12 @@ function viewPromoteTab() {
   const nw = getShopNetWorthBreakdown().total;
   const trafficPct = Math.round((draw.trafficMult - 1) * 100);
 
-  // Eligible Release Party sets: fresh newReleases first, plus top 4 newest In-Print sets
-  const freshSets = (S.newReleases || []).map(id => SETS_BY_ID[id]).filter(Boolean);
-  const recentInPrint = SETS_LIST
-    .filter(s => getSetStatus(s) === "inprint" && !freshSets.some(f => f.id === s.id))
-    .sort((a,b) => b.date.localeCompare(a.date))
-    .slice(0, 4);
-  const partyCandidates = [...freshSets, ...recentInPrint].slice(0, 4);
+  // Historical Calendar Windows: Pre-Releases (1–14d before launch) & Release Events (0–30d after launch)
+  const cal = getReleaseCalendarInfo(S);
+  const tablesCnt = getTablesCount();
+  const repLv = S.repLevel || 1;
+  const rep2Ok = S.settings.sandboxAll || repLv >= 2;
+  const tut10Promote = activeTutStep(S) === 10 && getTutState(S).step10Meta && !getTutState(S).step10Promote;
 
   // Postable hits from player's Singles Tray/Case ($15+ or Grade 9/10)
   const postableSingles = S.singles
@@ -10220,7 +10382,7 @@ function viewPromoteTab() {
       <div class="promo-pill-row">
         ${draw.ad ? `<span class="badge green">${draw.ad.icon} ${esc(draw.ad.name)} (${draw.ad.daysLeft}d)</span>` : `<span class="badge">📣 No Ad Running</span>`}
         ${draw.wh ? `<span class="badge amber">📸 ${esc(draw.wh.setShort)} Pack Fever (${draw.wh.daysLeft}d)</span>` : ""}
-        ${draw.rp ? `<span class="badge green">🎉 ${esc(draw.rp.setShort)} Party Today!</span>` : ""}
+        ${draw.rp ? `<span class="badge green">${draw.rp.kind === "prerelease" ? "🎟️" : "🎉"} ${esc(draw.rp.setShort)} ${draw.rp.kind === "prerelease" ? "Pre-Release" : "Release Event"} Today!</span>` : ""}
         ${draw.loyaltyOn ? `<span class="badge green">🎟️ Loyalty Club ON</span>` : ""}
         ${draw.regs > 0 ? `<span class="badge">🧒 ${draw.regs} Permanent Regulars (+${draw.regs * 2}%)</span>` : ""}
       </div>
@@ -10256,32 +10418,101 @@ function viewPromoteTab() {
       }).join("")}
     </div>
 
-    <div class="card" style="border-color:${draw.rp?'var(--accent)':'var(--border)'};background:${draw.rp?'var(--accent-light)':'var(--card)'};">
+    <div class="card" ${tut10Promote ? 'data-tut="spot"' : ""} style="border-color:${draw.rp?'var(--accent)':(cal.prereleases.some(x=>!x.hosted)||cal.releases.some(x=>!x.hosted))?'var(--accent2)':'var(--border)'};background:${draw.rp?'var(--accent-light)':'var(--card)'};">
       <div class="card-hd" style="margin-bottom:6px;">
         <div>
-          <div class="card-title">🎉 Release-Day &amp; Prerelease Parties</div>
-          <div class="card-sub">+55% crowd, 2.25× featured set demand, +35% Play Tables &amp; +28 Rep!</div>
+          <div class="card-title">📅 Release Calendar &amp; Launch Events</div>
+          <div class="card-sub">🎟️ Pre-Releases open <b>2 wks before launch</b> (needs 1 Play Table) · 🎉 Release Events run <b>1 mo after launch</b></div>
         </div>
         <span class="badge ${draw.rp?'green':'amber'}">${draw.rp ? "TODAY!" : fmtMoney(RELEASE_PARTY_FEE)}</span>
       </div>
-      ${draw.rp ? `
-        <div style="font-size:12.5px;font-weight:800;color:var(--accent);padding:6px 0;">
-          🎉 ${esc(draw.rp.setName)} Release Party is booked for today — stock shelves &amp; open shop!
+
+      ${tut10Promote ? `
+        <div class="stat-box" style="margin-bottom:9px;border:1.5px solid var(--accent2);background:var(--accent2-light);">
+          <div style="font-weight:900;font-size:12px;margin-bottom:3px;">📋 How Historical Launch Events Work (Unlocks at Rep Lv.2):</div>
+          <div class="list-meta" style="line-height:1.4;color:var(--ink);">
+            • <b>🎟️ Pre-Release (≤2 wks before launch):</b> Requires a Play Table in Layout. Pays big kit/table fees, drops <b>2 Early Preview Packs</b> &amp; unlocks <b>Early Distributor Access</b>!<br>
+            • <b>🎉 Release Event (launch day → +1 mo):</b> +55% walk-ins &amp; <b>2.25×</b> demand for that set on your shelves.<br>
+            • Watch the <b>Upcoming Releases</b> calendar below so you can save cash &amp; build Play Tables ahead of big drops!
+          </div>
+          <button class="btn sm primary block" style="margin-top:8px;" data-tut="spot" onclick="finishTutorialStep10Calendar()">✅ Got It — Finish Checklist (+$10)</button>
         </div>
-      ` : partyCandidates.length ? partyCandidates.map(st => {
-        const isFresh = (S.newReleases || []).includes(st.id);
-        return `
-          <div class="list-row" style="padding:6px 0;">
-            <div class="list-left">
-              <div class="list-name" style="font-size:13px;">${st.game === "pokemon" ? "🃏" : "🧙"} ${esc(st.name)} ${isFresh ? `<span class="badge green">NEW!</span>` : ""}</div>
-              <div class="list-meta">${st.year} · ${isFresh ? "Official Launch Day Party!" : "In-Print Prerelease / Set Spotlight"}</div>
+      ` : ""}
+
+      ${draw.rp ? `
+        <div class="stat-box" style="margin-bottom:8px;border:1.5px solid var(--accent);background:var(--card);">
+          <div style="font-weight:900;font-size:13px;color:var(--accent);">
+            ${draw.rp.kind === "prerelease" ? "🎟️" : "🎉"} ${esc(draw.rp.setName)} ${draw.rp.kind === "prerelease" ? "Pre-Release Event" : "Release Event"} Booked Today!
+          </div>
+          <div class="list-meta" style="margin-top:2px;">
+            ${draw.rp.kind === "prerelease"
+              ? "Play Table kit fees +125% · +45% crowd · 2 Early Preview Packs delivered & Early Distributor access unlocked!"
+              : "+55% crowd · 2.25× featured set demand on shelves · +35% Play Tables!"}
+          </div>
+        </div>
+      ` : ""}
+
+      ${cal.prereleases.length ? `
+        <div style="font-size:11px;font-weight:900;color:var(--accent2);margin-bottom:4px;">🎟️ PRE-RELEASE WINDOW OPEN (≤${cal.preWin}d Before Launch · Needs 1 Play Table)</div>
+        ${cal.prereleases.map(e => {
+          const st = e.set;
+          const needTable = tablesCnt < 1;
+          const canBook = !e.hosted && !draw.rp && rep2Ok && !needTable && S.phase === "morning" && S.cash >= PRERELEASE_FEE;
+          return `
+            <div class="list-row" style="padding:6px 0;">
+              <div class="list-left">
+                <div class="list-name" style="font-size:13px;">${st.game === "pokemon" ? "🃏" : "🧙"} ${esc(st.name)} ${e.hosted ? `<span class="badge green">✅ Hosted</span>` : `<span class="badge amber">Launches ${fmtDaysCountdown(e.daysUntil)}</span>`}</div>
+                <div class="list-meta">Street Date: <b>${formatPrettyDate(st.date, true)}</b> · Kit payout, 2 Preview Packs &amp; Early Order!</div>
+              </div>
+              ${e.hosted ? `<span class="badge green">Early Access</span>`
+                : !rep2Ok ? `<span class="badge">🔒 Lv.2</span>`
+                : needTable ? `<button class="btn xs primary" onclick="UI.shopSub='layout';UI.gridCat='play';renderMain()">🏆 Add Table</button>`
+                : `<button class="btn xs amber" onclick="hostPrereleaseEvent('${st.id}')" ${canBook ? "" : "disabled"}>${draw.rp ? "Booked" : S.phase !== "morning" ? "Morning Only" : `Pre-Rel (${fmtMoney(PRERELEASE_FEE)})`}</button>`}
             </div>
-            <button class="btn xs amber" onclick="hostReleaseParty('${st.id}')" ${(S.phase !== "morning" || S.cash < RELEASE_PARTY_FEE) ? "disabled" : ""}>
-              ${S.phase !== "morning" ? "Morning Only" : `Host (${fmtMoney(RELEASE_PARTY_FEE)})`}
-            </button>
+          `;
+        }).join("")}
+        <div class="divider"></div>
+      ` : ""}
+
+      ${cal.releases.length ? `
+        <div style="font-size:11px;font-weight:900;color:var(--accent);margin-bottom:4px;">🎉 RELEASE EVENT WINDOW OPEN (Within ${cal.relWin}d of Launch)</div>
+        ${cal.releases.map(e => {
+          const st = e.set;
+          const canBook = !e.hosted && !draw.rp && rep2Ok && S.phase === "morning" && S.cash >= RELEASE_PARTY_FEE;
+          return `
+            <div class="list-row" style="padding:6px 0;">
+              <div class="list-left">
+                <div class="list-name" style="font-size:13px;">${st.game === "pokemon" ? "🃏" : "🧙"} ${esc(st.name)} ${e.hosted ? `<span class="badge green">✅ Hosted</span>` : e.daysSince <= 7 ? `<span class="badge green">NEW!</span>` : ""}</div>
+                <div class="list-meta">${e.sandboxFallback ? "Sandbox Launch Spotlight" : `Launched ${formatPrettyDate(st.date, true)} · <b>${e.daysLeft}d left</b> in window`} · 2.25× shelf demand!</div>
+              </div>
+              ${e.hosted ? `<span class="badge green">Done ✓</span>`
+                : !rep2Ok ? `<span class="badge">🔒 Lv.2</span>`
+                : `<button class="btn xs amber" onclick="hostReleaseParty('${st.id}')" ${canBook ? "" : "disabled"}>${draw.rp ? "Booked" : S.phase !== "morning" ? "Morning Only" : `Release (${fmtMoney(RELEASE_PARTY_FEE)})`}</button>`}
+            </div>
+          `;
+        }).join("")}
+        <div class="divider"></div>
+      ` : ""}
+
+      ${(!cal.prereleases.length && !cal.releases.length) ? `
+        <div class="list-meta" style="margin-bottom:8px;padding:6px 8px;border-radius:9px;background:var(--card2);">
+          No sets are inside a Pre-Release (≤2 wks pre-launch) or Release Event (≤1 mo post-launch) window today. Check the upcoming schedule below!
+        </div>
+      ` : ""}
+
+      <div style="font-size:11px;font-weight:900;color:var(--muted);margin-bottom:4px;">🗓️ UPCOMING HISTORICAL RELEASES (${formatPrettyDate(cal.refIso, true)})</div>
+      ${cal.upcoming.length ? cal.upcoming.map(u => {
+        const st = u.set;
+        const preOpenDate = addDaysToIso(st.date, -cal.preWin);
+        return `
+          <div class="list-row" style="padding:5px 0;">
+            <div class="list-left">
+              <div style="font-weight:800;font-size:12.5px;">${st.game === "pokemon" ? "🃏" : "🧙"} ${esc(st.name)} <span class="badge">${st.count} cards</span></div>
+              <div class="list-meta">Launches <b>${formatPrettyDate(st.date, true)}</b> (${fmtDaysCountdown(u.daysUntil)}) · 🎟️ Pre-Release opens ${formatPrettyDate(preOpenDate, true)}</div>
+            </div>
           </div>
         `;
-      }).join("") : `<div class="list-meta">Advance days for fresh In-Print set releases!</div>`}
+      }).join("") : `<div class="list-meta">You've caught up to the latest 2026 releases!</div>`}
     </div>
 
     <div class="card">
@@ -10612,12 +10843,15 @@ function viewShopFloor() {
     `;
   }
 
-  const newRelHtml = (S.newReleases && S.newReleases.length) ? `
+  const floorCal = getReleaseCalendarInfo(S);
+  const openPreList = floorCal.prereleases.filter(x => !x.hosted);
+  const firstUnhostedNewRel = (S.newReleases || []).find(id => !(S.hostedEvents?.release || []).includes(id));
+  const newRelHtml = ((S.newReleases && S.newReleases.length) ? `
     <div class="card" style="border-color:var(--accent);background:var(--accent-light);">
       <div class="card-hd" style="margin-bottom:4px;">
         <div class="card-title">🆕 Fresh Set Release${S.newReleases.length > 1 ? "s" : ""} (${formatPrettyDate(S.simDate)})!</div>
         <div style="display:flex;gap:4px;">
-          ${!S.releaseParty && S.phase === "morning" ? `<button class="btn xs amber" onclick="hostReleaseParty('${S.newReleases[0]}')">🎉 Party ($${RELEASE_PARTY_FEE})</button>` : ""}
+          ${!S.releaseParty && S.phase === "morning" && firstUnhostedNewRel ? `<button class="btn xs amber" onclick="hostReleaseParty('${firstUnhostedNewRel}')">🎉 Release ($${RELEASE_PARTY_FEE})</button>` : ""}
           <button class="btn xs primary" onclick="UI.orderSub='dist';UI.distStatus='inprint';switchTab('order')">Order</button>
         </div>
       </div>
@@ -10628,7 +10862,17 @@ function viewShopFloor() {
         }).filter(Boolean).join(" · ")}
       </div>
     </div>
-  ` : "";
+  ` : "") + ((openPreList.length && S.phase === "morning" && !S.releaseParty) ? `
+    <div class="card" style="border-color:var(--accent2);background:var(--accent2-light);padding:10px 12px;">
+      <div class="card-hd" style="margin-bottom:3px;">
+        <div class="card-title" style="font-size:13.5px;">🎟️ Pre-Release Window Open!</div>
+        <button class="btn xs amber" onclick="UI.shopSub='promote';renderMain()">📅 Promote →</button>
+      </div>
+      <div style="font-size:12px;font-weight:700;">
+        ${openPreList.slice(0, 2).map(e => `${e.set.game === "pokemon" ? "🃏" : "🧙"} ${esc(e.set.name)} (launches ${fmtDaysCountdown(e.daysUntil)})`).join(" · ")}
+      </div>
+    </div>
+  ` : "");
 
   const promptHtml = S.dailyPrompt ? `
     <div class="card" style="border-color:var(--accent2);background:var(--accent2-light);">
@@ -10680,7 +10924,7 @@ function viewShopFloor() {
       ${(() => {
         const d = getCustomerDrawSummary();
         const parts = [];
-        if (d.rp) parts.push(`🎉 ${esc(d.rp.setShort)} Release Party`);
+        if (d.rp) parts.push(`${d.rp.kind === "prerelease" ? "🎟️" : "🎉"} ${esc(d.rp.setShort)} ${d.rp.kind === "prerelease" ? "Pre-Release" : "Release Event"}`);
         if (d.ad) parts.push(`${d.ad.icon} ${esc(d.ad.name)} (${d.ad.daysLeft}d)`);
         if (d.wh) parts.push(`📸 ${esc(d.wh.setShort)} Pack Fever (${d.wh.daysLeft}d)`);
         if (d.loyaltyOn) parts.push("🎟️ Loyalty Club");
@@ -11072,7 +11316,9 @@ function viewDistributor() {
                 <div style="font-weight:800;font-size:13.5px;">${esc(s.name)} <span style="font-size:11px;color:var(--muted);">(${s.year})</span></div>
                 <div class="list-meta">${esc(s.series)} · ${s.count} cards${s.hasFoil ? ` · ✨ ${s.game==='mtg'?'Foils':'Rev Holos'}` : " · Classic Non-Foil"}</div>
               </div>
-              ${st === "oop"
+              ${isSetEarlyAccess(s, S)
+                ? `<span class="badge amber">🎟️ Early Access</span>`
+                : st === "oop"
                 ? `<span class="badge amber">OOP ${oopM}x</span>`
                 : `<span class="badge green">In Print</span>`}
             </div>
