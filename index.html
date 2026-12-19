@@ -820,7 +820,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.6";
+const APP_VERSION = "v3.7";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1451,6 +1451,18 @@ function rebuildFlgsIndex() {
 }
 rebuildFlgsIndex();
 
+const EXCLUDED_BG_IDS = new Set(["bgg_463", "bgg_2165"]);
+function isExcludedRedundantTcg(gameKey, id, name) {
+  if (gameKey !== "bg") return false;
+  if (EXCLUDED_BG_IDS.has(String(id || ""))) return true;
+  const low = String(name || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  return low.startsWith("magic: the gathering") ||
+         low.startsWith("magic the gathering") ||
+         low.startsWith("pokemon trading card game") ||
+         low.startsWith("pokemon tcg") ||
+         low.startsWith("pokemon: trading card");
+}
+
 function mergeExternalTabletopData(gameKey, payload) {
   if (!payload || !Array.isArray(payload.items) || !payload.items.length) return 0;
   // Keep Accessories and the other tabletop department intact, replace/merge target gameKey
@@ -1460,7 +1472,8 @@ function mergeExternalTabletopData(gameKey, payload) {
   payload.items.forEach(r => {
     if (!Array.isArray(r) || r.length < 6) return;
     const id = String(r[0]);
-    if (!id || seenIds.has(id)) return;
+    const nm = String(r[1] || "");
+    if (!id || seenIds.has(id) || isExcludedRedundantTcg(gameKey, id, nm)) return;
     seenIds.add(id);
     const dt = String(r[3] || "1999-01-01");
     unpacked.push({
