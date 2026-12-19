@@ -775,6 +775,38 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 .g-dept-tag.bg { background: #ea580c; color: #fff; }
 .g-dept-tag.rpg { background: #7c3aed; color: #fff; }
 
+
+/* Per-Shelf Inventory Badges, OUT Pulse & Shelf Drawer (v3.5) */
+.g-shelf-cnt {
+  font-size: 7px; font-weight: 900; line-height: 1.05;
+  padding: 0 2px; border-radius: 3px; margin-top: 1px;
+  background: rgba(0,0,0,0.12); color: var(--ink);
+  white-space: nowrap;
+}
+[data-theme="tavern"] .g-shelf-cnt { background: rgba(255,255,255,0.14); }
+.g-shelf-cnt.out {
+  background: #dc2626; color: #fff;
+  animation: pulseOut 1.2s infinite ease-in-out;
+}
+.g-shelf-cnt.empty { background: transparent; opacity: 0.6; }
+@keyframes pulseOut { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.g-tile.shelf-out { box-shadow: 0 0 0 1.8px #dc2626 inset; }
+.g-slot-pips {
+  font-size: 8.5px; line-height: 1; letter-spacing: -1px; margin-top: 1px;
+  opacity: 0.9; pointer-events: none;
+}
+.slot-card {
+  border: 1.5px solid var(--border); border-radius: 12px; padding: 9px 10px;
+  background: var(--card2); margin-bottom: 7px;
+}
+.slot-card.pinned-out { border-color: var(--danger); background: var(--danger-light); }
+.slot-card.filled { border-color: var(--accent); }
+.size-pill {
+  display: inline-flex; align-items: center; padding: 1px 5px; border-radius: 5px;
+  font-size: 9.5px; font-weight: 800; background: var(--bg2); color: var(--muted);
+  border: 1px solid var(--border);
+}
+
 </style>
 </head>
 <body class="on-start">
@@ -788,7 +820,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.4";
+const APP_VERSION = "v3.5";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -2390,62 +2422,62 @@ const GRID_CATALOG = [
   {
     id: "counter", cat: "retail", styleCat: "counter", name: "Checkout Counter (2×1)", short: "Reg", icon: "🧾",
     cost: 220, cells: [[0,0],[1,0]], walkable: false, isCounter: true,
-    shelfCap: 20, singlesCap: 0, tables: 0, vibe: 2,
-    desc: "2×1 register counter. Place near the front door for fast checkouts! (+20 pack/supply slots)"
+    slotCount: 2, slotSpace: 12, shelfCap: 24, singlesCap: 0, tables: 0, vibe: 2,
+    desc: "2×1 register counter (2 slots · 12u each = 24u). Put near the front door for fast checkouts!"
   },
   {
     id: "l_counter", minRep: 3, cat: "retail", styleCat: "counter", name: "L-Corner Register (3-L)", short: "L-Reg", icon: "🛎️",
     cost: 420, cells: [[0,0],[1,0],[0,1]], walkable: false, isCounter: true,
-    shelfCap: 25, singlesCap: 6, tables: 0, vibe: 5,
-    desc: "3-tile L-shaped flagship counter! Register + built-in impulse singles glass (+6 singles, +5 Vibe)."
+    slotCount: 3, slotSpace: 12, shelfCap: 36, singlesCap: 6, tables: 0, vibe: 5,
+    desc: "3-tile L-shaped flagship counter (3 slots · 36u impulse + 6 singles glass, +5 Vibe)."
   },
   {
     id: "u_counter", minRep: 3, cat: "retail", styleCat: "counter", name: "U-Wrap Flagship Counter (5-U)", short: "U-Reg", icon: "🏪",
     cost: 640, cells: [[0,0],[2,0],[0,1],[1,1],[2,1]], walkable: false, isCounter: true,
-    shelfCap: 40, singlesCap: 10, tables: 0, vibe: 7,
-    desc: "5-tile U-shaped wrap-around flagship counter! Huge presence (+40 shelf, +10 singles, +7 Vibe)."
+    slotCount: 4, slotSpace: 14, shelfCap: 56, singlesCap: 10, tables: 0, vibe: 7,
+    desc: "5-tile U-shaped wrap-around flagship counter (4 slots · 56u + 10 singles, +7 Vibe)."
   },
   {
     id: "acc_spinner", cat: "retail", styleCat: "acc", name: "Accessory Spinner Rack (1×1)", short: "Spin", icon: "🎒",
     cost: 95, cells: [[0,0]], walkable: false, isSpinner: true,
-    shelfCap: 14, singlesCap: 0, tables: 0, vibe: 2,
-    desc: "Day 1 1×1 sleeves & dice spinner (+14 slots, +6% Sleeves/Dice impulse attach near Register!)."
+    slotCount: 2, slotSpace: 10, shelfCap: 20, singlesCap: 0, tables: 0, vibe: 2,
+    desc: "Day 1 1×1 Accessories rack (2 slots · 10u each = 20u). +6% Sleeves/Dice impulse attach near Register!"
   },
   {
     id: "wall_shelf", cat: "retail", styleCat: "retail", name: "Cedar Wall Shelf (1×1)", short: "Shelf", icon: "🪵",
     cost: 110, cells: [[0,0]], walkable: false,
-    shelfCap: 25, singlesCap: 0, tables: 0, vibe: 1,
-    desc: "Compact 1×1 cedar shelf (+25 TCG/Supply slots). Great for tight edges!"
+    slotCount: 2, slotSpace: 14, shelfCap: 28, singlesCap: 0, tables: 0, vibe: 1,
+    desc: "Compact 1×1 cedar shelf (2 slots · 14u each = 28u). Fits 14 packs, 4 bundles, or 2 boxes per slot!"
   },
   {
     id: "aisle_rack", minRep: 2, cat: "retail", styleCat: "retail", name: "Double Booster Aisle (2×1)", short: "Aisle", icon: "📚",
     cost: 240, cells: [[0,0],[1,0]], walkable: false,
-    shelfCap: 60, singlesCap: 0, tables: 0, vibe: 2,
-    desc: "2×1 double-sided retail rack (+60 TCG/Supply slots). Rotate horizontal or vertical!"
+    slotCount: 4, slotSpace: 16, shelfCap: 64, singlesCap: 0, tables: 0, vibe: 2,
+    desc: "2×1 double-sided retail rack (4 slots · 16u each = 64u). Holds 16 packs, 5 bundles, or 2 boxes per slot!"
   },
   {
     id: "long_gondola", minRep: 2, cat: "retail", styleCat: "retail", name: "Long Booster Gondola (3×1 I)", short: "I-Rack", icon: "🗄️",
     cost: 340, cells: [[0,0],[1,0],[2,0]], walkable: false,
-    shelfCap: 95, singlesCap: 0, tables: 0, vibe: 3,
-    desc: "3×1 straight I-bar aisle gondola (+95 TCG/Supply slots, +3 Vibe)."
+    slotCount: 6, slotSpace: 18, shelfCap: 108, singlesCap: 0, tables: 0, vibe: 3,
+    desc: "3×1 straight I-bar gondola (6 slots · 18u each = 108u). Fits 18 packs, 6 bundles, or 3 boxes per slot!"
   },
   {
     id: "zigzag_rack", minRep: 3, cat: "retail", styleCat: "retail", name: "Zig-Zag Boutique Rack (4-S/Z)", short: "Z-Rack", icon: "🧩",
     cost: 460, cells: [[0,0],[1,0],[1,1],[2,1]], walkable: false,
-    shelfCap: 125, singlesCap: 0, tables: 0, vibe: 5,
-    desc: "4-tile S/Z Tetris display! Use ⇄ Flip & 🔄 Rotate to interlock around corners (+125 slots, +5 Vibe)."
+    slotCount: 8, slotSpace: 18, shelfCap: 144, singlesCap: 0, tables: 0, vibe: 5,
+    desc: "4-tile S/Z Tetris rack (8 slots · 18u each = 144u, +5 Vibe). Use ⇄ Flip & 🔄 Rotate!"
   },
   {
     id: "t_endcap", minRep: 3, cat: "retail", styleCat: "retail", name: "Mega Aisle Endcap (4-T)", short: "T-Rack", icon: "🏛️",
     cost: 520, cells: [[0,0],[1,0],[2,0],[1,1]], walkable: false,
-    shelfCap: 135, singlesCap: 0, tables: 0, vibe: 5,
-    desc: "4-tile T-shaped display centerpiece (+135 TCG/Supply slots, +5 Vibe)!"
+    slotCount: 8, slotSpace: 19, shelfCap: 152, singlesCap: 0, tables: 0, vibe: 5,
+    desc: "4-tile T-shaped display centerpiece (8 slots · 19u each = 152u, +5 Vibe)!"
   },
   {
     id: "cross_display", minRep: 4, cat: "retail", styleCat: "retail", name: "Crossroads Mega Hub (5-+)", short: "+-Hub", icon: "✳️",
     cost: 680, cells: [[1,0],[0,1],[1,1],[2,1],[1,2]], walkable: false,
-    shelfCap: 180, singlesCap: 0, tables: 0, vibe: 8,
-    desc: "5-tile plus-shaped flagship centerpiece (+180 TCG/Supply slots, +8 Vibe)! Needs wide aisles."
+    slotCount: 10, slotSpace: 20, shelfCap: 200, singlesCap: 0, tables: 0, vibe: 8,
+    desc: "5-tile flagship hub (10 slots · 20u each = 200u, +8 Vibe)! Packs, bundles & boxes in bulk."
   },
   {
     id: "singles_case", cat: "retail", styleCat: "singles", name: "Glass Singles Case (2×1)", short: "Glass", icon: "💎",
@@ -2472,54 +2504,66 @@ const GRID_CATALOG = [
     desc: "1×1 glowing street-facing pedestal! Feature a real Grail Slab or Vaulted Box on the front 2 rows!"
   },
 
-  // DEDICATED BOARD GAME & TABLETOP RPG SHELVING (v3.4)
+  // DEDICATED BOARD GAME & TABLETOP RPG SHELVING (1x1 to 4-tile polyominoes!)
+  {
+    id: "bg_stand", minRep: 3, cat: "tabletop", styleCat: "bg", name: "Compact Game Stand (1×1)", short: "BG-1", icon: "🎲",
+    cost: 105, cells: [[0,0]], walkable: false, isBgShelf: true,
+    slotCount: 1, slotSpace: 15, shelfCap: 0, bgCap: 5, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 1,
+    desc: "Compact 1×1 Board Game display (1 slot · 15u = up to 5 standard games or 3 giant campaign boxes)!"
+  },
   {
     id: "bg_cubby", minRep: 3, cat: "tabletop", styleCat: "bg", name: "Board Game Cubby (2×1)", short: "BG-2", icon: "🎲",
     cost: 180, cells: [[0,0],[1,0]], walkable: false, isBgShelf: true,
-    shelfCap: 0, bgCap: 16, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 2,
-    desc: "2×1 deep cubby shelf required to stock Designer Board Games (+16 Board Game slots, +2 Vibe)!"
+    slotCount: 3, slotSpace: 18, shelfCap: 0, bgCap: 18, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 2,
+    desc: "2×1 deep cubby shelf for Designer Board Games (3 slots · 18u each = up to 18 games, +2 Vibe)!"
   },
   {
     id: "bg_l_wall", minRep: 3, cat: "tabletop", styleCat: "bg", name: "L-Corner Board Game Wall (4-L)", short: "BG-L", icon: "♟️",
     cost: 340, cells: [[0,0],[0,1],[0,2],[1,2]], walkable: false, isBgShelf: true,
-    shelfCap: 0, bgCap: 32, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 4,
-    desc: "4-tile L-shaped Board Game corner wall (+32 BG slots, +4 Vibe). Flip & Rotate to hug walls!"
+    slotCount: 5, slotSpace: 18, shelfCap: 0, bgCap: 30, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 4,
+    desc: "4-tile L-shaped Board Game corner wall (5 slots · 18u each = up to 30 games, +4 Vibe)."
   },
   {
     id: "bg_zigzag", minRep: 4, cat: "tabletop", styleCat: "bg", name: "Board Game Island (4-S/Z)", short: "BG-Z", icon: "🗺️",
     cost: 380, cells: [[0,0],[1,0],[1,1],[2,1]], walkable: false, isBgShelf: true, bgAura: 0.10,
-    shelfCap: 0, bgCap: 36, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 5,
-    desc: "4-tile S/Z showcase island (+36 BG slots, +10% Board Game demand, +5 Vibe)!"
+    slotCount: 6, slotSpace: 18, shelfCap: 0, bgCap: 36, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 5,
+    desc: "4-tile S/Z showcase island (6 slots · up to 36 games, +10% Board Game demand, +5 Vibe)!"
   },
   {
     id: "bg_demo_island", minRep: 4, cat: "tabletop", styleCat: "bg", name: "Board Game Demo Block (2×2 O)", short: "BG-2×2", icon: "🎯",
     cost: 410, cells: [[0,0],[1,0],[0,1],[1,1]], walkable: false, isBgShelf: true, bgAura: 0.14,
-    shelfCap: 0, bgCap: 34, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 6,
-    desc: "2×2 centerpiece demo display (+34 BG slots, +14% Board Game demand, +6 Vibe)!"
+    slotCount: 6, slotSpace: 18, shelfCap: 0, bgCap: 36, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 6,
+    desc: "2×2 centerpiece demo display (6 slots · up to 36 games, +14% Board Game demand, +6 Vibe)!"
+  },
+  {
+    id: "rpg_stand", minRep: 3, cat: "tabletop", styleCat: "rpg", name: "Compact RPG Display (1×1)", short: "RPG-1", icon: "📖",
+    cost: 105, cells: [[0,0]], walkable: false, isRpgShelf: true,
+    slotCount: 1, slotSpace: 12, shelfCap: 0, bgCap: 0, rpgCap: 6, singlesCap: 0, tables: 0, vibe: 1,
+    desc: "Compact 1×1 RPG stand (1 slot · 12u = up to 6 hardcover rulebooks). Great for tight corners!"
   },
   {
     id: "rpg_bookcase", minRep: 3, cat: "tabletop", styleCat: "rpg", name: "RPG Hardcover Bookcase (2×1)", short: "RPG-2", icon: "📖",
     cost: 180, cells: [[0,0],[1,0]], walkable: false, isRpgShelf: true,
-    shelfCap: 0, bgCap: 0, rpgCap: 16, singlesCap: 0, tables: 0, vibe: 2,
-    desc: "2×1 oak bookcase required to stock D&D & Indie RPG books (+16 RPG slots, +2 Vibe)!"
+    slotCount: 3, slotSpace: 12, shelfCap: 0, bgCap: 0, rpgCap: 18, singlesCap: 0, tables: 0, vibe: 2,
+    desc: "2×1 oak bookcase for D&D & Indie RPG books (3 slots · 12u each = up to 18 hardcovers, +2 Vibe)!"
   },
   {
     id: "rpg_library_wall", minRep: 3, cat: "tabletop", styleCat: "rpg", name: "Tall RPG Library Wall (3×1 I)", short: "RPG-I", icon: "📚",
     cost: 290, cells: [[0,0],[1,0],[2,0]], walkable: false, isRpgShelf: true,
-    shelfCap: 0, bgCap: 0, rpgCap: 28, singlesCap: 0, tables: 0, vibe: 4,
-    desc: "3×1 straight RPG wall shelf (+28 RPG slots, +4 Vibe)."
+    slotCount: 5, slotSpace: 12, shelfCap: 0, bgCap: 0, rpgCap: 30, singlesCap: 0, tables: 0, vibe: 4,
+    desc: "3×1 straight RPG wall shelf (5 slots · up to 30 hardcovers, +4 Vibe)."
   },
   {
     id: "rpg_l_nook", minRep: 4, cat: "tabletop", styleCat: "rpg", name: "L-RPG Reading Nook (4-L)", short: "RPG-L", icon: "🕯️",
     cost: 360, cells: [[0,0],[0,1],[0,2],[1,2]], walkable: false, isRpgShelf: true, rpgAura: 0.10,
-    shelfCap: 0, bgCap: 0, rpgCap: 34, singlesCap: 0, tables: 0, vibe: 5,
-    desc: "4-tile L-shaped RPG alcove (+34 RPG slots, +10% TTRPG demand, +5 Vibe)!"
+    slotCount: 6, slotSpace: 12, shelfCap: 0, bgCap: 0, rpgCap: 36, singlesCap: 0, tables: 0, vibe: 5,
+    desc: "4-tile L-shaped RPG alcove (6 slots · up to 36 hardcovers, +10% TTRPG demand, +5 Vibe)!"
   },
   {
     id: "rpg_t_archive", minRep: 4, cat: "tabletop", styleCat: "rpg", name: "T-Lore Archive (4-T)", short: "RPG-T", icon: "📜",
     cost: 410, cells: [[0,0],[1,0],[2,0],[1,1]], walkable: false, isRpgShelf: true, rpgAura: 0.14,
-    shelfCap: 0, bgCap: 0, rpgCap: 38, singlesCap: 0, tables: 0, vibe: 6,
-    desc: "4-tile T-shaped RPG centerpiece (+38 RPG slots, +14% TTRPG demand, +6 Vibe)!"
+    slotCount: 7, slotSpace: 12, shelfCap: 0, bgCap: 0, rpgCap: 42, singlesCap: 0, tables: 0, vibe: 6,
+    desc: "4-tile T-shaped RPG centerpiece (7 slots · up to 42 hardcovers, +14% TTRPG demand, +6 Vibe)!"
   },
 
   // PLAY HALL
@@ -2570,14 +2614,14 @@ const GRID_CATALOG = [
   {
     id: "back_rack", cat: "backroom", styleCat: "backroom", name: "Backroom Storage Rack (2×1)", short: "Stock", icon: "📦",
     cost: 160, cells: [[0,0],[1,0]], walkable: false, isBackroom: true,
-    shelfCap: 15, singlesCap: 0, tables: 0, vibe: 0,
-    desc: "2×1 overstock rack (+15 shelf overflow). Enclose behind Partition Walls + Swing Door for max Zoning!"
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "2×1 overstock rack for your Backroom. Enclose behind Partition Walls + Swing Door for max Zoning!"
   },
   {
     id: "l_back_bay", minRep: 3, cat: "backroom", styleCat: "backroom", name: "L-Storage Bay (4-L)", short: "L-Bay", icon: "🏗️",
     cost: 290, cells: [[0,0],[0,1],[0,2],[1,2]], walkable: false, isBackroom: true,
-    shelfCap: 35, singlesCap: 0, tables: 0, vibe: 0,
-    desc: "4-tile L-shaped heavy backroom rack (+35 shelf overflow). Tuck behind Partition Walls!"
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 1,
+    desc: "4-tile L-shaped heavy backroom rack (+1 Vibe). Tuck behind Partition Walls!"
   },
   {
     id: "vault_safe", minRep: 3, cat: "backroom", styleCat: "backroom", name: "Climate Vault Safe (2×1)", short: "Vault", icon: "🔐",
@@ -2680,6 +2724,512 @@ const GRID_CATALOG = [
 ];
 const GRID_ITEM_BY_ID = {};
 GRID_CATALOG.forEach(g => { GRID_ITEM_BY_ID[g.id] = g; });
+
+// =====================================================================
+// PER-SHELF INVENTORY, ITEM SIZE WEIGHTS & SHELF DRAWER ENGINE (v3.5)
+// =====================================================================
+const LARGE_ACC_IDS = new Set(["binder9", "playmat", "satin_tower", "zip_folio"]);
+
+function getSkuUnitSize(sku) {
+  const it = parseSku(sku);
+  if (!it) return 1;
+  if (it.game === "acc") return LARGE_ACC_IDS.has(it.setId) ? 2 : 1;
+  if (it.game === "rpg") return 2;
+  if (it.game === "bg") return (it.baseMsrp >= 80) ? 4 : 3;
+  if (it.packs >= 24 || (it.col && it.packs > 1)) return 6; // Full Booster / Collector Boxes
+  if (it.packs > 1) return 3;                               // Bundles / Fat Packs / ETBs
+  return 1;                                                 // Loose Packs
+}
+
+function getSkuIcon(sku) {
+  const it = parseSku(sku);
+  if (!it) return "📦";
+  if (it.game === "pokemon") return "🃏";
+  if (it.game === "mtg") return "🧙";
+  if (it.game === "bg") return "🎲";
+  if (it.game === "rpg") return "📖";
+  if (it.game === "acc") return "🎒";
+  return "📦";
+}
+
+function isDisplayShelfDef(def) {
+  return !!(def && (def.slotCount || 0) > 0);
+}
+
+function canFixtureHoldSku(def, sku) {
+  const it = parseSku(sku);
+  if (!def || !it || !isDisplayShelfDef(def)) return false;
+  if (def.isBgShelf) return it.game === "bg";
+  if (def.isRpgShelf) return it.game === "rpg";
+  if (def.isSpinner) return it.game === "acc";
+  // Counters & standard TCG shelves hold Pokémon, Magic, and Accessories
+  return it.game === "pokemon" || it.game === "mtg" || it.game === "acc";
+}
+
+function getSlotMaxQtyForSku(def, sku) {
+  if (!def || !sku) return 0;
+  const sp = def.slotSpace || 14;
+  return Math.max(1, Math.floor(sp / getSkuUnitSize(sku)));
+}
+
+function ensureFixtureSlots(it) {
+  if (!it) return [];
+  const def = GRID_ITEM_BY_ID[it.id];
+  const n = def?.slotCount || 0;
+  if (n <= 0) return [];
+  if (!Array.isArray(it.slots)) it.slots = [];
+  while (it.slots.length < n) it.slots.push({ sku: null, qty: 0 });
+  if (it.slots.length > n) it.slots.length = n;
+  it.slots.forEach(sl => {
+    if (!sl.sku) { sl.sku = null; sl.qty = 0; }
+    else sl.qty = Math.max(0, Math.round(Number(sl.qty) || 0));
+  });
+  return it.slots;
+}
+
+function getShelfFixtureStats(it) {
+  const def = GRID_ITEM_BY_ID[it?.id];
+  if (!it || !def || !isDisplayShelfDef(def)) return null;
+  const slots = ensureFixtureSlots(it);
+  const slotSpace = def.slotSpace || 14;
+  const maxSpace = slots.length * slotSpace;
+  let usedSpace = 0, usedUnits = 0, maxUnits = 0, pinnedCount = 0, emptyPinnedCount = 0;
+  const iconSet = [];
+  slots.forEach(sl => {
+    if (sl.sku) {
+      pinnedCount++;
+      const uSize = getSkuUnitSize(sl.sku);
+      const uMax = getSlotMaxQtyForSku(def, sl.sku);
+      usedSpace += sl.qty * uSize;
+      usedUnits += sl.qty;
+      maxUnits += uMax;
+      if (sl.qty <= 0) emptyPinnedCount++;
+      const ico = getSkuIcon(sl.sku);
+      if (!iconSet.includes(ico)) iconSet.push(ico);
+    }
+  });
+  const ratio = maxSpace > 0 ? Math.min(1, usedSpace / maxSpace) : 0;
+  return {
+    slots, slotCount: slots.length, slotSpace,
+    usedSpace, maxSpace, usedUnits, maxUnits, ratio,
+    pinnedCount, emptyPinnedCount, icons: iconSet
+  };
+}
+
+function syncGlobalShelfFromGrid(st = S) {
+  if (!st || !st.grid) return;
+  const totals = {};
+  (st.grid.items || []).forEach(it => {
+    const def = GRID_ITEM_BY_ID[it.id];
+    if (!isDisplayShelfDef(def)) return;
+    ensureFixtureSlots(it).forEach(sl => {
+      if (sl.sku && sl.qty > 0) {
+        totals[sl.sku] = (totals[sl.sku] || 0) + sl.qty;
+      }
+    });
+  });
+  st.shelf = totals;
+}
+
+function unloadFixtureToBackroom(it, st = S) {
+  if (!it || !Array.isArray(it.slots)) return 0;
+  let moved = 0;
+  it.slots.forEach(sl => {
+    if (sl.sku && sl.qty > 0) {
+      st.backroom[sl.sku] = (st.backroom[sl.sku] || 0) + sl.qty;
+      moved += sl.qty;
+      sl.qty = 0;
+    }
+  });
+  syncGlobalShelfFromGrid(st);
+  return moved;
+}
+
+function distributeShelfPoolIntoGrid(st, poolObj) {
+  if (!st || !st.grid) return;
+  const items = st.grid.items || [];
+  // Initialize all display fixture slots first
+  items.forEach(it => {
+    const def = GRID_ITEM_BY_ID[it.id];
+    if (isDisplayShelfDef(def)) ensureFixtureSlots(it);
+  });
+
+  // Sort SKUs so Accessories go to Spinner/Counter first and Pokémon/MTG go nicely to Aisles/Shelves
+  const entries = Object.entries(poolObj || {}).filter(([, q]) => (Number(q) || 0) > 0 && parseSku);
+  const rankSku = (sku) => {
+    const it = parseSku(sku);
+    if (!it) return 9;
+    if (it.game === "acc") return 1;
+    if (it.game === "pokemon") return 2;
+    if (it.game === "mtg") return 3;
+    return 4;
+  };
+  entries.sort((a, b) => rankSku(a[0]) - rankSku(b[0]));
+
+  entries.forEach(([sku, rawQty]) => {
+    const parsed = parseSku(sku);
+    if (!parsed) return;
+    let rem = Math.round(Number(rawQty) || 0);
+    if (rem <= 0) return;
+
+    // Order candidate fixtures: Spinner/Counter first for Acc, Aisles/Shelves first for TCG, dedicated for BG/RPG
+    const cands = items.filter(it => canFixtureHoldSku(GRID_ITEM_BY_ID[it.id], sku));
+    cands.sort((a, b) => {
+      const da = GRID_ITEM_BY_ID[a.id], db = GRID_ITEM_BY_ID[b.id];
+      const scoreDef = (d) => {
+        if (parsed.game === "acc") return d.isSpinner ? 0 : d.isCounter ? 1 : 2;
+        return d.isCounter ? 2 : 0;
+      };
+      return scoreDef(da) - scoreDef(db);
+    });
+
+    // Pass 1: fill any already-pinned slots for this sku
+    for (const it of cands) {
+      if (rem <= 0) break;
+      const def = GRID_ITEM_BY_ID[it.id];
+      const maxQ = getSlotMaxQtyForSku(def, sku);
+      for (const sl of ensureFixtureSlots(it)) {
+        if (rem <= 0) break;
+        if (sl.sku === sku && sl.qty < maxQ) {
+          const add = Math.min(rem, maxQ - sl.qty);
+          sl.qty += add; rem -= add;
+        }
+      }
+    }
+    // Pass 2: claim empty slots on compatible shelves
+    for (const it of cands) {
+      if (rem <= 0) break;
+      const def = GRID_ITEM_BY_ID[it.id];
+      const maxQ = getSlotMaxQtyForSku(def, sku);
+      for (const sl of ensureFixtureSlots(it)) {
+        if (rem <= 0) break;
+        if (!sl.sku) {
+          sl.sku = sku;
+          const add = Math.min(rem, maxQ);
+          sl.qty = add; rem -= add;
+        }
+      }
+    }
+    // Any overflow goes safely to Backroom so zero items are ever lost!
+    if (rem > 0) {
+      st.backroom[sku] = (st.backroom[sku] || 0) + rem;
+    }
+  });
+  syncGlobalShelfFromGrid(st);
+}
+
+function getReachableShelfSkuStock(reachableUids = null) {
+  const out = {};
+  (S.grid?.items || []).forEach(it => {
+    if (reachableUids && !reachableUids.has(it.uid)) return;
+    const def = GRID_ITEM_BY_ID[it.id];
+    if (!isDisplayShelfDef(def)) return;
+    ensureFixtureSlots(it).forEach(sl => {
+      if (sl.sku && sl.qty > 0) out[sl.sku] = (out[sl.sku] || 0) + sl.qty;
+    });
+  });
+  return out;
+}
+
+function consumeFromShopShelves(sku, qty, reachableUids = null) {
+  let left = Math.max(0, Math.round(Number(qty) || 0));
+  if (left <= 0) return 0;
+  let taken = 0;
+  for (const it of (S.grid?.items || [])) {
+    if (left <= 0) break;
+    if (reachableUids && !reachableUids.has(it.uid)) continue;
+    const def = GRID_ITEM_BY_ID[it.id];
+    if (!isDisplayShelfDef(def)) continue;
+    for (const sl of ensureFixtureSlots(it)) {
+      if (left <= 0) break;
+      if (sl.sku === sku && sl.qty > 0) {
+        const take = Math.min(sl.qty, left);
+        sl.qty -= take;
+        left -= take;
+        taken += take;
+      }
+    }
+  }
+  syncGlobalShelfFromGrid(S);
+  return taken;
+}
+
+function addToPinnedShelfSlots(sku, qty) {
+  let left = Math.max(0, Math.round(Number(qty) || 0));
+  if (left <= 0) return 0;
+  let placed = 0;
+  for (const it of (S.grid?.items || [])) {
+    if (left <= 0) break;
+    const def = GRID_ITEM_BY_ID[it.id];
+    if (!canFixtureHoldSku(def, sku)) continue;
+    const maxQ = getSlotMaxQtyForSku(def, sku);
+    for (const sl of ensureFixtureSlots(it)) {
+      if (left <= 0) break;
+      if (sl.sku === sku && sl.qty < maxQ) {
+        const add = Math.min(left, maxQ - sl.qty);
+        sl.qty += add;
+        left -= add;
+        placed += add;
+      }
+    }
+  }
+  syncGlobalShelfFromGrid(S);
+  return placed;
+}
+
+function refillSlotFromBackroom(itemUid, slotIdx, silent = false) {
+  const it = S.grid?.items.find(i => i.uid === itemUid);
+  if (!it) return 0;
+  const def = GRID_ITEM_BY_ID[it.id];
+  const sl = ensureFixtureSlots(it)[slotIdx];
+  if (!sl || !sl.sku) return 0;
+  const maxQ = getSlotMaxQtyForSku(def, sl.sku);
+  const need = Math.max(0, maxQ - sl.qty);
+  const avail = S.backroom[sl.sku] || 0;
+  const take = Math.min(need, avail);
+  if (take <= 0) {
+    if (!silent) showToast(need <= 0 ? "Slot is already full!" : "None left in Backroom — order more in Distributor!");
+    return 0;
+  }
+  S.backroom[sl.sku] -= take;
+  sl.qty += take;
+  syncGlobalShelfFromGrid(S);
+  saveState();
+  if (!silent) {
+    renderTopbar();
+    if (UI.shelfModalUid === itemUid) renderShelfDrawerModal();
+    else renderMain();
+    const p = parseSku(sl.sku);
+    showToast(`📦 Restocked +${take} ${p ? (p.short || p.name) : sl.sku}!`);
+  }
+  return take;
+}
+
+function refillSingleShelf(itemUid, silent = false) {
+  const it = S.grid?.items.find(i => i.uid === itemUid);
+  if (!it) return 0;
+  const slots = ensureFixtureSlots(it);
+  let total = 0;
+  slots.forEach((_, idx) => { total += refillSlotFromBackroom(itemUid, idx, true); });
+  if (!silent) {
+    saveState();
+    renderAll();
+    if (UI.shelfModalUid === itemUid) renderShelfDrawerModal();
+    showToast(total > 0 ? `📦 Refilled ${total} item${total > 1 ? "s" : ""} onto shelf!` : "Pinned slots are full or Backroom is out!");
+  }
+  return total;
+}
+
+function assignSkuToShelfSlot(itemUid, slotIdx, sku) {
+  const it = S.grid?.items.find(i => i.uid === itemUid);
+  if (!it) return;
+  const def = GRID_ITEM_BY_ID[it.id];
+  if (!canFixtureHoldSku(def, sku)) return showToast("That item belongs on a different shelf type!");
+  const sl = ensureFixtureSlots(it)[slotIdx];
+  if (!sl) return;
+  // Return any previous stock in this slot cleanly to Backroom
+  if (sl.sku && sl.qty > 0) {
+    S.backroom[sl.sku] = (S.backroom[sl.sku] || 0) + sl.qty;
+  }
+  sl.sku = sku;
+  sl.qty = 0;
+  // Pull up to max capacity from Backroom immediately!
+  const maxQ = getSlotMaxQtyForSku(def, sku);
+  const avail = S.backroom[sku] || 0;
+  const take = Math.min(maxQ, avail);
+  if (take > 0) {
+    S.backroom[sku] -= take;
+    sl.qty = take;
+  }
+  UI.shelfPickSlot = null;
+  syncGlobalShelfFromGrid(S);
+  saveState();
+  renderAll();
+  renderShelfDrawerModal();
+  const parsed = parseSku(sku);
+  showToast(`📌 Set slot to ${parsed ? parsed.name : sku} (${sl.qty}/${maxQ})!`);
+}
+
+function clearShelfSlot(itemUid, slotIdx) {
+  const it = S.grid?.items.find(i => i.uid === itemUid);
+  if (!it) return;
+  const sl = ensureFixtureSlots(it)[slotIdx];
+  if (!sl) return;
+  if (sl.sku && sl.qty > 0) {
+    S.backroom[sl.sku] = (S.backroom[sl.sku] || 0) + sl.qty;
+  }
+  sl.sku = null;
+  sl.qty = 0;
+  UI.shelfPickSlot = null;
+  syncGlobalShelfFromGrid(S);
+  saveState();
+  renderAll();
+  renderShelfDrawerModal();
+  showToast("Cleared slot (items returned to Backroom).");
+}
+
+function autoAssignEmptyShelfSlots(itemUid) {
+  const it = S.grid?.items.find(i => i.uid === itemUid);
+  if (!it) return;
+  const def = GRID_ITEM_BY_ID[it.id];
+  const slots = ensureFixtureSlots(it);
+  // First refill existing pinned slots
+  let moved = refillSingleShelf(itemUid, true);
+  // Then assign compatible Backroom SKUs not already pinned on this shelf
+  const alreadyHere = new Set(slots.map(s => s.sku).filter(Boolean));
+  const bkSkus = Object.keys(S.backroom)
+    .filter(sku => (S.backroom[sku] || 0) > 0 && canFixtureHoldSku(def, sku) && !alreadyHere.has(sku));
+  for (const sl of slots) {
+    if (sl.sku) continue;
+    const nextSku = bkSkus.shift();
+    if (!nextSku) break;
+    sl.sku = nextSku;
+    const maxQ = getSlotMaxQtyForSku(def, nextSku);
+    const take = Math.min(maxQ, S.backroom[nextSku] || 0);
+    if (take > 0) { S.backroom[nextSku] -= take; sl.qty = take; moved += take; }
+  }
+  syncGlobalShelfFromGrid(S);
+  saveState();
+  renderAll();
+  renderShelfDrawerModal();
+  showToast(moved > 0 ? `✨ Stocked ${moved} item${moved > 1 ? "s" : ""} from Backroom!` : "No compatible Backroom stock available to add.");
+}
+
+function openShelfDrawer(itemUid) {
+  const it = S.grid?.items.find(i => i.uid === itemUid);
+  if (!it) return;
+  const def = GRID_ITEM_BY_ID[it.id];
+  if (!isDisplayShelfDef(def)) {
+    if (def?.isWindow) return openWindowShowcasePicker();
+    UI.shopSub = "layout";
+    UI.gridSelectedUid = itemUid;
+    renderMain();
+    return;
+  }
+  // Automatically pause live clock while stocking a shelf mid-shift!
+  if (S.phase === "open" && !UI.simPaused) {
+    UI.simPaused = true;
+    UI.shelfModalAutoPaused = true;
+  }
+  UI.shelfModalUid = itemUid;
+  UI.shelfPickSlot = null;
+  renderTopbar();
+  renderShelfDrawerModal();
+}
+
+function renderShelfDrawerModal() {
+  const itemUid = UI.shelfModalUid;
+  const it = S.grid?.items.find(i => i.uid === itemUid);
+  if (!it) return closeModal();
+  const def = GRID_ITEM_BY_ID[it.id];
+  const st = getShelfFixtureStats(it);
+  if (!st) return closeModal();
+
+  // Build list of compatible Backroom SKUs for slot assignment picker
+  const compatibleBk = Object.entries(S.backroom || {})
+    .filter(([sku, q]) => (Number(q) || 0) > 0 && canFixtureHoldSku(def, sku))
+    .map(([sku, q]) => ({ sku, qty: Number(q), parsed: parseSku(sku) }))
+    .filter(x => x.parsed)
+    .sort((a, b) => b.qty - a.qty);
+
+  const deptLabel = def.isBgShelf ? "Board Games Only" : def.isRpgShelf ? "TTRPG Books Only" : def.isSpinner ? "Accessories Only" : "Pokémon · Magic · Accessories";
+  const pickIdx = UI.shelfPickSlot;
+
+  document.getElementById("modal-root").innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <div class="card-hd" style="margin-bottom:6px;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            ${renderMiniShapeHtml(it.id, it.rot || 0, !!it.flip)}
+            <div style="min-width:0;">
+              <div class="modal-title" style="font-size:15.5px;margin:0;">${def.icon} ${esc(def.name)}</div>
+              <div class="card-sub">${deptLabel} · ${st.slotCount} slots (${st.slotSpace}u/slot) · <b>${Math.round(st.ratio * 100)}% full</b></div>
+            </div>
+          </div>
+          <button class="btn xs" onclick="closeModal()">✕</button>
+        </div>
+
+        ${S.phase === "open" ? `
+          <div style="font-size:11px;font-weight:800;padding:5px 9px;border-radius:9px;background:var(--accent2-light);color:var(--accent2);margin-bottom:8px;">
+            ⏸ Shift paused while restocking — close drawer to ${UI.shelfModalAutoPaused ? "resume automatically!" : "return to paused floor!"}
+          </div>
+        ` : ""}
+
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn sm primary" onclick="refillSingleShelf('${it.uid}')">📦 Refill Pinned</button>
+          <button class="btn sm amber" onclick="autoAssignEmptyShelfSlots('${it.uid}')">✨ Auto-Stock Empty</button>
+        </div>
+
+        ${st.slots.map((sl, idx) => {
+          const parsed = sl.sku ? parseSku(sl.sku) : null;
+          const uSize = sl.sku ? getSkuUnitSize(sl.sku) : 0;
+          const maxQ = sl.sku ? getSlotMaxQtyForSku(def, sl.sku) : 0;
+          const bkQty = sl.sku ? (S.backroom[sl.sku] || 0) : 0;
+          const isOut = !!(sl.sku && sl.qty <= 0);
+          const isPicking = pickIdx === idx;
+          return `
+            <div class="slot-card ${isOut ? "pinned-out" : sl.sku ? "filled" : ""}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-weight:800;font-size:12.5px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                    <span class="badge">Slot ${idx + 1}</span>
+                    ${parsed ? `${getSkuIcon(sl.sku)} ${esc(parsed.name)}` : `<span style="color:var(--muted);">Empty Slot</span>`}
+                    ${parsed ? `<span class="size-pill">${uSize}u/ea</span>` : ""}
+                  </div>
+                  <div class="list-meta" style="margin-top:2px;">
+                    ${parsed
+                      ? `On Shelf: <b style="color:${isOut ? "var(--danger)" : "var(--accent)"};">${sl.qty}/${maxQ}</b> · Backroom: <b>${bkQty}</b> · Mkt ${fmtMoney(getItemLivePrice(sl.sku, false))}`
+                      : `Holds up to ${st.slotSpace}u (e.g., ${st.slotSpace} packs, ${Math.floor(st.slotSpace/3)} bundles/BG, or ${Math.floor(st.slotSpace/6)} boxes)`}
+                  </div>
+                </div>
+                <div style="display:flex;gap:4px;flex-shrink:0;">
+                  ${sl.sku && sl.qty < maxQ && bkQty > 0 ? `<button class="btn xs primary" onclick="refillSlotFromBackroom('${it.uid}',${idx})">+Fill</button>` : ""}
+                  <button class="btn xs ${isPicking ? "amber" : ""}" onclick="UI.shelfPickSlot=${isPicking ? "null" : idx};renderShelfDrawerModal()">${sl.sku ? "Swap" : "Assign"}</button>
+                  ${sl.sku ? `<button class="btn xs" onclick="clearShelfSlot('${it.uid}',${idx})" title="Clear slot & return to Backroom">✕</button>` : ""}
+                </div>
+              </div>
+              ${isPicking ? `
+                <div style="margin-top:8px;padding-top:7px;border-top:1px dashed var(--border);">
+                  <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:5px;">Pick from Backroom (${compatibleBk.length} compatible):</div>
+                  <div style="max-height:150px;overflow-y:auto;">
+                    ${compatibleBk.length ? compatibleBk.map(opt => {
+                      const sMax = getSlotMaxQtyForSku(def, opt.sku);
+                      const sz = getSkuUnitSize(opt.sku);
+                      return `
+                        <div class="list-row" style="padding:5px 0;">
+                          <div class="list-left">
+                            <div style="font-weight:700;font-size:12px;">${getSkuIcon(opt.sku)} ${esc(opt.parsed.name)} <span class="size-pill">${sz}u · max ${sMax}</span></div>
+                            <div class="list-meta">Backroom: <b>${opt.qty}</b> · Mkt ${fmtMoney(getItemLivePrice(opt.sku, false))}</div>
+                          </div>
+                          <button class="btn xs primary" onclick="assignSkuToShelfSlot('${it.uid}',${idx},'${opt.sku}')">Put Here</button>
+                        </div>
+                      `;
+                    }).join("") : `<div class="list-meta">No compatible items in Backroom — order more in Distributor!</div>`}
+                  </div>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("")}
+
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="btn sm" onclick="closeModal();UI.shopSub='layout';UI.gridSelectedUid='${it.uid}';switchTab('shop')">🗺️ Edit on Layout</button>
+          <button class="btn sm primary" onclick="closeModal()">Done</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function toggleSimPause() {
+  if (S.phase !== "open") return;
+  UI.simPaused = !UI.simPaused;
+  UI.shelfModalAutoPaused = false;
+  renderTopbar();
+  if (UI.tab === "shop") renderMain();
+  showToast(UI.simPaused ? "⏸ Shift Paused — tap any shelf on the map to refill!" : "▶ Shift Resumed!");
+}
+
 
 
 // =====================================================================
@@ -2888,7 +3438,7 @@ function saveGridBlueprint(slotIdx) {
   g.blueprints[slotIdx] = {
     name: BP_DEFAULT_NAMES[slotIdx] || `Blueprint ${slotIdx + 1}`,
     w: g.w, h: g.h, grade: ev.grade, score: ev.score,
-    items: g.items.map(it => ({ id: it.id, x: it.x, y: it.y, rot: it.rot || 0, flip: !!it.flip, tag: it.tag || null }))
+    items: g.items.map(it => ({ id: it.id, x: it.x, y: it.y, rot: it.rot || 0, flip: !!it.flip, tag: it.tag || null, slotSkus: Array.isArray(it.slots) ? it.slots.map(s => s.sku || null) : null }))
   };
   saveState();
   renderMain();
@@ -2899,7 +3449,8 @@ function loadGridBlueprint(slotIdx) {
   const g = S.grid;
   if (!g || !Array.isArray(g.blueprints) || !g.blueprints[slotIdx]) return showToast("Empty blueprint slot — save a layout first!");
   const bp = g.blueprints[slotIdx];
-  // Gather full inventory pool of owned fixtures (placed + stash) so nothing is ever duplicated or lost
+  // Safely return all shelf stock to Backroom first so zero product is ever lost!
+  (g.items || []).forEach(it => unloadFixtureToBackroom(it, S));
   const ownedPool = {};
   (g.items || []).forEach(it => { ownedPool[it.id] = (ownedPool[it.id] || 0) + 1; });
   (g.stash || []).forEach(id => { ownedPool[id] = (ownedPool[id] || 0) + 1; });
@@ -2911,7 +3462,15 @@ function loadGridBlueprint(slotIdx) {
   (bp.items || []).forEach(bIt => {
     if ((ownedPool[bIt.id] || 0) > 0 && canPlaceOnGrid(tempGrid, bIt.id, bIt.x, bIt.y, bIt.rot || 0, null, !!bIt.flip).ok) {
       ownedPool[bIt.id]--;
-      newItems.push({ uid: uid(), id: bIt.id, x: bIt.x, y: bIt.y, rot: bIt.rot || 0, flip: !!bIt.flip, tag: bIt.tag || null });
+      const newIt = { uid: uid(), id: bIt.id, x: bIt.x, y: bIt.y, rot: bIt.rot || 0, flip: !!bIt.flip, tag: bIt.tag || null };
+      const def = GRID_ITEM_BY_ID[bIt.id];
+      if (isDisplayShelfDef(def)) {
+        ensureFixtureSlots(newIt);
+        if (Array.isArray(bIt.slotSkus)) {
+          bIt.slotSkus.forEach((sk, si) => { if (newIt.slots[si] && sk && canFixtureHoldSku(def, sk)) newIt.slots[si].sku = sk; });
+        }
+      }
+      newItems.push(newIt);
       placed++;
     } else {
       skipped++;
@@ -2927,6 +3486,7 @@ function loadGridBlueprint(slotIdx) {
   g.stash = newStash;
   UI.gridBrush = null;
   UI.gridSelectedUid = null;
+  autoFillShelves(true);
   saveState();
   renderAll();
   showToast(`📂 Loaded "${bp.name}" (${placed} placed${newStash.length ? `, ${newStash.length} in Stash` : ""}${skipped ? `, ${skipped} skipped` : ""})!`);
@@ -3121,7 +3681,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
   // Check reachability & stats per placed item
   const reachableUids = new Set();
   let coreTotal = 0, coreReach = 0, blockedCount = 0;
-  let shelfCap = 30, bgCap = 0, rpgCap = 0, singlesCap = 6, tablesRaw = 0;
+  let shelfCap = 0, bgCap = 0, rpgCap = 0, singlesCap = 6, tablesRaw = 0;
   let hasCounter = false, counterFront = false, counterCells = [];
   let hasSingles = false, singlesPrime = false, spinnerNearCounter = false;
   let tableCount = 0, comfyTables = 0, coolerNearTable = false;
@@ -3471,7 +4031,9 @@ function tapGridTile(x, y) {
       if (si === -1) { UI.gridBrush = null; renderMain(); return; }
       g.stash.splice(si, 1);
       const newUid = uid();
-      g.items.push({ uid: newUid, id: b.id, x, y, rot: b.rot || 0, flip: !!b.flip });
+      const placedIt = { uid: newUid, id: b.id, x, y, rot: b.rot || 0, flip: !!b.flip };
+      ensureFixtureSlots(placedIt);
+      g.items.push(placedIt);
       if (!g.stash.includes(b.id)) UI.gridBrush = null;
       saveState(); renderAll();
       return showToast(`✅ Placed ${def.name} from Stash!`);
@@ -3480,7 +4042,9 @@ function tapGridTile(x, y) {
     if (S.cash < def.cost) return showToast(`Need ${fmtMoney(def.cost)} cash for ${def.name}.`);
     S.cash = +(S.cash - def.cost).toFixed(2);
     const newUid = uid();
-    g.items.push({ uid: newUid, id: b.id, x, y, rot: b.rot || 0, flip: !!b.flip });
+    const builtIt = { uid: newUid, id: b.id, x, y, rot: b.rot || 0, flip: !!b.flip };
+    ensureFixtureSlots(builtIt);
+    g.items.push(builtIt);
     addRep(8);
     // Keep wall/door brush selected for fast multi-tile wall drawing!
     if (!def.isWall && !def.isDoorway) UI.gridBrush = null;
@@ -3555,7 +4119,9 @@ function stashPlacedFixture(itemUid) {
   const g = S.grid;
   const idx = g?.items.findIndex(i => i.uid === itemUid);
   if (idx === -1 || idx === undefined) return;
-  const it = g.items.splice(idx, 1)[0];
+  const it = g.items[idx];
+  unloadFixtureToBackroom(it, S);
+  g.items.splice(idx, 1);
   g.stash.push(it.id);
   UI.gridSelectedUid = null;
   saveState(); renderAll();
@@ -3567,6 +4133,7 @@ function sellPlacedFixture(itemUid) {
   const idx = g?.items.findIndex(i => i.uid === itemUid);
   if (idx === -1 || idx === undefined) return;
   const it = g.items[idx];
+  unloadFixtureToBackroom(it, S);
   const def = GRID_ITEM_BY_ID[it.id];
   const refund = def ? +(def.cost * 0.70).toFixed(2) : 0;
   g.items.splice(idx, 1);
@@ -3598,7 +4165,7 @@ function stashAllShopFixtures() {
   const g = S.grid;
   if (!g || !g.items.length) return showToast("Floor is already clear!");
   if (!confirm(`Clear the floor and move all ${g.items.length} placed fixtures into your free Stash so you can redesign from scratch?`)) return;
-  g.items.forEach(it => g.stash.push(it.id));
+  g.items.forEach(it => { unloadFixtureToBackroom(it, S); g.stash.push(it.id); });
   g.items = [];
   UI.gridBrush = null;
   UI.gridSelectedUid = null;
@@ -3617,7 +4184,7 @@ function syncGridForLocationChange(loc) {
   g.items.forEach(it => {
     const cells = getPlacedCells(it);
     const bad = cells.some(([cx, cy]) => cx < 0 || cy < 0 || cx >= g.w || cy >= g.h || (cx === door.x && cy === door.y));
-    if (bad) g.stash.push(it.id);
+    if (bad) { unloadFixtureToBackroom(it, S); g.stash.push(it.id); }
     else kept.push(it);
   });
   g.items = kept;
@@ -3643,12 +4210,17 @@ function renderGridBoardHtml(interactive = true) {
   const ev = evaluateShopFloorplan(S);
   const door = getDoorPos(g.w, g.h);
   const shoppers = S.phase === "open" ? (UI.gridShoppers || {}) : {};
-  const shelfCounts = getShelfStockByDept();
-  const shelfCap = Math.max(40, ev.shelfCap || 80);
   const zoomed = interactive && !!UI.gridZoom;
   const colsStyle = zoomed
     ? `grid-template-columns:repeat(${g.w}, 38px);`
     : `grid-template-columns:repeat(${g.w}, minmax(0, 1fr));`;
+
+  // Precompute real per-fixture stock stats!
+  const statsByUid = {};
+  (g.items || []).forEach(it => {
+    const d = GRID_ITEM_BY_ID[it.id];
+    if (isDisplayShelfDef(d)) statsByUid[it.uid] = getShelfFixtureStats(it);
+  });
 
   let tilesHtml = "";
   for (let y = 0; y < g.h; y++) {
@@ -3657,17 +4229,20 @@ function renderGridBoardHtml(interactive = true) {
       const isDoor = (x === door.x && y === door.y);
       const it = ev.cellOwner[k] || null;
       const def = it ? GRID_ITEM_BY_ID[it.id] : null;
+      const st = it ? statsByUid[it.uid] : null;
       const isAnchor = it && it.x === x && it.y === y;
-      const isSelected = it && UI.gridSelectedUid === it.uid;
+      const isSelected = interactive && it && UI.gridSelectedUid === it.uid;
       const isBlocked = it && def && !def.isWall && !def.isDoorway && !ev.reachableUids.has(it.uid);
       const isWalked = ev.walkableSet.has(k);
       const isBackRow = y <= Math.floor(g.h * 0.35);
+      const isShelfOut = !!(st && st.pinnedCount > 0 && st.usedUnits === 0);
 
       let cls = "g-tile";
       if (isDoor) cls += " door-tile";
       else if (it && def) {
         cls += ` occ cat-${def.styleCat}`;
         if (def.isWindow && ev.winInfo) cls += " has-display";
+        if (isShelfOut) cls += " shelf-out";
       } else cls += isWalked ? " walked" : " unwalked";
       if (isBackRow && !it && !isDoor) cls += " back-zone";
       if (isSelected) cls += " selected";
@@ -3679,30 +4254,36 @@ function renderGridBoardHtml(interactive = true) {
       } else if (it && def) {
         const iconTxt = (def.isWindow && ev.winInfo) ? (ev.winInfo.kind === "vault" ? "🔐" : "🌟") : def.icon;
         const subTxt = (def.isWindow && ev.winInfo) ? (ev.winInfo.grade ? `PSA${ev.winInfo.grade}` : "GRAIL") : def.short;
-        inner = `<span>${iconTxt}</span>${isAnchor ? `<span class="g-tile-sub">${esc(subTxt)}</span>` : ""}`;
-        // Department Tag badge & Live Stock Fill Bar on retail, Board Game & RPG shelves!
-        if (isShelfTaggable(def)) {
-          const tagInfo = SHELF_TAG_INFO[it.tag || "all"] || SHELF_TAG_INFO.all;
-          if (isAnchor && tagInfo.short) {
-            inner += `<span class="g-dept-tag ${tagInfo.cls}">${tagInfo.short}</span>`;
+        if (st) {
+          if (isAnchor) {
+            const cntLbl = st.pinnedCount === 0 ? "0" : isShelfOut ? "OUT" : `${st.usedUnits}/${st.maxUnits}`;
+            const cntCls = isShelfOut ? "out" : st.pinnedCount === 0 ? "empty" : "";
+            inner = `<span>${iconTxt}</span><span class="g-shelf-cnt ${cntCls}">${cntLbl}</span>`;
+          } else {
+            const pips = st.icons.slice(0, 2).join("");
+            inner = pips ? `<span class="g-slot-pips">${pips}</span>` : `<span>${iconTxt}</span>`;
           }
-          const ratio = getShelfFillRatioForTag(it.tag || "all", shelfCounts, shelfCap);
-          const pct = Math.round(ratio * 100);
+          // Department Tag badge
+          if (isShelfTaggable(def)) {
+            const tagInfo = SHELF_TAG_INFO[it.tag || "all"] || SHELF_TAG_INFO.all;
+            if (isAnchor && tagInfo.short) inner += `<span class="g-dept-tag ${tagInfo.cls}">${tagInfo.short}</span>`;
+          } else if (def.isBgShelf || def.isRpgShelf) {
+            if (isAnchor) inner += `<span class="g-dept-tag ${def.isBgShelf ? "bg" : "rpg"}">${def.isBgShelf ? "BG" : "RPG"}</span>`;
+          }
+          // Real per-shelf fill bar!
+          const pct = Math.round(st.ratio * 100);
           const barCls = pct >= 50 ? "hi" : pct >= 18 ? "mid" : "lo";
-          inner += `<div class="g-stock-bar"><div class="g-stock-fill ${barCls}" style="width:${Math.max(4, pct)}%;"></div></div>`;
-        } else if (def.isBgShelf || def.isRpgShelf) {
-          const isBg = !!def.isBgShelf;
-          if (isAnchor) inner += `<span class="g-dept-tag ${isBg ? "bg" : "rpg"}">${isBg ? "BG" : "RPG"}</span>`;
-          const ratio = getShelfFillRatioForTag(isBg ? "bg" : "rpg", shelfCounts, isBg ? ev.bgCap : ev.rpgCap);
-          const pct = Math.round(ratio * 100);
-          const barCls = pct >= 50 ? "hi" : pct >= 18 ? "mid" : "lo";
-          inner += `<div class="g-stock-bar"><div class="g-stock-fill ${barCls}" style="width:${Math.max(4, pct)}%;"></div></div>`;
+          inner += `<div class="g-stock-bar"><div class="g-stock-fill ${barCls}" style="width:${st.usedUnits > 0 ? Math.max(6, pct) : 0}%;"></div></div>`;
+        } else {
+          inner = `<span>${iconTxt}</span>${isAnchor ? `<span class="g-tile-sub">${esc(subTxt)}</span>` : ""}`;
         }
       }
       if (shoppers[k] && !isDoor) {
         inner += `<span class="g-shopper">${shoppers[k]}</span>`;
       }
-      const clickAttr = interactive ? `onclick="tapGridTile(${x},${y})"` : `onclick="UI.shopSub='layout';renderMain()"`;
+      const clickAttr = interactive
+        ? `onclick="tapGridTile(${x},${y})"`
+        : (it && st ? `onclick="openShelfDrawer('${it.uid}')"` : `onclick="UI.shopSub='layout';renderMain()"`);
       tilesHtml += `<div class="${cls}" ${clickAttr}>${inner}</div>`;
     }
   }
@@ -3897,6 +4478,7 @@ function defaultState() {
       autoBinder: true,
       minSinglesVal: 5,
       autoReorder: false,
+      autoRefillMidday: true,
       daysPerShift: 7, // 7 (1w), 14 (2w), 30 (1mo), 90 (3mo)
       sandboxAll: false,
       metaMode: "historical", // "historical" | "random"
@@ -3926,6 +4508,9 @@ function defaultState() {
     }
   };
   st.grid = makeStarterGridForState(st);
+  const initPool = { ...st.shelf };
+  st.shelf = {};
+  distributeShelfPoolIntoGrid(st, initPool);
   return st;
 }
 
@@ -3960,8 +4545,12 @@ let UI = {
   binderSearch: "",
   binderLoading: false,
   simSpeed: 1,
+  simPaused: false,
   simTimer: null,
   simHour: 10,
+  shelfModalUid: null,
+  shelfModalAutoPaused: false,
+  shelfPickSlot: null,
   shiftStats: null,
   ripSession: null,
   auctionSession: null,
@@ -4033,6 +4622,18 @@ function loadState() {
       const curL = SHOP_LOC_BY_ID[merged.location] || SHOP_LOCATIONS[0];
       if (merged.grid.w < curL.startW) merged.grid.w = curL.startW;
       if (merged.grid.h < curL.startH) merged.grid.h = curL.startH;
+    }
+    // Migrate pre-v3.5 saves cleanly: convert global S.shelf into physical per-shelf slots!
+    const hasAnySlots = (merged.grid.items || []).some(it => Array.isArray(it.slots));
+    if (!hasAnySlots) {
+      const legacyPool = { ...(merged.shelf || {}) };
+      merged.shelf = {};
+      distributeShelfPoolIntoGrid(merged, legacyPool);
+    } else {
+      (merged.grid.items || []).forEach(it => {
+        if (isDisplayShelfDef(GRID_ITEM_BY_ID[it.id])) ensureFixtureSlots(it);
+      });
+      syncGlobalShelfFromGrid(merged);
     }
     if (!merged.news || !merged.news.length) rollMorningNews(merged);
     if (merged.phase === "open") merged.phase = "morning";
@@ -4635,14 +5236,14 @@ async function startRip(sku, source, vaultUid = null, qty = 1, forceLineup = fal
     if (takeBk > 0) { S.backroom[sku] -= takeBk; left -= takeBk; }
     if (left > 0) {
       if ((S.shelf[sku] || 0) < left) return showToast("Stock changed — try again.");
-      S.shelf[sku] -= left;
+      consumeFromShopShelves(sku, left);
     }
   } else if (source === "backroom") {
     if ((S.backroom[sku] || 0) < reqQty) return showToast("None in backroom!");
     S.backroom[sku] -= reqQty;
   } else if (source === "shelf") {
     if ((S.shelf[sku] || 0) < reqQty) return showToast("None on shelf!");
-    S.shelf[sku] -= reqQty;
+    consumeFromShopShelves(sku, reqQty);
   } else if (source === "vault") {
     const idx = S.vault.findIndex(v => v.uid === vaultUid);
     if (idx === -1) return;
@@ -4779,27 +5380,16 @@ function showRipSessionRecap() {
 // DAILY SHIFT SIMULATION ENGINE (PURE POKÉMON + MTG)
 // =====================================================================
 function autoFillShelves(silent = false) {
-  const ev = evaluateShopFloorplan(S);
-  const caps = {
-    tcg: Math.max(0, Math.max(40, ev.shelfCap) - getShelfUsedByBucket("tcg")),
-    bg: Math.max(0, (ev.bgCap || 0) - getShelfUsedByBucket("bg")),
-    rpg: Math.max(0, (ev.rpgCap || 0) - getShelfUsedByBucket("rpg"))
-  };
   let moved = 0;
-  for (const [sku, qty] of Object.entries(S.backroom)) {
-    if (qty <= 0) continue;
-    const it = parseSku(sku);
-    if (!it) continue;
-    const b = it.game === "bg" ? "bg" : it.game === "rpg" ? "rpg" : "tcg";
-    if (caps[b] > 0) {
-      const take = Math.min(qty, caps[b]);
-      S.backroom[sku] -= take;
-      S.shelf[sku] = (S.shelf[sku] || 0) + take;
-      caps[b] -= take;
-      moved += take;
-    }
-  }
-  if (!silent) showToast(moved > 0 ? `📦 Stocked ${moved} items onto shelves!` : "Shelves are full (or build Board/RPG shelves in Layout)!");
+  (S.grid?.items || []).forEach(it => {
+    const def = GRID_ITEM_BY_ID[it.id];
+    if (!isDisplayShelfDef(def)) return;
+    ensureFixtureSlots(it).forEach((sl, idx) => {
+      if (sl.sku) moved += refillSlotFromBackroom(it.uid, idx, true);
+    });
+  });
+  syncGlobalShelfFromGrid(S);
+  if (!silent) showToast(moved > 0 ? `📦 Refilled ${moved} item${moved > 1 ? "s" : ""} across pinned shelves!` : "All pinned shelves are full (tap any shelf on the map to assign new products)!");
   saveState();
   renderAll();
 }
@@ -4850,6 +5440,8 @@ function runAutoStaffMorning() {
 function openShopDay() {
   if (S.phase !== "morning") return;
   S.phase = "open";
+  UI.simPaused = false;
+  UI.shelfModalAutoPaused = false;
   S.dailyLog = [];
   UI.simHour = 10;
   UI.shiftStats = { pokemon: 0, mtg: 0, bg: 0, rpg: 0, acc: 0, singles: 0, online: 0, tables: 0, customers: 0, boxesSold: 0, bgSold: 0, rpgSold: 0 };
@@ -4953,6 +5545,7 @@ function startSimLoop() {
   const ms = UI.simSpeed === 4 ? 300 : UI.simSpeed === 2 ? 600 : 1100;
   UI.simTimer = setInterval(() => {
     if (S.phase !== "open") { clearInterval(UI.simTimer); return; }
+    if (UI.simPaused) return;
     simulateOneHour();
     UI.simHour++;
     if (UI.simHour >= 19) {
@@ -4972,6 +5565,8 @@ function setSimSpeed(spd) {
 
 function skipToClose() {
   if (S.phase !== "open") return;
+  UI.simPaused = false;
+  UI.shelfModalAutoPaused = false;
   clearInterval(UI.simTimer);
   while (UI.simHour < 19) {
     simulateOneHour();
@@ -4999,7 +5594,27 @@ function simulateOneHour() {
   const arrivals = Math.max(1, Math.round((1.80 + Math.random() * 1.75) * trafficBoost));
   rollLiveGridShoppers(arrivals);
 
-  const allShelfSkus = Object.keys(S.shelf).filter(k => S.shelf[k] > 0 && parseSku(k));
+  // Stock Manager Jordan midday auto-refill (tops off pinned shelves below 35% full!)
+  if (S.staff.stocker && S.settings.autoRefillMidday !== false) {
+    let midRefilled = 0;
+    (S.grid?.items || []).forEach(it => {
+      const def = GRID_ITEM_BY_ID[it.id];
+      if (!isDisplayShelfDef(def)) return;
+      ensureFixtureSlots(it).forEach((sl, sIdx) => {
+        if (!sl.sku) return;
+        const maxQ = getSlotMaxQtyForSku(def, sl.sku);
+        if (sl.qty <= Math.floor(maxQ * 0.35) && (S.backroom[sl.sku] || 0) > 0) {
+          midRefilled += refillSlotFromBackroom(it.uid, sIdx, true);
+        }
+      });
+    });
+    if (midRefilled > 0) {
+      S.dailyLog.unshift({ msg: `📦 Jordan restocked ${midRefilled} items mid-shift`, amt: "", hit: false });
+    }
+  }
+
+  const reachStock = getReachableShelfSkuStock(flow.reachableUids);
+  const allShelfSkus = Object.keys(reachStock).filter(k => reachStock[k] > 0 && parseSku(k));
   const tcgShelfSkus = allShelfSkus.filter(k => { const it = parseSku(k); return it && !it.isFlgs; });
   const accShelfSkus = allShelfSkus.filter(k => { const it = parseSku(k); return it && it.game === "acc"; });
 
@@ -5024,9 +5639,10 @@ function simulateOneHour() {
     const it = parseSku(pickSku);
     const preset = S.pricing.acc || 1;
     const buyP = Math.min(0.98, preset <= 0.96 ? 0.96 : preset <= 1.02 ? 0.88 : (0.72 * loc.markupTol * draw.markupTol * flow.markupTol));
-    if (!it || S.shelf[pickSku] <= 0 || Math.random() > buyP) return;
+    if (!it || (reachStock[pickSku] || 0) <= 0 || Math.random() > buyP) return;
     const price = +(getItemLivePrice(pickSku, true) * loyaltyRebate).toFixed(2);
-    S.shelf[pickSku]--;
+    if (consumeFromShopShelves(pickSku, 1, flow.reachableUids) <= 0) return;
+    reachStock[pickSku]--;
     S.cash = +(S.cash + price).toFixed(2);
     UI.shiftStats.acc = (UI.shiftStats.acc || 0) + price;
     S.stats.totalRev += price;
@@ -5089,7 +5705,7 @@ function simulateOneHour() {
     const weighted = [];
     tcgShelfSkus.forEach(sku => {
       const it = parseSku(sku);
-      if (!it || (S.shelf[sku] || 0) <= 0) return;
+      if (!it || (reachStock[sku] || 0) <= 0) return;
       const isBigBox = it.packs >= 24 || (it.col && it.packs > 1);
       if (isBigBox && boxesSold >= maxBoxes) return;
       let w = 1.6;
@@ -5120,17 +5736,20 @@ function simulateOneHour() {
     const preset = S.pricing[picked.it.game] || 1;
     let buyProb = Math.min(0.98, preset <= 0.96 ? 0.95 : preset <= 1.02 ? 0.85 : (0.70 * loc.markupTol * draw.markupTol * flow.markupTol));
     if (picked.isBigBox) buyProb *= Math.min(0.95, 0.70 * loc.highTicketBonus);
-    if (Math.random() <= buyProb && S.shelf[picked.sku] > 0) {
+    const availReach = reachStock[picked.sku] || 0;
+    if (Math.random() <= buyProb && availReach > 0) {
       const unitPrice = +(getItemLivePrice(picked.sku, true) * loyaltyRebate).toFixed(2);
-      const maxPackQty = (picked.it.packs === 1 && unitPrice < 14 && S.shelf[picked.sku] >= 2 && Math.random() < 0.50)
-        ? Math.min(S.shelf[picked.sku], Math.random() < 0.35 ? 3 : 2) : 1;
-      const total = +(unitPrice * maxPackQty).toFixed(2);
-      S.shelf[picked.sku] -= maxPackQty;
+      const maxPackQty = (picked.it.packs === 1 && unitPrice < 14 && availReach >= 2 && Math.random() < 0.50)
+        ? Math.min(availReach, Math.random() < 0.35 ? 3 : 2) : 1;
+      const soldQty = consumeFromShopShelves(picked.sku, maxPackQty, flow.reachableUids);
+      if (soldQty <= 0) continue;
+      reachStock[picked.sku] = Math.max(0, availReach - soldQty);
+      const total = +(unitPrice * soldQty).toFixed(2);
       if (picked.isBigBox) UI.shiftStats.boxesSold = (UI.shiftStats.boxesSold || 0) + 1;
       S.cash = +(S.cash + total).toFixed(2);
       UI.shiftStats[picked.it.game] += total;
       S.stats.totalRev += total;
-      const qtyTxt = maxPackQty > 1 ? ` x${maxPackQty}` : "";
+      const qtyTxt = soldQty > 1 ? ` x${soldQty}` : "";
       const ico = picked.it.game === "pokemon" ? "🃏" : "🧙";
       S.dailyLog.unshift({
         msg: `${ico} ${cust} bought ${picked.it.name}${qtyTxt}`,
@@ -5144,7 +5763,7 @@ function simulateOneHour() {
   // 2B. Independent Designer Board Game & TTRPG Walk-In Hobbyists (Net-New Customers!)
   const maxBg = (loc.maxBgPerDay || 2) + (S.conventionToday ? 2 : 0);
   if (flow.bgCap > 0 && (UI.shiftStats.bgSold || 0) < maxBg) {
-    const bgSkus = allShelfSkus.filter(k => (S.shelf[k] || 0) > 0 && parseSku(k)?.game === "bg");
+    const bgSkus = allShelfSkus.filter(k => (reachStock[k] || 0) > 0 && parseSku(k)?.game === "bg");
     const bgWdMult = wd.dept === "bg" ? wd.mult : wd.dept === "sat_all" ? 1.20 : 1.0;
     const bgEvMult = ev.game === "bg" ? (S.staff.host ? 1.55 : 1.35) : 1.0;
     const bgChance = Math.min(0.85, 0.24 * (S.deptMults.bg || 1) * bgWdMult * bgEvMult * (flow.bgAura || 1) * Math.min(1.4, trafficBoost / 1.15));
@@ -5157,7 +5776,8 @@ function simulateOneHour() {
         const cust = randChoice(CUSTOMER_NAMES);
         UI.shiftStats.customers++;
         const price = +(getItemLivePrice(pickSku, true) * loyaltyRebate).toFixed(2);
-        S.shelf[pickSku]--;
+        if (consumeFromShopShelves(pickSku, 1, flow.reachableUids) <= 0) return;
+        reachStock[pickSku]--;
         UI.shiftStats.bgSold = (UI.shiftStats.bgSold || 0) + 1;
         S.cash = +(S.cash + price).toFixed(2);
         UI.shiftStats.bg = (UI.shiftStats.bg || 0) + price;
@@ -5174,7 +5794,7 @@ function simulateOneHour() {
 
   const maxRpg = (loc.maxRpgPerDay || 2) + (S.conventionToday ? 2 : 0);
   if (flow.rpgCap > 0 && (UI.shiftStats.rpgSold || 0) < maxRpg) {
-    const rpgSkus = allShelfSkus.filter(k => (S.shelf[k] || 0) > 0 && parseSku(k)?.game === "rpg");
+    const rpgSkus = allShelfSkus.filter(k => (reachStock[k] || 0) > 0 && parseSku(k)?.game === "rpg");
     const rpgWdMult = wd.dept === "rpg" ? wd.mult : wd.dept === "sat_all" ? 1.20 : 1.0;
     const rpgEvMult = ev.game === "rpg" ? (S.staff.host ? 1.55 : 1.35) : 1.0;
     const rpgChance = Math.min(0.85, 0.24 * (S.deptMults.rpg || 1) * rpgWdMult * rpgEvMult * (flow.rpgAura || 1) * Math.min(1.4, trafficBoost / 1.15));
@@ -5187,7 +5807,8 @@ function simulateOneHour() {
         const cust = randChoice(CUSTOMER_NAMES);
         UI.shiftStats.customers++;
         const price = +(getItemLivePrice(pickSku, true) * loyaltyRebate).toFixed(2);
-        S.shelf[pickSku]--;
+        if (consumeFromShopShelves(pickSku, 1, flow.reachableUids) <= 0) return;
+        reachStock[pickSku]--;
         UI.shiftStats.rpgSold = (UI.shiftStats.rpgSold || 0) + 1;
         S.cash = +(S.cash + price).toFixed(2);
         UI.shiftStats.rpg = (UI.shiftStats.rpg || 0) + price;
@@ -5234,6 +5855,8 @@ function simulateOneHour() {
 
 function closeShopDay() {
   clearInterval(UI.simTimer);
+  UI.simPaused = false;
+  UI.shelfModalAutoPaused = false;
   S.phase = "after";
   S.stats.daysWorked++;
   const loc = getCurrentLocation();
@@ -5531,17 +6154,15 @@ function orderItem(sku, qty) {
   const total = +(getItemWholesale(sku) * qty).toFixed(2);
   if (S.cash < total) return showToast(`Need ${fmtMoney(total)} cash.`);
   S.cash = +(S.cash - total).toFixed(2);
-  const bucket = it.game === "bg" ? "bg" : it.game === "rpg" ? "rpg" : "tcg";
-  const capMax = bucket === "bg" ? getBgShelfCap() : bucket === "rpg" ? getRpgShelfCap() : getShelfCap();
-  const capFree = Math.max(0, capMax - getShelfUsedByBucket(bucket));
-  const toShelf = Math.min(qty, capFree);
+  const toShelf = addToPinnedShelfSlots(sku, qty);
   const toBack = qty - toShelf;
-  if (toShelf > 0) S.shelf[sku] = (S.shelf[sku] || 0) + toShelf;
   if (toBack > 0) S.backroom[sku] = (S.backroom[sku] || 0) + toBack;
-  if (toShelf === 0 && (bucket === "bg" || bucket === "rpg")) {
-    showToast(`Ordered ${qty}x ${it.name} → Backroom! Build a ${bucket === "bg" ? "Board Game Shelf" : "RPG Bookcase"} in Layout to display.`);
+  if (toShelf > 0 && toBack > 0) {
+    showToast(`Ordered ${qty}x ${it.name} (${toShelf} to pinned shelf, ${toBack} to Backroom)`);
+  } else if (toShelf > 0) {
+    showToast(`Ordered ${qty}x ${it.name} straight onto pinned shelf (-${fmtMoney(total)})`);
   } else {
-    showToast(`Ordered ${qty}x ${it.name} (-${fmtMoney(total)})`);
+    showToast(`Ordered ${qty}x ${it.name} → Backroom! Tap any shelf on the map to stock it.`);
   }
   saveState();
   renderAll();
@@ -5552,7 +6173,7 @@ function moveStockToVault(sku, from = "shelf") {
   if (!it) return;
   if (from === "shelf") {
     if ((S.shelf[sku] || 0) < 1) return;
-    S.shelf[sku]--;
+    consumeFromShopShelves(sku, 1);
   } else {
     if ((S.backroom[sku] || 0) < 1) return;
     S.backroom[sku]--;
@@ -5574,11 +6195,12 @@ function unvaultToShelf(vaultUid) {
   const idx = S.vault.findIndex(v => v.uid === vaultUid);
   if (idx === -1) return;
   const v = S.vault[idx];
-  S.shelf[v.sku] = (S.shelf[v.sku] || 0) + 1;
+  const placed = addToPinnedShelfSlots(v.sku, 1);
+  if (placed === 0) S.backroom[v.sku] = (S.backroom[v.sku] || 0) + 1;
   v.qty--;
   if (v.qty <= 0) S.vault.splice(idx, 1);
   const it = parseSku(v.sku);
-  showToast(`Moved ${it ? it.name : v.sku} to shop shelf!`);
+  showToast(placed ? `Moved ${it ? it.name : v.sku} to pinned shelf!` : `Moved ${it ? it.name : v.sku} to Backroom (tap a shelf to display)!`);
   saveState();
   renderAll();
 }
@@ -5697,12 +6319,12 @@ function hireStaff(id) {
 
 function flashClearanceSale() {
   let raised = 0, sold = 0;
-  for (const [sku, qty] of Object.entries(S.shelf)) {
+  for (const [sku, qty] of Object.entries({ ...S.shelf })) {
     if (qty > 0 && parseSku(sku)) {
       const take = Math.ceil(qty * 0.5);
-      S.shelf[sku] -= take;
-      raised += getItemLivePrice(sku, false) * 0.85 * take;
-      sold += take;
+      const removed = consumeFromShopShelves(sku, take);
+      raised += getItemLivePrice(sku, false) * 0.85 * removed;
+      sold += removed;
     }
   }
   if (sold === 0) return showToast("No shelf stock to clear — order packs or cash out bulk!");
@@ -5735,7 +6357,7 @@ function formatHour(h) { const ampm = h >= 12 ? "PM" : "AM"; const hr = h > 12 ?
 function renderTopbar() {
   const wd = weekdayInfo();
   const phaseLabel = S.phase === "morning" ? "☀️ Morning" :
-                     S.phase === "open" ? `🟢 ${formatHour(UI.simHour)}` : "🌙 After Hours";
+                     S.phase === "open" ? (UI.simPaused ? `⏸ Paused · ${formatHour(UI.simHour)}` : `🟢 ${formatHour(UI.simHour)}`) : "🌙 After Hours";
   const pendingGrades = S.gradingQueue.filter(g => g.done).length;
   const dateLbl = S.settings.sandboxAll ? "All Eras" : formatPrettyDate(S.simDate);
   document.getElementById("topbar").innerHTML = `
@@ -5977,6 +6599,10 @@ function viewLayoutTab() {
               </div>
             </div>
           ` : ""}
+          ${isDisplayShelfDef(selDef) ? (() => {
+            const st = getShelfFixtureStats(selItem);
+            return `<button class="btn xs primary block" style="margin-top:5px;" onclick="openShelfDrawer('${selItem.uid}')">📦 Stock Shelf (${st.usedUnits}/${st.maxUnits || st.maxSpace} · ${st.pinnedCount}/${st.slotCount} slots)</button>`;
+          })() : ""}
           ${selDef.isWindow ? `
             <button class="btn xs amber block" style="margin-top:5px;" onclick="openWindowShowcasePicker()">
               ${flow.winInfo ? `🪟 Change Featured (${esc(flow.winInfo.name)})` : "🪟 Feature Grail Slab or Vaulted Box!"}
@@ -6492,11 +7118,18 @@ function viewShopFloor() {
     shiftCtrl = `
       <div class="clock-bar"><div class="clock-fill" style="width:${pct}%"></div></div>
       <div class="btn-row">
-        <button class="btn sm ${UI.simSpeed===1?'primary':''}" onclick="setSimSpeed(1)">1x</button>
-        <button class="btn sm ${UI.simSpeed===2?'primary':''}" onclick="setSimSpeed(2)">2x</button>
-        <button class="btn sm ${UI.simSpeed===4?'primary':''}" onclick="setSimSpeed(4)">4x</button>
-        <button class="btn sm amber" onclick="skipToClose()">⏩ Close</button>
+        <button class="btn sm ${UI.simPaused ? 'primary' : 'amber'}" style="flex:1.4;" onclick="toggleSimPause()">${UI.simPaused ? "▶ Resume" : "⏸ Pause"}</button>
+        <button class="btn sm ${!UI.simPaused && UI.simSpeed===1?'primary':''}" onclick="setSimSpeed(1)">1x</button>
+        <button class="btn sm ${!UI.simPaused && UI.simSpeed===2?'primary':''}" onclick="setSimSpeed(2)">2x</button>
+        <button class="btn sm ${!UI.simPaused && UI.simSpeed===4?'primary':''}" onclick="setSimSpeed(4)">4x</button>
+        <button class="btn sm" onclick="skipToClose()">⏩</button>
       </div>
+      ${UI.simPaused ? `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:7px;padding:6px 9px;border-radius:10px;background:var(--accent2-light);border:1px solid var(--accent2);font-size:11.5px;font-weight:800;">
+          <span>⏸ Paused — tap any shelf below to stock/refill!</span>
+          ${backCount > 0 ? `<button class="btn xs primary" onclick="autoFillShelves()">📦 Refill All</button>` : ""}
+        </div>
+      ` : ""}
     `;
   } else {
     const nextDate = addDaysToIso(S.simDate, S.settings.daysPerShift || 7);
@@ -6611,7 +7244,10 @@ function viewShopFloor() {
         </div>
       </div>
       ${shiftCtrl}
-      ${S.phase === "open" ? `<div style="margin-top:8px;">${renderGridBoardHtml(false)}</div>` : ""}
+      <div style="margin-top:8px;">
+        <div class="list-meta" style="margin-bottom:3px;font-size:10.5px;">👆 Tap any shelf on the map to assign products or refill stock!</div>
+        ${renderGridBoardHtml(false)}
+      </div>
     </div>
 
     ${promptHtml}
@@ -6983,7 +7619,7 @@ function viewStockManager() {
           <div class="card-title">Shelves &amp; Backroom Inventory</div>
           <div class="card-sub">🪵 Cards/Acc: ${getShelfUsed()}/${getShelfCap()}${bgCap ? ` · 🎲 BG: ${getShelfUsedByBucket("bg")}/${bgCap}` : ""}${rpgCap ? ` · 📖 RPG: ${getShelfUsedByBucket("rpg")}/${rpgCap}` : ""}</div>
         </div>
-        <button class="btn xs primary" onclick="autoFillShelves()">Auto-Fill</button>
+        <button class="btn xs primary" onclick="autoFillShelves()">Refill Pinned</button>
       </div>
       ${rows.length ? rows.map(sku => {
         const it = parseSku(sku);
@@ -7657,7 +8293,7 @@ function viewManage() {
               const locked = !S.settings.sandboxAll && (S.repLevel || 1) < (st.minRep || 1);
               return `<button class="btn xs ${locked?'':'primary'}" onclick="hireStaff('${st.id}')" ${locked?'disabled':''}>${locked ? `🔒 Lv.${st.minRep}` : `Hire ${fmtMoney(st.hire)}`}</button>`;
             })() :
-              (st.id === "stocker" ? `<button class="btn xs ${S.settings.autoReorder?'amber':''}" onclick="S.settings.autoReorder=!S.settings.autoReorder;saveState();renderMain()">Auto-Buy: ${S.settings.autoReorder?'ON':'OFF'}</button>` : `<span class="badge green">Active</span>`)}
+              (st.id === "stocker" ? `<div style="display:flex;gap:4px;"><button class="btn xs ${S.settings.autoRefillMidday!==false?'primary':''}" onclick="S.settings.autoRefillMidday=(S.settings.autoRefillMidday===false);saveState();renderMain()">Midday: ${S.settings.autoRefillMidday!==false?'ON':'OFF'}</button><button class="btn xs ${S.settings.autoReorder?'amber':''}" onclick="S.settings.autoReorder=!S.settings.autoReorder;saveState();renderMain()">Buy: ${S.settings.autoReorder?'ON':'OFF'}</button></div>` : `<span class="badge green">Active</span>`)}
           </div>
         `;
       }).join("")}
@@ -7718,7 +8354,15 @@ function closeModal() {
   UI.auctionSession = null;
   UI.draftSession = null;
   UI.metaInspect = null;
+  const wasShelfModal = !!UI.shelfModalUid;
+  UI.shelfModalUid = null;
+  UI.shelfPickSlot = null;
+  if (UI.shelfModalAutoPaused) {
+    UI.simPaused = false;
+    UI.shelfModalAutoPaused = false;
+  }
   document.getElementById("modal-root").innerHTML = "";
+  if (wasShelfModal) { renderTopbar(); renderMain(); }
 }
 
 function openOnboardingModal(editing = false) {
