@@ -807,6 +807,28 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
   border: 1px solid var(--border);
 }
 
+
+/* Tabletop Theme Curation: Specialist vs Variety & Themed Sections (v3.8) */
+.g-tile.shelf-themed {
+  box-shadow: 0 0 0 1.8px #eab308 inset, 0 0 7px rgba(234,179,8,0.42);
+}
+.g-dept-tag.themed {
+  background: linear-gradient(135deg, #b45309, #eab308);
+  color: #fff;
+}
+.theme-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 800;
+  background: var(--bg2); color: var(--ink); border: 1px solid var(--border);
+}
+.cur-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.cur-box {
+  background: var(--card2); border: 1.5px solid var(--border);
+  border-radius: 12px; padding: 8px 9px;
+}
+.cur-box.spec { border-color: #eab308; background: var(--accent2-light); }
+.cur-box.var { border-color: var(--accent); background: var(--accent-light); }
+
 </style>
 </head>
 <body class="on-start">
@@ -820,7 +842,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.7";
+const APP_VERSION = "v3.8";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1522,7 +1544,9 @@ const TROPHIES = [
   { id:"grid_s_rank", name:"Feng Shui Shopkeeper", icon:"🗺️", desc:"Design a storefront floorplan with Grade S (88+) Flow Rating.", check:s => evaluateShopFloorplan(s).score >= 88 },
   { id:"grid_expand", name:"Blueprint Architect", icon:"📐", desc:"Expand your storefront floorplan at least twice.", check:s => (s.stats.gridExpansions || 0) >= 2 },
   { id:"box_dealer", name:"Authorized Box Dealer", icon:"🗃️", desc:"Unlock the 36-Pack Booster Box Distributor License.", check:s => !!(s.licenses && s.licenses.boxes) },
-  { id:"full_flgs", name:"True Friendly Local Game Store", icon:"🎲", desc:"Unlock both Board Game & TTRPG licenses and place dedicated shelves for each!", check:s => !!(s.licenses?.bg && s.licenses?.rpg && evaluateShopFloorplan(s).bgCap > 0 && evaluateShopFloorplan(s).rpgCap > 0) }
+  { id:"full_flgs", name:"True Friendly Local Game Store", icon:"🎲", desc:"Unlock both Board Game & TTRPG licenses and place dedicated shelves for each!", check:s => !!(s.licenses?.bg && s.licenses?.rpg && evaluateShopFloorplan(s).bgCap > 0 && evaluateShopFloorplan(s).rpgCap > 0) },
+  { id:"theme_specialist", name:"Boutique Specialist", icon:"🎯", desc:"Reach Shop-Wide Specialist status (3+ in-stock titles & 75%+ one theme) in Board Games or TTRPGs!", check:s => { const c = evaluateTabletopCuration(s); return c.bg.path === "specialist" || c.rpg.path === "specialist"; } },
+  { id:"theme_variety", name:"Full-Spectrum FLGS", icon:"🌈", desc:"Reach Shop-Wide Variety status (4+ distinct in-stock themes) in Board Games or TTRPGs!", check:s => { const c = evaluateTabletopCuration(s); return c.bg.path === "variety" || c.rpg.path === "variety"; } }
 ];
 
 // =====================================================================
@@ -3257,6 +3281,19 @@ function renderShelfDrawerModal() {
           </div>
         ` : ""}
 
+        ${(def.isBgShelf || def.isRpgShelf) ? (() => {
+          const sec = getShelfThemeSectionInfo(it);
+          if (!sec) return "";
+          if (sec.active) {
+            return `<div style="font-size:11.5px;font-weight:800;padding:6px 9px;border-radius:10px;background:var(--accent2-light);border:1.5px solid #eab308;margin-bottom:8px;">✨ Themed Shelf Section: <b>${sec.icon} ${esc(sec.genre)}</b> (${sec.count} in-stock titles · +12% theme demand &amp; +2 Vibe!)</div>`;
+          }
+          if (st.slotCount >= 3) {
+            const tm = sec.bestGenre ? getThemeMeta(sec.bestGenre) : null;
+            return `<div style="font-size:11px;font-weight:700;padding:5px 9px;border-radius:10px;background:var(--card2);border:1px solid var(--border);color:var(--muted);margin-bottom:8px;">🎯 ${sec.bestGenre ? `Shelf Progress: <b>${tm.icon} ${esc(sec.bestGenre)} (${sec.bestCnt}/3)</b> — stock ${sec.need} more in-stock title${sec.need>1?'s':''} here for a Themed Section!` : `Tip: Stock 3+ in-stock titles of the same theme on this shelf for a Themed Section (+12% &amp; +2 Vibe)!`}</div>`;
+          }
+          return "";
+        })() : ""}
+
         <div class="btn-row" style="margin-bottom:10px;">
           <button class="btn sm primary" onclick="refillSingleShelf('${it.uid}')">📦 Refill Pinned</button>
           <button class="btn sm amber" onclick="autoAssignEmptyShelfSlots('${it.uid}')">✨ Auto-Stock Empty</button>
@@ -3277,6 +3314,7 @@ function renderShelfDrawerModal() {
                     <span class="badge">Slot ${idx + 1}</span>
                     ${parsed ? `${getSkuIcon(sl.sku)} ${esc(parsed.name)}` : `<span style="color:var(--muted);">Empty Slot</span>`}
                     ${parsed ? `<span class="size-pill">${uSize}u/ea</span>` : ""}
+                    ${(parsed?.flgs?.genre && (parsed.game === "bg" || parsed.game === "rpg")) ? `<span class="theme-pill">${getThemeMeta(parsed.flgs.genre).icon} ${esc(parsed.flgs.genre)}</span>` : ""}
                   </div>
                   <div class="list-meta" style="margin-top:2px;">
                     ${parsed
@@ -3300,7 +3338,7 @@ function renderShelfDrawerModal() {
                       return `
                         <div class="list-row" style="padding:5px 0;">
                           <div class="list-left">
-                            <div style="font-weight:700;font-size:12px;">${getSkuIcon(opt.sku)} ${esc(opt.parsed.name)} <span class="size-pill">${sz}u · max ${sMax}</span></div>
+                            <div style="font-weight:700;font-size:12px;">${getSkuIcon(opt.sku)} ${esc(opt.parsed.name)} <span class="size-pill">${sz}u · max ${sMax}</span>${(opt.parsed.flgs?.genre && (opt.parsed.game === "bg" || opt.parsed.game === "rpg")) ? ` <span class="theme-pill">${getThemeMeta(opt.parsed.flgs.genre).icon} ${esc(opt.parsed.flgs.genre)}</span>` : ""}</div>
                             <div class="list-meta">Backroom: <b>${opt.qty}</b> · Mkt ${fmtMoney(getItemLivePrice(opt.sku, false))}</div>
                           </div>
                           <button class="btn xs primary" onclick="assignSkuToShelfSlot('${it.uid}',${idx},'${opt.sku}')">Put Here</button>
@@ -3331,6 +3369,240 @@ function toggleSimPause() {
   if (UI.tab === "shop") renderMain();
   showToast(UI.simPaused ? "⏸ Shift Paused — tap any shelf on the map to refill!" : "▶ Shift Resumed!");
 }
+
+// =====================================================================
+// TABLETOP THEME CURATION ENGINE: SPECIALIST vs VARIETY & THEMED SHELVES (v3.8)
+// =====================================================================
+const TABLETOP_THEME_META = {
+  // Board Games (9 Themes)
+  "Euro Strategy":     { icon: "⚙️", short: "EURO" },
+  "Dungeon & Ameri":   { icon: "⚔️", short: "DUNG" },
+  "Sci-Fi & Space":    { icon: "🚀", short: "SCIFI" },
+  "War & History":     { icon: "🛡️", short: "WAR" },
+  "Co-Op & Survival":  { icon: "🤝", short: "COOP" },
+  "Deckbuilder":       { icon: "🃏", short: "DECK" },
+  "Party & Social":    { icon: "🎉", short: "PRTY" },
+  "Abstract & Family": { icon: "🧩", short: "FAM" },
+  "Vintage Classic":   { icon: "🕰️", short: "VINT" },
+  // Tabletop RPGs (7 Themes)
+  "Classic Fantasy":    { icon: "🐉", short: "FANT" },
+  "Horror & Cosmic":    { icon: "🕯️", short: "HORR" },
+  "Sci-Fi & Cyberpunk": { icon: "🤖", short: "CYBR" },
+  "Gothic & Urban":     { icon: "🦇", short: "GOTH" },
+  "OSR & Indie":        { icon: "🗝️", short: "OSR" },
+  "Tactical & Action":  { icon: "⚡", short: "TACT" },
+  "Universal & Pulp":   { icon: "🧭", short: "PULP" }
+};
+
+function getThemeMeta(genre) {
+  return TABLETOP_THEME_META[genre] || { icon: "🏷️", short: String(genre || "THM").slice(0, 4).toUpperCase() };
+}
+
+function getShelfThemeSectionInfo(it) {
+  if (!it) return null;
+  const def = GRID_ITEM_BY_ID[it.id];
+  if (!def || (!def.isBgShelf && !def.isRpgShelf)) return null;
+  const gameKey = def.isBgShelf ? "bg" : "rpg";
+  const slots = ensureFixtureSlots(it);
+  const genreSkus = {};
+  slots.forEach(sl => {
+    if (!sl.sku || sl.qty < 1) return; // Must have >= 1 copy physically in stock!
+    const x = FLGS_BY_SKU[sl.sku];
+    if (!x || x.game !== gameKey || !x.genre) return;
+    if (!genreSkus[x.genre]) genreSkus[x.genre] = new Set();
+    genreSkus[x.genre].add(sl.sku);
+  });
+  let bestGenre = null, bestCnt = 0;
+  Object.entries(genreSkus).forEach(([gn, setObj]) => {
+    if (setObj.size > bestCnt) { bestGenre = gn; bestCnt = setObj.size; }
+  });
+  if (!bestGenre) return { active: false, game: gameKey, bestGenre: null, bestCnt: 0, need: 3 };
+  const tm = getThemeMeta(bestGenre);
+  return {
+    active: bestCnt >= 3,
+    game: gameKey,
+    genre: bestGenre,
+    count: bestCnt,
+    icon: tm.icon,
+    short: tm.short,
+    bestGenre,
+    bestCnt,
+    need: Math.max(0, 3 - bestCnt)
+  };
+}
+
+function evaluateTabletopCuration(st = S, reachableUids = null) {
+  const emptyDept = (game) => ({
+    game, path: "none", tier: 0, label: "Standard Selection", icon: game === "bg" ? "🎲" : "📖",
+    topGenre: null, topCount: 0, topShare: 0, distinctTitles: 0, distinctThemes: 0,
+    tier2VarietyTarget: 6, themedShelfCount: 0, themeDemandBoosts: {},
+    demandMult: 1.0, markupMult: 1.0, accBonus: 0, repBonus: 0,
+    extraDailyCap: 0, tableMult: 1.0, trafficMult: 1.0, vibe: 0,
+    summary: "Stock 3+ same-theme titles (75%+) to Specialize, or 4+ themes for Variety!"
+  });
+
+  if (!st || !st.grid) {
+    return { bg: emptyDept("bg"), rpg: emptyDept("rpg"), shelfSections: {}, totalVibe: 0, trafficMult: 1.0, tableMult: 1.0 };
+  }
+
+  const shelfSections = {};
+  const perDept = {
+    bg:  { skuSet: new Set(), genreSkus: {}, themeSectionCounts: {}, themedShelfCount: 0 },
+    rpg: { skuSet: new Set(), genreSkus: {}, themeSectionCounts: {}, themedShelfCount: 0 }
+  };
+
+  (st.grid.items || []).forEach(it => {
+    if (reachableUids && !reachableUids.has(it.uid)) return;
+    const def = GRID_ITEM_BY_ID[it.id];
+    if (!def || (!def.isBgShelf && !def.isRpgShelf)) return;
+    const gKey = def.isBgShelf ? "bg" : "rpg";
+    const bucket = perDept[gKey];
+
+    // Check per-shelf themed section (3+ distinct in-stock titles of same theme on ONE shelf)
+    const sec = getShelfThemeSectionInfo(it);
+    if (sec && sec.active) {
+      shelfSections[it.uid] = sec;
+      bucket.themedShelfCount++;
+      bucket.themeSectionCounts[sec.genre] = (bucket.themeSectionCounts[sec.genre] || 0) + 1;
+    }
+
+    // Aggregate shop-wide distinct in-stock titles (strictly qty >= 1 per slot!)
+    ensureFixtureSlots(it).forEach(sl => {
+      if (!sl.sku || sl.qty < 1) return;
+      const x = FLGS_BY_SKU[sl.sku];
+      if (!x || x.game !== gKey || !x.genre) return;
+      bucket.skuSet.add(sl.sku);
+      if (!bucket.genreSkus[x.genre]) bucket.genreSkus[x.genre] = new Set();
+      bucket.genreSkus[x.genre].add(sl.sku);
+    });
+  });
+
+  // Compute how many distinct themes are released by current date so Tier 2 Variety works in 1999 too!
+  const refIso = st.settings?.sandboxAll ? (CATALOG_META?.builtAt || "2026-12-31") : (st.simDate || "1999-01-15");
+  const availGenres = { bg: new Set(), rpg: new Set() };
+  FLGS_CATALOG.forEach(x => {
+    if ((x.game === "bg" || x.game === "rpg") && x.genre && (st.settings?.sandboxAll || x.date <= refIso)) {
+      availGenres[x.game].add(x.genre);
+    }
+  });
+
+  const buildDept = (gKey) => {
+    const out = emptyDept(gKey);
+    const b = perDept[gKey];
+    out.distinctTitles = b.skuSet.size;
+    out.distinctThemes = Object.keys(b.genreSkus).length;
+    out.themedShelfCount = b.themedShelfCount;
+    out.tier2VarietyTarget = Math.max(5, Math.min(6, availGenres[gKey].size || 6));
+
+    // Per-shelf section bonuses: +12% demand per matching themed shelf (cap +36%), +2 Vibe each (cap +6)
+    Object.entries(b.themeSectionCounts).forEach(([gn, cnt]) => {
+      out.themeDemandBoosts[gn] = +(Math.min(0.36, cnt * 0.12)).toFixed(2);
+    });
+    const sectionVibe = Math.min(6, b.themedShelfCount * 2);
+
+    let topGenre = null, topCount = 0;
+    Object.entries(b.genreSkus).forEach(([gn, sObj]) => {
+      if (sObj.size > topCount) { topGenre = gn; topCount = sObj.size; }
+    });
+    out.topGenre = topGenre;
+    out.topCount = topCount;
+    out.topShare = out.distinctTitles > 0 ? +(topCount / out.distinctTitles).toFixed(3) : 0;
+
+    // Shop-Wide Mutually Exclusive Identity: Specialist (3+ titles & 75%+ share) OR Variety (4+ distinct themes)
+    if (topCount >= 3 && out.topShare >= 0.75) {
+      const isMaster = (topCount >= 5) || (topCount >= 4 && out.topShare >= 0.999);
+      const tm = getThemeMeta(topGenre);
+      out.path = "specialist";
+      out.tier = isMaster ? 2 : 1;
+      out.icon = tm.icon;
+      out.label = isMaster ? `Master ${topGenre}` : `${topGenre} Specialist`;
+      out.demandMult = isMaster ? 1.30 : 1.18;
+      out.markupMult = isMaster ? 1.20 : 1.12;
+      out.accBonus = isMaster ? 0.20 : 0.12;
+      out.repBonus = isMaster ? 2 : 1;
+      out.vibe = (isMaster ? 8 : 4) + sectionVibe;
+      const pctShare = Math.round(out.topShare * 100);
+      out.summary = `+${Math.round((out.demandMult - 1) * 100)}% demand · +${Math.round((out.markupMult - 1) * 100)}% markup tol · +${Math.round(out.accBonus * 100)}% ${gKey === "rpg" ? "Dice" : "Sleeves"} · +${out.repBonus} Rep (${topCount} titles, ${pctShare}%)`;
+    } else if (out.distinctThemes >= 4) {
+      const isFull = out.distinctThemes >= out.tier2VarietyTarget;
+      out.path = "variety";
+      out.tier = isFull ? 2 : 1;
+      out.icon = "🌈";
+      out.label = isFull ? `Full-Spectrum (${out.distinctThemes} Themes)` : `Variety Shop (${out.distinctThemes} Themes)`;
+      out.extraDailyCap = isFull ? 2 : 1;
+      out.demandMult = isFull ? 1.20 : 1.10;
+      out.tableMult = isFull ? 1.15 : 1.08;
+      out.trafficMult = isFull ? 1.08 : 1.04;
+      out.vibe = (isFull ? 8 : 4) + sectionVibe;
+      out.summary = `+${out.extraDailyCap}/day cap · +${Math.round((out.demandMult - 1) * 100)}% demand · +${Math.round((out.tableMult - 1) * 100)}% Tables · +${Math.round((out.trafficMult - 1) * 100)}% crowd`;
+    } else {
+      out.vibe = sectionVibe;
+      if (out.distinctTitles === 0) {
+        out.summary = "Stock in-stock titles on shelves: 3+ same theme (75%+) = 🎯 Specialist · 4+ themes = 🌈 Variety";
+      } else {
+        const tm = topGenre ? getThemeMeta(topGenre) : null;
+        const specHint = topGenre ? `${tm.icon} ${topCount}/3 ${topGenre} (${Math.round(out.topShare * 100)}%)` : "0/3";
+        out.summary = `🎯 Specialist: ${specHint} (need 3+ & 75%+) · 🌈 Variety: ${out.distinctThemes}/4 themes`;
+      }
+    }
+    return out;
+  };
+
+  const bg = buildDept("bg");
+  const rpg = buildDept("rpg");
+  const totalVibe = bg.vibe + rpg.vibe;
+  const trafficMult = +(bg.trafficMult * rpg.trafficMult).toFixed(3);
+  const tableMult = +(bg.tableMult * rpg.tableMult).toFixed(3);
+  return { bg, rpg, shelfSections, totalVibe, trafficMult, tableMult };
+}
+
+function renderTabletopCurationCardHtml(flow) {
+  if (!flow || (flow.bgCap <= 0 && flow.rpgCap <= 0)) return "";
+  const cur = flow.curation || evaluateTabletopCuration(S, flow.reachableUids);
+  const renderCol = (d, title, cap) => {
+    if (cap <= 0) {
+      return `
+        <div class="cur-box" style="opacity:0.65;">
+          <div style="font-weight:800;font-size:11.5px;">${title}</div>
+          <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">Build a dedicated shelf in Layout to unlock Specialist &amp; Variety paths!</div>
+        </div>
+      `;
+    }
+    const cls = d.path === "specialist" ? "spec" : d.path === "variety" ? "var" : "";
+    const tag = d.path === "specialist"
+      ? `<span class="badge amber">🎯 Tier ${d.tier}</span>`
+      : d.path === "variety"
+      ? `<span class="badge green">🌈 Tier ${d.tier}</span>`
+      : `<span class="badge">${d.distinctTitles} in stock</span>`;
+    return `
+      <div class="cur-box ${cls}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:2px;">
+          <span style="font-weight:800;font-size:11.5px;">${title}</span>
+          ${tag}
+        </div>
+        <div style="font-weight:900;font-size:12px;margin-bottom:2px;">${d.icon} ${esc(d.label)}</div>
+        <div style="font-size:10px;color:var(--muted);line-height:1.3;">${esc(d.summary)}</div>
+        ${d.themedShelfCount > 0 ? `<div style="font-size:10px;font-weight:800;color:var(--accent2);margin-top:3px;">✨ ${d.themedShelfCount} Themed Shelf Section${d.themedShelfCount > 1 ? "s" : ""} (+12% each)</div>` : ""}
+      </div>
+    `;
+  };
+  return `
+    <div class="card" style="padding:10px 11px;">
+      <div class="card-hd" style="margin-bottom:6px;">
+        <div>
+          <div class="card-title" style="font-size:13px;">🎭 Tabletop Shop Identity (Live Stock)</div>
+          <div class="card-sub">Keep 1+ copy in stock per slot to hold your Specialist, Variety &amp; Shelf bonuses!</div>
+        </div>
+        ${cur.totalVibe > 0 ? `<span class="badge green">+${cur.totalVibe} Vibe</span>` : ""}
+      </div>
+      <div class="cur-grid">
+        ${renderCol(cur.bg, "🎲 Board Games", flow.bgCap)}
+        ${renderCol(cur.rpg, "📖 Tabletop RPGs", flow.rpgCap)}
+      </div>
+    </div>
+  `;
+}
+
 
 
 
@@ -3744,7 +4016,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
       pkAura: 1.0, mtgAura: 1.0, oopAura: 1.0, bgAura: 1.0, rpgAura: 1.0, spinnerBonus: 0,
       vaultBonus: 1.0, winInfo: null, winSetId: null, winGame: null, hasWindowCase: false, windowFront: false,
       shelfCap: 80, bgCap: 0, rpgCap: 0, singlesCap: 12, tablesCount: 0,
-      reachableUids: new Set(), blockedCount: 0, walkableSet: new Set(),
+      reachableUids: new Set(), blockedCount: 0, walkableSet: new Set(), curation: evaluateTabletopCuration(null),
       vibe: 0, tips: []
     };
   }
@@ -4004,6 +4276,10 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     tips.push("🪟 Tap your Front Window Showcase to feature a Grail Slab or Vaulted Box!");
   }
 
+  // Tabletop Theme Curation (Per-Shelf Themed Sections + Independent Specialist / Variety Paths!)
+  const curation = evaluateTabletopCuration(st, reachableUids);
+  rawVibe += curation.totalVibe;
+
   // 4. Cosmetics & Vibe Aura (0-20) — Requires 34 raw Vibe + synergies to max out S+
   const vibePts = Math.min(20, Math.round((rawVibe / 34) * 15) + (neonFront ? 2 : 0) + (coolerNearTable ? 1 : 0) + (windowFront && winInfo ? 2 : 0));
   if (vibePts < 12) tips.push("✨ Add Statues, Rugs, Era Posters, or a Window Showcase to climb toward Grade S Vibe!");
@@ -4020,9 +4296,9 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
 
   // Gameplay multipliers derived from Flow Rating + Living Fixtures
   const baseFlowTraf = score >= 95 ? 1.35 : score >= 88 ? 1.26 : score >= 78 ? 1.16 : score >= 65 ? 1.07 : score >= 50 ? 1.00 : 0.88;
-  const trafficMult = +(baseFlowTraf * (neonFront ? 1.08 : 1.0) * (1 + trafficAura) * winTrafficBoost).toFixed(2);
+  const trafficMult = +(baseFlowTraf * (neonFront ? 1.08 : 1.0) * (1 + trafficAura) * winTrafficBoost * curation.trafficMult).toFixed(2);
   const singlesMult = +(1.0 + Math.max(0, score - 55) * 0.0055 + (singlesPrime ? 0.06 : 0) + singlesAura + winSinglesBoost).toFixed(2);
-  const tableMult = +(1.0 + (tableCount > 0 && comfyTables === tableCount ? 0.15 : 0) + (coolerNearTable ? 0.12 : 0) + tableAura + Math.max(0, score - 60) * 0.003).toFixed(2);
+  const tableMult = +((1.0 + (tableCount > 0 && comfyTables === tableCount ? 0.15 : 0) + (coolerNearTable ? 0.12 : 0) + tableAura + Math.max(0, score - 60) * 0.003) * curation.tableMult).toFixed(2);
   const markupTol = +(1.0 + Math.max(0, score - 65) * 0.004).toFixed(2);
   const vaultBonus = +(1.0 + vaultCount * 0.15).toFixed(2);
   const tablesCount = Math.max(tableCount > 0 ? 1 : 0, Math.round(tablesRaw));
@@ -4036,6 +4312,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     hasWindowCase, windowFront, winInfo, winSetId, winGame, winTrafficBoost,
     shelfCap, bgCap, rpgCap, singlesCap, tablesCount,
     reachableUids, blockedCount, walkableSet: visited, cellOwner,
+    curation,
     tips: tips.slice(0, 4)
   };
 }
@@ -4338,6 +4615,7 @@ function renderGridBoardHtml(interactive = true) {
       const isWalked = ev.walkableSet.has(k);
       const isBackRow = y <= Math.floor(g.h * 0.35);
       const isShelfOut = !!(st && st.pinnedCount > 0 && st.usedUnits === 0);
+      const secInfo = (it && ev.curation?.shelfSections) ? ev.curation.shelfSections[it.uid] : null;
 
       let cls = "g-tile";
       if (isDoor) cls += " door-tile";
@@ -4345,6 +4623,7 @@ function renderGridBoardHtml(interactive = true) {
         cls += ` occ cat-${def.styleCat}`;
         if (def.isWindow && ev.winInfo) cls += " has-display";
         if (isShelfOut) cls += " shelf-out";
+        else if (secInfo && secInfo.active) cls += " shelf-themed";
       } else cls += isWalked ? " walked" : " unwalked";
       if (isBackRow && !it && !isDoor) cls += " back-zone";
       if (isSelected) cls += " selected";
@@ -4370,7 +4649,10 @@ function renderGridBoardHtml(interactive = true) {
             const tagInfo = SHELF_TAG_INFO[it.tag || "all"] || SHELF_TAG_INFO.all;
             if (isAnchor && tagInfo.short) inner += `<span class="g-dept-tag ${tagInfo.cls}">${tagInfo.short}</span>`;
           } else if (def.isBgShelf || def.isRpgShelf) {
-            if (isAnchor) inner += `<span class="g-dept-tag ${def.isBgShelf ? "bg" : "rpg"}">${def.isBgShelf ? "BG" : "RPG"}</span>`;
+            if (isAnchor) {
+              if (secInfo && secInfo.active) inner += `<span class="g-dept-tag themed">${secInfo.icon}${secInfo.short}</span>`;
+              else inner += `<span class="g-dept-tag ${def.isBgShelf ? "bg" : "rpg"}">${def.isBgShelf ? "BG" : "RPG"}</span>`;
+            }
           }
           // Real per-shelf fill bar!
           const pct = Math.round(st.ratio * 100);
@@ -5728,10 +6010,12 @@ function simulateOneHour() {
     if (!liveAcc.length) return;
     let attachP = 0.20 + (flow.spinnerBonus || 0);
     if (buyerKind === "rpg") attachP *= 1.80;
+    if (buyerKind === "bg" && flow.curation?.bg?.accBonus) attachP += flow.curation.bg.accBonus;
+    if (buyerKind === "rpg" && flow.curation?.rpg?.accBonus) attachP += flow.curation.rpg.accBonus;
     if (wd.accBoost) attachP *= wd.accBoost;
     if (ev.game === "rpg" && buyerKind === "rpg") attachP *= 1.35;
     if (ev.game === "bg" && buyerKind === "bg") attachP *= 1.25;
-    if (Math.random() >= Math.min(0.75, attachP)) return;
+    if (Math.random() >= Math.min(0.85, attachP)) return;
 
     // Prefer Dice for RPG buyers, Sleeves/Toploaders/Binders for Card & BG buyers
     const preferred = liveAcc.filter(k => {
@@ -5864,13 +6148,15 @@ function simulateOneHour() {
     }
   }
 
-  // 2B. Independent Designer Board Game & TTRPG Walk-In Hobbyists (Net-New Customers!)
-  const maxBg = (loc.maxBgPerDay || 2) + (S.conventionToday ? 2 : 0);
+  // 2B. Independent Designer Board Game & TTRPG Walk-In Hobbyists (Net-New Customers + Specialist/Variety Paths!)
+  const bgCur = flow.curation?.bg || { demandMult: 1, markupMult: 1, extraDailyCap: 0, repBonus: 0, themeDemandBoosts: {}, themedShelfCount: 0 };
+  const maxBg = (loc.maxBgPerDay || 2) + (S.conventionToday ? 2 : 0) + (bgCur.extraDailyCap || 0);
   if (flow.bgCap > 0 && (UI.shiftStats.bgSold || 0) < maxBg) {
     const bgSkus = allShelfSkus.filter(k => (reachStock[k] || 0) > 0 && parseSku(k)?.game === "bg");
     const bgWdMult = wd.dept === "bg" ? wd.mult : wd.dept === "sat_all" ? 1.20 : 1.0;
     const bgEvMult = ev.game === "bg" ? (S.staff.host ? 1.55 : 1.35) : 1.0;
-    const bgChance = Math.min(0.85, 0.24 * (S.deptMults.bg || 1) * bgWdMult * bgEvMult * (flow.bgAura || 1) * Math.min(1.4, trafficBoost / 1.15));
+    const bgSecBoost = 1 + Math.min(0.24, (bgCur.themedShelfCount || 0) * 0.08);
+    const bgChance = Math.min(0.90, 0.24 * (S.deptMults.bg || 1) * bgWdMult * bgEvMult * (flow.bgAura || 1) * bgCur.demandMult * bgSecBoost * Math.min(1.4, trafficBoost / 1.15));
     if (bgSkus.length && Math.random() < bgChance) {
       const wBg = bgSkus.map(sk => {
         const x = FLGS_BY_SKU[sk];
@@ -5879,6 +6165,7 @@ function simulateOneHour() {
           if (x.rank && x.rank <= 100) w *= 1.55;
           else if (x.rank && x.rank <= 350) w *= 1.25;
           if (x.award) w *= 1.20;
+          if (x.genre && bgCur.themeDemandBoosts[x.genre]) w *= (1 + bgCur.themeDemandBoosts[x.genre]);
           if (getFlgsItemStatus(x) === "oop") w *= (0.85 * loc.oopMult * (flow.oopAura || 1.0));
           else if (monthsBetween(x.date, getEffectiveDate()) <= 12) w *= 1.35;
         }
@@ -5889,7 +6176,7 @@ function simulateOneHour() {
       for (const wb of wBg) { br -= wb.w; if (br <= 0) { pickSku = wb.sk; break; } }
       const it = parseSku(pickSku);
       const preset = S.pricing.bg || 1;
-      const buyP = Math.min(0.96, preset <= 0.96 ? 0.94 : preset <= 1.02 ? 0.86 : (0.68 * loc.markupTol * draw.markupTol * flow.markupTol));
+      const buyP = Math.min(0.97, preset <= 0.96 ? 0.94 : preset <= 1.02 ? 0.86 : (0.68 * loc.markupTol * draw.markupTol * flow.markupTol * bgCur.markupMult));
       if (it && Math.random() <= buyP) {
         const cust = randChoice(CUSTOMER_NAMES);
         UI.shiftStats.customers++;
@@ -5904,18 +6191,20 @@ function simulateOneHour() {
           msg: `🎲 ${cust} bought ${it.name}`,
           amt: `+${fmtMoney(price)}`, hit: price >= 65
         });
-        addRep(3);
+        addRep(3 + (bgCur.repBonus || 0));
         tryImpulseAccessory(cust, "bg");
       }
     }
   }
 
-  const maxRpg = (loc.maxRpgPerDay || 2) + (S.conventionToday ? 2 : 0);
+  const rpgCur = flow.curation?.rpg || { demandMult: 1, markupMult: 1, extraDailyCap: 0, repBonus: 0, themeDemandBoosts: {}, themedShelfCount: 0 };
+  const maxRpg = (loc.maxRpgPerDay || 2) + (S.conventionToday ? 2 : 0) + (rpgCur.extraDailyCap || 0);
   if (flow.rpgCap > 0 && (UI.shiftStats.rpgSold || 0) < maxRpg) {
     const rpgSkus = allShelfSkus.filter(k => (reachStock[k] || 0) > 0 && parseSku(k)?.game === "rpg");
     const rpgWdMult = wd.dept === "rpg" ? wd.mult : wd.dept === "sat_all" ? 1.20 : 1.0;
     const rpgEvMult = ev.game === "rpg" ? (S.staff.host ? 1.55 : 1.35) : 1.0;
-    const rpgChance = Math.min(0.85, 0.24 * (S.deptMults.rpg || 1) * rpgWdMult * rpgEvMult * (flow.rpgAura || 1) * Math.min(1.4, trafficBoost / 1.15));
+    const rpgSecBoost = 1 + Math.min(0.24, (rpgCur.themedShelfCount || 0) * 0.08);
+    const rpgChance = Math.min(0.90, 0.24 * (S.deptMults.rpg || 1) * rpgWdMult * rpgEvMult * (flow.rpgAura || 1) * rpgCur.demandMult * rpgSecBoost * Math.min(1.4, trafficBoost / 1.15));
     if (rpgSkus.length && Math.random() < rpgChance) {
       const wRpg = rpgSkus.map(sk => {
         const x = FLGS_BY_SKU[sk];
@@ -5924,6 +6213,7 @@ function simulateOneHour() {
           if (x.rank && x.rank <= 30) w *= 1.55;
           else if (x.rank && x.rank <= 100) w *= 1.25;
           if (x.award) w *= 1.20;
+          if (x.genre && rpgCur.themeDemandBoosts[x.genre]) w *= (1 + rpgCur.themeDemandBoosts[x.genre]);
           if (getFlgsItemStatus(x) === "oop") w *= (0.85 * loc.oopMult * (flow.oopAura || 1.0));
           else if (monthsBetween(x.date, getEffectiveDate()) <= 12) w *= 1.35;
         }
@@ -5934,7 +6224,7 @@ function simulateOneHour() {
       for (const wr of wRpg) { rr -= wr.w; if (rr <= 0) { pickSku = wr.sk; break; } }
       const it = parseSku(pickSku);
       const preset = S.pricing.rpg || 1;
-      const buyP = Math.min(0.96, preset <= 0.96 ? 0.94 : preset <= 1.02 ? 0.86 : (0.68 * loc.markupTol * draw.markupTol * flow.markupTol));
+      const buyP = Math.min(0.97, preset <= 0.96 ? 0.94 : preset <= 1.02 ? 0.86 : (0.68 * loc.markupTol * draw.markupTol * flow.markupTol * rpgCur.markupMult));
       if (it && Math.random() <= buyP) {
         const cust = randChoice(CUSTOMER_NAMES);
         UI.shiftStats.customers++;
@@ -5949,7 +6239,7 @@ function simulateOneHour() {
           msg: `📖 ${cust} bought ${it.name}`,
           amt: `+${fmtMoney(price)}`, hit: price >= 50
         });
-        addRep(3);
+        addRep(3 + (rpgCur.repBonus || 0));
         tryImpulseAccessory(cust, "rpg");
       }
     }
@@ -6800,6 +7090,7 @@ function viewLayoutTab() {
         ${flow.tips.map(t => `<div class="flow-tip-row">${t}</div>`).join("")}
       ` : `<div class="list-meta" style="margin-top:8px;color:var(--accent);font-weight:800;">🌟 Masterpiece Layout! Every zone is dialed in for peak sales!</div>`}
     </div>
+    ${renderTabletopCurationCardHtml(flow)}
 
     ${stashEntries.length ? `
       <div class="card" style="border-color:var(--accent2);background:var(--accent2-light);">
@@ -7320,10 +7611,14 @@ function viewShopFloor() {
     { id:"singles", icon:"💎", name:"Glass Singles & Slabs Case", count: `${caseUsed}/${getCaseCap()}` }
   ];
   if (hasDistLicense("bg") || fl.bgCap > 0 || deptCounts.bg > 0) {
-    depts.push({ id:"bg", icon:"🎲", name:"Designer Board Games", count: `${deptCounts.bg}/${fl.bgCap}` });
+    const bc = fl.curation?.bg;
+    const bTag = bc?.path === "specialist" ? ` · ${bc.icon} ${bc.label}` : bc?.path === "variety" ? ` · 🌈 ${bc.distinctThemes} Themes` : "";
+    depts.push({ id:"bg", icon:"🎲", name:"Designer Board Games", count: `${deptCounts.bg}/${fl.bgCap}${bTag}` });
   }
   if (hasDistLicense("rpg") || fl.rpgCap > 0 || deptCounts.rpg > 0) {
-    depts.push({ id:"rpg", icon:"📖", name:"Tabletop RPG Books", count: `${deptCounts.rpg}/${fl.rpgCap}` });
+    const rc = fl.curation?.rpg;
+    const rTag = rc?.path === "specialist" ? ` · ${rc.icon} ${rc.label}` : rc?.path === "variety" ? ` · 🌈 ${rc.distinctThemes} Themes` : "";
+    depts.push({ id:"rpg", icon:"📖", name:"Tabletop RPG Books", count: `${deptCounts.rpg}/${fl.rpgCap}${rTag}` });
   }
 
   return `
@@ -7383,6 +7678,7 @@ function viewShopFloor() {
         ${renderGridBoardHtml(false)}
       </div>
     </div>
+    ${renderTabletopCurationCardHtml(fl)}
 
     ${promptHtml}
 
