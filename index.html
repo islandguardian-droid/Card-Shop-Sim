@@ -975,7 +975,7 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.14";
+const APP_VERSION = "v3.15";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -3410,6 +3410,7 @@ function refillSlotFromBackroom(itemUid, slotIdx, silent = false) {
   syncGlobalShelfFromGrid(S);
   saveState();
   if (!silent) {
+    if (onTutorialShelfStocked(take)) return take;
     renderTopbar();
     if (UI.shelfModalUid === itemUid) renderShelfDrawerModal();
     else renderMain();
@@ -3417,6 +3418,76 @@ function refillSlotFromBackroom(itemUid, slotIdx, silent = false) {
     showToast(`📦 Restocked +${take} ${p ? (p.short || p.name) : sl.sku}!`);
   }
   return take;
+}
+
+function isSlotReassignable(sl) {
+  return !sl.sku || (sl.qty <= 0 && (S.backroom[sl.sku] || 0) <= 0);
+}
+
+function putBackroomSkuOnShelf(sku) {
+  const parsed = parseSku(sku);
+  if (!parsed) return 0;
+  if ((S.backroom[sku] || 0) <= 0) {
+    showToast("None left in Backroom!");
+    return 0;
+  }
+  const cands = (S.grid?.items || [])
+    .filter(it => canFixtureHoldSku(GRID_ITEM_BY_ID[it.id], sku))
+    .sort((a, b) => {
+      const da = GRID_ITEM_BY_ID[a.id], db = GRID_ITEM_BY_ID[b.id];
+      const sc = (d) => parsed.game === "acc" ? (d.isSpinner ? 0 : d.isCounter ? 1 : 2) : (d.isCounter ? 2 : 0);
+      return sc(da) - sc(db);
+    });
+  if (!cands.length) {
+    const needShelf = parsed.game === "bg" ? "a Board Game Shelf" : parsed.game === "rpg" ? "an RPG Bookcase" : "a Display Shelf";
+    showToast(`Place ${needShelf} in 🗺️ Layout first!`);
+    return 0;
+  }
+  let moved = 0;
+  // Pass 1: top off any already-pinned slot of this SKU
+  for (const it of cands) {
+    if ((S.backroom[sku] || 0) <= 0) break;
+    const def = GRID_ITEM_BY_ID[it.id];
+    const maxQ = getSlotMaxQtyForSku(def, sku);
+    for (const sl of ensureFixtureSlots(it)) {
+      if ((S.backroom[sku] || 0) <= 0) break;
+      if (sl.sku === sku && sl.qty < maxQ) {
+        const pulled = takeFromBackroomStorage(sku, maxQ - sl.qty, S, false);
+        if (pulled.taken > 0) { sl.qty += pulled.taken; moved += pulled.taken; }
+      }
+    }
+  }
+  // Pass 2: claim a blank slot first, then a sold-out (0-stock + 0-backroom) slot
+  if (moved === 0 && (S.backroom[sku] || 0) > 0) {
+    for (const allowSoldOut of [false, true]) {
+      for (const it of cands) {
+        if (moved > 0) break;
+        const def = GRID_ITEM_BY_ID[it.id];
+        const slots = ensureFixtureSlots(it);
+        const targetSl = slots.find(s => allowSoldOut ? isSlotReassignable(s) : !s.sku);
+        if (!targetSl) continue;
+        const maxQ = getSlotMaxQtyForSku(def, sku);
+        const pulled = takeFromBackroomStorage(sku, maxQ, S, false);
+        if (pulled.taken > 0) {
+          targetSl.sku = sku;
+          targetSl.qty = pulled.taken;
+          moved += pulled.taken;
+        }
+      }
+      if (moved > 0) break;
+    }
+  }
+  syncGlobalShelfFromGrid(S);
+  if (moved <= 0) {
+    showToast("All compatible shelf slots are full — tap a shelf on the map to Swap a slot or add another shelf!");
+    return 0;
+  }
+  saveState();
+  if (onTutorialShelfStocked(moved)) return moved;
+  renderAll();
+  if (UI.floorStorageModalUid) renderFloorStorageModal();
+  showToast(`📦 Stocked +${moved} ${parsed.short || parsed.name} onto a display shelf!`);
+  return moved;
 }
 
 function refillSingleShelf(itemUid, silent = false) {
@@ -3427,9 +3498,10 @@ function refillSingleShelf(itemUid, silent = false) {
   slots.forEach((_, idx) => { total += refillSlotFromBackroom(itemUid, idx, true); });
   if (!silent) {
     saveState();
+    if (total > 0 && onTutorialShelfStocked(total)) return total;
     renderAll();
     if (UI.shelfModalUid === itemUid) renderShelfDrawerModal();
-    showToast(total > 0 ? `📦 Refilled ${total} item${total > 1 ? "s" : ""} onto shelf!` : "Pinned slots are full or Backroom is out!");
+    showToast(total > 0 ? `📦 Topped off ${total} item${total > 1 ? "s" : ""} onto shelf!` : "Assigned slots are already full or Backroom is out!");
   }
   return total;
 }
@@ -3456,6 +3528,7 @@ function assignSkuToShelfSlot(itemUid, slotIdx, sku) {
   UI.shelfPickSlot = null;
   syncGlobalShelfFromGrid(S);
   saveState();
+  if (pulled.taken > 0 && onTutorialShelfStocked(pulled.taken)) return;
   renderAll();
   renderShelfDrawerModal();
   const parsed = parseSku(sku);
@@ -3485,23 +3558,30 @@ function autoAssignEmptyShelfSlots(itemUid) {
   if (!it) return;
   const def = GRID_ITEM_BY_ID[it.id];
   const slots = ensureFixtureSlots(it);
-  // First refill existing pinned slots
+  // First top off existing assigned slots that have matching Backroom stock
   let moved = refillSingleShelf(itemUid, true);
-  // Then assign compatible Backroom SKUs not already pinned on this shelf
-  const alreadyHere = new Set(slots.map(s => s.sku).filter(Boolean));
+  // Then fill blank slots AND sold-out slots (0 on shelf & 0 in Backroom) with compatible Backroom stock!
+  const activeHere = new Set(slots.filter(s => s.sku && !isSlotReassignable(s)).map(s => s.sku));
   const bkSkus = Object.keys(S.backroom)
-    .filter(sku => (S.backroom[sku] || 0) > 0 && canFixtureHoldSku(def, sku) && !alreadyHere.has(sku));
-  for (const sl of slots) {
-    if (sl.sku) continue;
-    const nextSku = bkSkus.shift();
-    if (!nextSku) break;
-    sl.sku = nextSku;
-    const maxQ = getSlotMaxQtyForSku(def, nextSku);
-    const pulled = takeFromBackroomStorage(nextSku, maxQ, S, false);
-    if (pulled.taken > 0) { sl.qty = pulled.taken; moved += pulled.taken; }
+    .filter(sku => (S.backroom[sku] || 0) > 0 && canFixtureHoldSku(def, sku) && !activeHere.has(sku))
+    .sort((a, b) => (S.backroom[b] || 0) - (S.backroom[a] || 0));
+  for (const allowSoldOut of [false, true]) {
+    for (const sl of slots) {
+      if (allowSoldOut ? !isSlotReassignable(sl) : !!sl.sku) continue;
+      const nextSku = bkSkus.shift();
+      if (!nextSku) break;
+      const maxQ = getSlotMaxQtyForSku(def, nextSku);
+      const pulled = takeFromBackroomStorage(nextSku, maxQ, S, false);
+      if (pulled.taken > 0) {
+        sl.sku = nextSku;
+        sl.qty = pulled.taken;
+        moved += pulled.taken;
+      }
+    }
   }
   syncGlobalShelfFromGrid(S);
   saveState();
+  if (moved > 0 && onTutorialShelfStocked(moved)) return;
   renderAll();
   renderShelfDrawerModal();
   showToast(moved > 0 ? `✨ Stocked ${moved} item${moved > 1 ? "s" : ""} from Backroom!` : "No compatible Backroom stock available to add.");
@@ -3552,10 +3632,10 @@ function renderShelfDrawerModal() {
 
   // Smart button enable states so players immediately see what each action will do!
   const canTopOff = st.slots.some(sl => sl.sku && sl.qty < getSlotMaxQtyForSku(def, sl.sku) && (S.backroom[sl.sku] || 0) > 0);
-  const alreadyHereSet = new Set(st.slots.map(s => s.sku).filter(Boolean));
-  const hasBlankSlot = st.slots.some(sl => !sl.sku);
-  const hasNewCompatBk = compatibleBk.some(opt => !alreadyHereSet.has(opt.sku));
-  const canFillOpen = canTopOff || (hasBlankSlot && hasNewCompatBk);
+  const activeHereSet = new Set(st.slots.filter(s => s.sku && !isSlotReassignable(s)).map(s => s.sku));
+  const hasOpenSlot = st.slots.some(sl => isSlotReassignable(sl));
+  const hasNewCompatBk = compatibleBk.some(opt => !activeHereSet.has(opt.sku));
+  const canFillOpen = canTopOff || (hasOpenSlot && hasNewCompatBk);
 
   document.getElementById("modal-root").innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
@@ -3607,11 +3687,11 @@ function renderShelfDrawerModal() {
         })() : ""}
 
         <div class="btn-row" style="margin-bottom:10px;">
-          <button class="btn sm primary shelf-act-btn" onclick="refillSingleShelf('${it.uid}')" ${canTopOff ? "" : "disabled"}>
+          <button class="btn sm primary shelf-act-btn" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "stock" && canTopOff ? 'data-tut="spot"' : ""} onclick="refillSingleShelf('${it.uid}')" ${canTopOff ? "" : "disabled"}>
             <span>📦 Top Off Slots</span>
             <span class="shelf-act-sub">Restocks items already assigned here</span>
           </button>
-          <button class="btn sm amber shelf-act-btn" onclick="autoAssignEmptyShelfSlots('${it.uid}')" ${canFillOpen ? "" : "disabled"}>
+          <button class="btn sm amber shelf-act-btn" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "stock" && canFillOpen && !canTopOff ? 'data-tut="spot"' : ""} onclick="autoAssignEmptyShelfSlots('${it.uid}')" ${canFillOpen ? "" : "disabled"}>
             <span>✨ Fill Open Slots</span>
             <span class="shelf-act-sub">Tops off + puts Backroom items in blank slots</span>
           </button>
@@ -3757,6 +3837,7 @@ function renderFloorStorageModal() {
                   <div class="list-meta">Mkt ${fmtMoney(getItemLivePrice(x.sku, false))} · On Sales Floor: <b>${S.shelf[x.sku] || 0}</b></div>
                 </div>
                 <div style="display:flex;gap:4px;flex-shrink:0;">
+                  <button class="btn xs primary" onclick="putBackroomSkuOnShelf('${x.sku}')">📦 Shelf</button>
                   ${canRip ? `<button class="btn xs amber" onclick="closeModal();startRip('${x.sku}','backroom')">✨ Rip</button>` : ""}
                 </div>
               </div>
@@ -6791,6 +6872,8 @@ function renderGridBoardHtml(interactive = true) {
         if (!interactive && gStep === 1 && it && st && st.usedUnits > 0) tileTut = 'data-tut="spot"';
         else if (!interactive && gStep === 4 && UI.simPaused && it && (st || cs)) tileTut = 'data-tut="allow"';
         else if (!interactive && gStep === 6 && getStep6Subphase(S) === "case" && it && cs) tileTut = 'data-tut="spot"';
+        else if (!interactive && gStep === 8 && getStep8Subphase(S) === "stock" && it && st) tileTut = 'data-tut="spot"';
+        else if (!interactive && gStep === 8 && getStep8Subphase(S) === "stock" && it && isStorageRackDef(def)) tileTut = 'data-tut="allow"';
         else if (interactive && gStep === 9 && !getTutState(S).step9Tagged && it && isShelfTaggable(def)) tileTut = 'data-tut="spot"';
       }
       tilesHtml += `<div class="${cls}" ${tileTut} ${clickAttr}>${inner}</div>`;
@@ -7025,6 +7108,7 @@ function defaultState() {
       promoSetId: null,
       step1Opened: false,
       step6CaseInspected: false,
+      step8Ordered: false,
       step9Tagged: false,
       step9Zones: false,
       step10Meta: false,
@@ -7986,34 +8070,37 @@ function autoFillShelves(silent = false, allowAssignEmpty = false) {
           const sc = (d) => parsed.game === "acc" ? (d.isSpinner ? 0 : d.isCounter ? 1 : 2) : (d.isCounter ? 2 : 0);
           return sc(da) - sc(db);
         });
-      for (const it of cands) {
-        if ((S.backroom[sku] || 0) <= 0) break;
-        const def = GRID_ITEM_BY_ID[it.id];
-        const slots = ensureFixtureSlots(it);
-        if (slots.some(s => s.sku === sku)) continue;
-        const emptySl = slots.find(s => !s.sku);
-        if (!emptySl) continue;
-        const maxQ = getSlotMaxQtyForSku(def, sku);
-        const pulled = takeFromBackroomStorage(sku, maxQ, S, false);
-        if (pulled.taken > 0) {
-          emptySl.sku = sku;
-          emptySl.qty = pulled.taken;
-          moved += pulled.taken;
-          assigned += pulled.taken;
+      for (const allowSoldOut of [false, true]) {
+        for (const it of cands) {
+          if ((S.backroom[sku] || 0) <= 0) break;
+          const def = GRID_ITEM_BY_ID[it.id];
+          const slots = ensureFixtureSlots(it);
+          if (slots.some(s => s.sku === sku && s.qty > 0)) continue;
+          const emptySl = slots.find(s => allowSoldOut ? isSlotReassignable(s) : !s.sku);
+          if (!emptySl) continue;
+          const maxQ = getSlotMaxQtyForSku(def, sku);
+          const pulled = takeFromBackroomStorage(sku, maxQ, S, false);
+          if (pulled.taken > 0) {
+            emptySl.sku = sku;
+            emptySl.qty = pulled.taken;
+            moved += pulled.taken;
+            assigned += pulled.taken;
+          }
         }
       }
     }
     syncGlobalShelfFromGrid(S);
   }
 
+  saveState();
+  if (!silent && moved > 0 && onTutorialShelfStocked(moved)) return moved;
   if (!silent) {
     showToast(assigned > 0
       ? `✨ Auto-stocked ${moved} item${moved > 1 ? "s" : ""} from Backroom onto open shelves!`
       : moved > 0
-      ? `📦 Refilled ${moved} item${moved > 1 ? "s" : ""} across pinned shelves!`
-      : "All pinned shelves are full (tap any shelf on the map to assign new products)!");
+      ? `📦 Topped off ${moved} item${moved > 1 ? "s" : ""} across shelves!`
+      : "All shelves are full (tap any shelf on the map to Swap a slot)!");
   }
-  saveState();
   renderAll();
   return moved;
 }
@@ -8081,7 +8168,7 @@ function openShopDay(forceEmpty = false) {
     const caseQty = (S.singles || []).filter(s => s.loc === "case").length;
     const bkQty = Object.values(S.backroom || {}).reduce((a, b) => a + (Number(b) || 0), 0);
 
-    if (reachMainQty === 0 && caseQty === 0) {
+    if (reachMainQty === 0 && (bkQty > 0 || caseQty === 0)) {
       const blockedStock = totalFloorMainQty > 0 && reachMainQty === 0;
       document.getElementById("modal-root").innerHTML = `
         <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
@@ -8927,10 +9014,18 @@ function orderItem(sku, qty) {
   const total = +(getItemWholesale(sku) * qty).toFixed(2);
   if (S.cash < total) return showToast(`Need ${fmtMoney(total)} cash.`);
   S.cash = +(S.cash - total).toFixed(2);
-  const toShelf = addToPinnedShelfSlots(sku, qty);
+  const isTut8Order = activeTutStep(S) === 8 && getStep8Subphase(S) === "order";
+  const toShelf = isTut8Order ? 0 : addToPinnedShelfSlots(sku, qty);
   const toBack = qty - toShelf;
   let bkRes = { binned: 0, toDock: 0 };
   if (toBack > 0) bkRes = addToBackroomStorage(sku, toBack, S);
+  if (isTut8Order) {
+    getTutState(S).step8Ordered = true;
+    saveState();
+    renderAll();
+    showToast(`📦 Ordered ${qty}x ${it.name} → Backroom! Now head to 🏪 Shop → Floor to stock a shelf!`);
+    return;
+  }
   if (toShelf > 0 && toBack > 0) {
     showToast(`Ordered ${qty}x ${it.name} (${toShelf} shelf, ${bkRes.toDock > 0 ? `${bkRes.toDock} Loading Dock` : `${toBack} Backroom`})`);
   } else if (toShelf > 0) {
@@ -8940,7 +9035,6 @@ function orderItem(sku, qty) {
   } else {
     showToast(`Ordered ${qty}x ${it.name} → Backroom! Tap any shelf on the map to stock it.`);
   }
-  if (activeTutStep(S) === 8) { completeTutorialStep(8); return; }
   saveState();
   renderAll();
 }
@@ -9153,8 +9247,8 @@ const TUTORIAL_STEPS = {
        body: "Put a pulled card straight from your Binder into your Glass Case, then tap your 💎 Glass Singles Case on the Floor map to inspect it!" },
   7: { day: "Day 1 · After Hours", title: "Advance to Day 2", reward: 0,
        body: "Your Glass Singles Case is live! Tap 🌅 Next Day on the Shop Floor to advance the 1999 calendar." },
-  8: { day: "Day 2 · Morning", title: "Restock from Distributor", reward: 10,
-       body: "Open 📦 Order → Distributor and order +1 or +5 in-print packs at wholesale (44% off MSRP). Orders top off pinned shelves first, with extras going to Backroom storage." },
+  8: { day: "Day 2 · Morning", title: "Order Packs & Stock Shelves", reward: 10,
+       body: "Buy +1 or +5 packs from Distributor, then head back to the Shop Floor and move them from Backroom storage onto a display shelf!" },
   9: { day: "Day 2 · Morning", title: "Layout Strategy & Zones", reward: 10,
        body: "Open 🏪 Shop → 🗺️ Layout. Tag one card shelf 🃏 PKM or 🧙 MTG for a department boost, then tap 👁️ Zones to see ⚡ Express Restock vs. 🌟 Front Showcase (+15% visibility)." },
   10: { day: "Day 3 · Morning", title: "Meta Watch & Promote Hub", reward: 10,
@@ -9200,7 +9294,7 @@ function getTutState(st = S) {
   if (!st.tutorial) {
     st.tutorial = {
       enabled: false, active: false, step: 11, skipped: true, replayed: false,
-      promoClaimed: true, promoSetId: null, step1Opened: false, step6CaseInspected: false,
+      promoClaimed: true, promoSetId: null, step1Opened: false, step6CaseInspected: false, step8Ordered: false,
       step9Tagged: false, step9Zones: false, step10Meta: false, step10Promote: false,
       milestonesSeen: [], activeMilestone: null
     };
@@ -9235,6 +9329,25 @@ function getStep6Subphase(st = S) {
   const hasTray = (st.singles || []).some(s => s.loc === "tray");
   if (!hasTray && !hasCase && countUniqueBinder(st) > 0) return "binder";
   return "case";
+}
+
+function getStep8Subphase(st = S) {
+  if (activeTutStep(st) !== 8) return null;
+  const t = getTutState(st);
+  return t.step8Ordered ? "stock" : "order";
+}
+
+function onTutorialShelfStocked(movedCount = 0) {
+  if (movedCount <= 0) return false;
+  if (activeTutStep(S) === 8 && getStep8Subphase(S) === "stock") {
+    UI.shelfModalUid = null;
+    UI.floorStorageModalUid = null;
+    UI.shelfPickSlot = null;
+    document.getElementById("modal-root").innerHTML = "";
+    completeTutorialStep(8, "✅ Shelves stocked from Backroom (+$10)! Next: tag a shelf & inspect Zones in Layout!");
+    return true;
+  }
+  return false;
 }
 
 function syncTutorialBodyClass() {
@@ -9294,6 +9407,7 @@ function replayTutorialFromManage() {
   t.step = 1;
   t.step1Opened = false;
   t.step6CaseInspected = false;
+  t.step8Ordered = false;
   t.step9Tagged = false;
   t.step9Zones = false;
   t.step10Meta = false;
@@ -9338,10 +9452,15 @@ function tutorialGoToTarget() {
       switchTab("shop");
     }
   } else if (step === 8) {
-    UI.orderSub = "dist";
-    UI.distStatus = "inprint";
-    if (!["pokemon", "mtg"].includes(UI.distGame)) UI.distGame = "pokemon";
-    switchTab("order");
+    if (getStep8Subphase(S) === "stock") {
+      UI.shopSub = "floor";
+      switchTab("shop");
+    } else {
+      UI.orderSub = "dist";
+      UI.distStatus = "inprint";
+      if (!["pokemon", "mtg"].includes(UI.distGame)) UI.distGame = "pokemon";
+      switchTab("order");
+    }
   } else if (step === 9) {
     UI.shopSub = "layout";
     UI.layoutFloor = "sales";
@@ -9468,6 +9587,8 @@ function renderTutorialBannerHtml() {
       t.step = 7; S.cash = +(S.cash + 10).toFixed(2); saveState();
     } else if (t.step === 7 && S.phase === "morning" && (S.day || 1) >= 2) {
       t.step = 8; saveState();
+    } else if (t.step === 8 && t.step8Ordered && Object.values(S.backroom || {}).reduce((a, b) => a + (Number(b) || 0), 0) === 0) {
+      t.step = 9; S.cash = +(S.cash + 10).toFixed(2); saveState();
     }
   }
 
@@ -9511,7 +9632,13 @@ function renderTutorialBannerHtml() {
         needGoBtn = !(UI.tab === "shop" && UI.shopSub === "floor");
       }
     } else if (step === 8) {
-      needGoBtn = !(UI.tab === "order" && UI.orderSub === "dist");
+      if (getStep8Subphase(S) === "stock") {
+        bodyTxt = "Step 8B: Head to 🏪 Shop → Floor, tap any glowing shelf on the map to stock your new packs from Backroom (or tap 📦 Fill)!";
+        needGoBtn = !(UI.tab === "shop" && UI.shopSub === "floor");
+      } else {
+        bodyTxt = "Step 8A: Open 📦 Order → Distributor and buy +1 or +5 in-print packs at wholesale (44% off MSRP).";
+        needGoBtn = !(UI.tab === "order" && UI.orderSub === "dist");
+      }
     } else if (step === 9) {
       const a = t.step9Tagged ? "✅" : "⬜";
       const b = t.step9Zones ? "✅" : "⬜";
@@ -9612,7 +9739,8 @@ function renderBottomNav() {
     if (tStep === 6 && s6Sub === "binder" && id === "binder") return UI.tab === "binder" ? 'data-tut="allow"' : 'data-tut="spot"';
     if (tStep === 6 && s6Sub === "case" && id === "shop") return UI.tab === "shop" ? 'data-tut="allow"' : 'data-tut="spot"';
     if (tStep === 7 && id === "shop") return UI.tab === "shop" ? 'data-tut="allow"' : 'data-tut="spot"';
-    if (tStep === 8 && id === "order") return UI.tab === "order" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if (tStep === 8 && getStep8Subphase(S) === "order" && id === "order") return UI.tab === "order" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if (tStep === 8 && getStep8Subphase(S) === "stock" && id === "shop") return UI.tab === "shop" ? 'data-tut="allow"' : 'data-tut="spot"';
     if ((tStep === 9 || tStep === 10) && id === "shop") return UI.tab === "shop" ? 'data-tut="allow"' : 'data-tut="spot"';
     if ([1,2,3,4].includes(tStep) && id === "shop") return UI.tab === "shop" ? 'data-tut="allow"' : 'data-tut="spot"';
     return "";
@@ -9747,6 +9875,7 @@ function viewShop() {
     if (!tStep) return "";
     if ([1,2,3,4,7].includes(tStep) && id === "floor") return UI.shopSub === "floor" ? 'data-tut="allow"' : 'data-tut="spot"';
     if (tStep === 6 && getStep6Subphase(S) === "case" && id === "floor") return UI.shopSub === "floor" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if (tStep === 8 && getStep8Subphase(S) === "stock" && id === "floor") return UI.shopSub === "floor" ? 'data-tut="allow"' : 'data-tut="spot"';
     if (tStep === 9 && id === "layout") return UI.shopSub === "layout" ? 'data-tut="allow"' : 'data-tut="spot"';
     if (tStep === 10 && id === "meta" && !tut.step10Meta) return 'data-tut="spot"';
     if (tStep === 10 && id === "promote" && tut.step10Meta && !tut.step10Promote) return 'data-tut="spot"';
@@ -9901,7 +10030,7 @@ function viewLayoutTab() {
           })() : ""}
           ${isDisplayShelfDef(selDef) ? (() => {
             const st = getShelfFixtureStats(selItem);
-            return `<button class="btn xs primary block" style="margin-top:5px;" onclick="openShelfDrawer('${selItem.uid}')">📦 Stock Shelf (${st.usedUnits}/${st.maxUnits || st.maxSpace} · ${st.pinnedCount}/${st.slotCount} slots)</button>`;
+            return `<button class="btn xs primary block" style="margin-top:5px;" ${activeTutStep(S) === 9 ? 'data-tut="allow"' : ""} onclick="openShelfDrawer('${selItem.uid}')">📦 Stock Shelf (${st.usedUnits}/${st.maxUnits || st.maxSpace} · ${st.pinnedCount}/${st.slotCount} slots)</button>`;
           })() : ""}
           ${isSinglesCaseDef(selDef) ? (() => {
             const cs = getGlassCaseFixtureStats(selItem.uid, S);
@@ -10420,7 +10549,7 @@ function viewShopFloor() {
     shiftCtrl = `
       <div class="btn-row">
         <button class="btn primary" ${tStep === 3 ? 'data-tut="spot"' : ""} onclick="openShopDay()">▶ Open Shop (10 AM – 7 PM)</button>
-        ${backCount > 0 ? `<button class="btn" style="flex:0 0 auto" onclick="autoFillShelves(false, true)">📦 Fill</button>` : ""}
+        ${backCount > 0 ? `<button class="btn" style="flex:0 0 auto" ${tStep === 8 && getStep8Subphase(S) === "stock" ? 'data-tut="allow"' : ""} onclick="autoFillShelves(false, true)">📦 Fill</button>` : ""}
       </div>
     `;
   } else if (S.phase === "open") {
@@ -10647,7 +10776,7 @@ function viewOrder() {
              UI.orderSub === "stock" ? viewStockManager() : viewVault();
   return `
     <div class="subtabs">
-      ${subs.map(s => `<button class="pill ${UI.orderSub===s.id?'active':''}" ${activeTutStep(S) === 8 && s.id === "dist" ? (UI.orderSub === "dist" ? 'data-tut="allow"' : 'data-tut="spot"') : ""} onclick="UI.orderSub='${s.id}';renderMain()">${s.label}</button>`).join("")}
+      ${subs.map(s => `<button class="pill ${UI.orderSub===s.id?'active':''}" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" && s.id === "dist" ? (UI.orderSub === "dist" ? 'data-tut="allow"' : 'data-tut="spot"') : ""} onclick="UI.orderSub='${s.id}';renderMain()">${s.label}</button>`).join("")}
     </div>
     ${body}
   `;
@@ -10717,8 +10846,8 @@ function viewDistributor() {
 
   const gamePills = `
     <div class="subtabs">
-      <button class="pill ${UI.distGame==='pokemon'?'active':''}" ${activeTutStep(S) === 8 ? 'data-tut="allow"' : ""} onclick="UI.distGame='pokemon';UI.distSeries='all';UI.distPage=1;renderMain()">🃏 Pokémon (${pkCnt})</button>
-      <button class="pill ${UI.distGame==='mtg'?'active':''}" ${activeTutStep(S) === 8 ? 'data-tut="allow"' : ""} onclick="UI.distGame='mtg';UI.distSeries='all';UI.distPage=1;renderMain()">🧙 Magic (${mtgCnt})</button>
+      <button class="pill ${UI.distGame==='pokemon'?'active':''}" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" ? 'data-tut="allow"' : ""} onclick="UI.distGame='pokemon';UI.distSeries='all';UI.distPage=1;renderMain()">🃏 Pokémon (${pkCnt})</button>
+      <button class="pill ${UI.distGame==='mtg'?'active':''}" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" ? 'data-tut="allow"' : ""} onclick="UI.distGame='mtg';UI.distSeries='all';UI.distPage=1;renderMain()">🧙 Magic (${mtgCnt})</button>
       <button class="pill ${UI.distGame==='acc'?'active':''}" onclick="UI.distGame='acc';UI.distPage=1;renderMain()">🎒 Acc (${accCnt})</button>
       <button class="pill ${UI.distGame==='bg'?'active':''}" onclick="UI.distGame='bg';UI.distGenre='all';UI.distPage=1;renderMain()">🎲 Board (${bgCnt})${hasDistLicense("bg")?"":" 🔒"}</button>
       <button class="pill ${UI.distGame==='rpg'?'active':''}" onclick="UI.distGame='rpg';UI.distGenre='all';UI.distPage=1;renderMain()">📖 RPG (${rpgCnt})${hasDistLicense("rpg")?"":" 🔒"}</button>
@@ -10935,8 +11064,8 @@ function viewDistributor() {
                   </div>
                   ${licensed ? `
                     <div style="display:flex;gap:4px;">
-                      <button class="btn xs primary" ${activeTutStep(S) === 8 ? 'data-tut="spot"' : ""} onclick="orderItem('${sku}',1)">+1</button>
-                      <button class="btn xs" ${activeTutStep(S) === 8 ? 'data-tut="spot"' : ""} onclick="orderItem('${sku}',5)">+5</button>
+                      <button class="btn xs primary" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" ? 'data-tut="spot"' : ""} onclick="orderItem('${sku}',1)">+1</button>
+                      <button class="btn xs" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" ? 'data-tut="spot"' : ""} onclick="orderItem('${sku}',5)">+5</button>
                     </div>
                   ` : `
                     <button class="btn xs amber" onclick="UI.orderSub='licenses';renderMain()">📜 License</button>
@@ -10971,7 +11100,7 @@ function viewStockManager() {
           <div class="card-title">Shelves &amp; Backroom Inventory</div>
           <div class="card-sub">🪵 Cards/Acc: ${getShelfUsed()}/${getShelfCap()}${bgCap ? ` · 🎲 BG: ${getShelfUsedByBucket("bg")}/${bgCap}` : ""}${rpgCap ? ` · 📖 RPG: ${getShelfUsedByBucket("rpg")}/${rpgCap}` : ""}</div>
         </div>
-        <button class="btn xs primary" onclick="autoFillShelves()">Refill Pinned</button>
+        <button class="btn xs primary" onclick="autoFillShelves(false, true)">📦 Fill Shelves</button>
       </div>
       ${rows.length ? rows.map(sku => {
         const it = parseSku(sku);
@@ -10986,6 +11115,7 @@ function viewStockManager() {
               <div class="list-meta">Shelf: <b>${sh}</b> · Backroom: <b>${bk}</b>${hasBackroomAnnex(S) && (S.backroomGrid.dock?.[sku] || 0) > 0 ? ` (<b style="color:var(--accent2);">🚚${S.backroomGrid.dock[sku]} Dock</b>)` : ""} · Mkt ${fmtMoney(getItemLivePrice(sku, false))}</div>
             </div>
             <div style="display:flex;gap:4px;">
+              ${bk > 0 ? `<button class="btn xs primary" onclick="putBackroomSkuOnShelf('${sku}')">📦 Shelf</button>` : ""}
               ${canRip ? `<button class="btn xs amber" onclick="startRip('${sku}','${ripSrc}')">✨ Rip</button>` : ""}
               ${canRip && it.packs === 1 && (sh + bk) >= 2 ? `<button class="btn xs primary" onclick="openMultiRipPicker('${sku}','owned')">📦 X</button>` : ""}
               ${canVault ? `<button class="btn xs" onclick="moveStockToVault('${sku}','${ripSrc}')">🔐</button>` : ""}
