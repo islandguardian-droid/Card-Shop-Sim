@@ -1,0 +1,36 @@
+name: Build Tabletop Catalog (Board Games & TTRPGs)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 6 1 * *'
+
+permissions:
+  contents: write
+
+jobs:
+  build-tabletop:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Build Board Games (Top 1,500) & TTRPGs (~600) JSON
+        run: python scripts/build_tabletop_catalog.py
+
+      - name: Commit updated tabletop catalog
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/boardgames.json data/rpgs.json
+          if git diff --staged --quiet; then
+            echo "No tabletop catalog changes to commit."
+          else
+            git commit -m "Update tabletop catalog (Board Games & TTRPGs)"
+            git push
+          fi
