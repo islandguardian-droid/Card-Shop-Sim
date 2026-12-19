@@ -975,7 +975,7 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.16";
+const APP_VERSION = "v3.17";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -3169,8 +3169,7 @@ function isStorageRackDef(def) {
 function canFixtureHoldSku(def, sku) {
   const it = parseSku(sku);
   if (!def || !it) return false;
-  if (isStorageRackDef(def)) return true; // Backroom storage racks can store any SKU!
-  if (!isDisplayShelfDef(def)) return false;
+  if (!isDisplayShelfDef(def)) return false; // Strictly display shelves — never in-floor storage racks!
   if (def.isBgShelf) return it.game === "bg";
   if (def.isRpgShelf) return it.game === "rpg";
   if (def.isSpinner) return it.game === "acc";
@@ -3285,7 +3284,7 @@ function distributeShelfPoolIntoGrid(st, poolObj) {
     if (rem <= 0) return;
 
     // Order candidate fixtures: Spinner/Counter first for Acc, Aisles/Shelves first for TCG, dedicated for BG/RPG
-    const cands = items.filter(it => canFixtureHoldSku(GRID_ITEM_BY_ID[it.id], sku));
+    const cands = items.filter(it => { const d = GRID_ITEM_BY_ID[it.id]; return isDisplayShelfDef(d) && canFixtureHoldSku(d, sku); });
     cands.sort((a, b) => {
       const da = GRID_ITEM_BY_ID[a.id], db = GRID_ITEM_BY_ID[b.id];
       const scoreDef = (d) => {
@@ -3373,7 +3372,7 @@ function addToPinnedShelfSlots(sku, qty) {
   for (const it of (S.grid?.items || [])) {
     if (left <= 0) break;
     const def = GRID_ITEM_BY_ID[it.id];
-    if (!canFixtureHoldSku(def, sku)) continue;
+    if (!isDisplayShelfDef(def) || !canFixtureHoldSku(def, sku)) continue;
     const maxQ = getSlotMaxQtyForSku(def, sku);
     for (const sl of ensureFixtureSlots(it)) {
       if (left <= 0) break;
@@ -3432,7 +3431,7 @@ function putBackroomSkuOnShelf(sku) {
     return 0;
   }
   const cands = (S.grid?.items || [])
-    .filter(it => canFixtureHoldSku(GRID_ITEM_BY_ID[it.id], sku))
+    .filter(it => { const d = GRID_ITEM_BY_ID[it.id]; return isDisplayShelfDef(d) && canFixtureHoldSku(d, sku); })
     .sort((a, b) => {
       const da = GRID_ITEM_BY_ID[a.id], db = GRID_ITEM_BY_ID[b.id];
       const sc = (d) => parsed.game === "acc" ? (d.isSpinner ? 0 : d.isCounter ? 1 : 2) : (d.isCounter ? 2 : 0);
@@ -6520,7 +6519,7 @@ function tapGridTile(x, y) {
       g.stash.splice(si, 1);
       const newUid = uid();
       const placedIt = { uid: newUid, id: b.id, x, y, rot: b.rot || 0, flip: !!b.flip };
-      ensureFixtureSlots(placedIt);
+      if (isDisplayShelfDef(def)) ensureFixtureSlots(placedIt);
       g.items.push(placedIt);
       if (!g.stash.includes(b.id)) UI.gridBrush = null;
       saveState(); renderAll();
@@ -6531,7 +6530,7 @@ function tapGridTile(x, y) {
     S.cash = +(S.cash - def.cost).toFixed(2);
     const newUid = uid();
     const builtIt = { uid: newUid, id: b.id, x, y, rot: b.rot || 0, flip: !!b.flip };
-    ensureFixtureSlots(builtIt);
+    if (isDisplayShelfDef(def)) ensureFixtureSlots(builtIt);
     g.items.push(builtIt);
     addRep(8);
     // Keep wall/door brush selected for fast multi-tile wall drawing!
@@ -7262,9 +7261,26 @@ function loadState() {
       if (merged.grid.w < curL.startW) merged.grid.w = curL.startW;
       if (merged.grid.h < curL.startH) merged.grid.h = curL.startH;
     }
+    // Rescue any packs previously trapped inside in-floor storage rack .slots (v3.17 fix!)
+    let rescuedTrapped = 0;
+    (merged.grid.items || []).forEach(it => {
+      const def = GRID_ITEM_BY_ID[it.id];
+      if (isStorageRackDef(def) && Array.isArray(it.slots)) {
+        it.slots.forEach(sl => {
+          if (sl && sl.sku && (Number(sl.qty) || 0) > 0 && parseSku(sl.sku)) {
+            const q = Math.round(Number(sl.qty));
+            addToBackroomStorage(sl.sku, q, merged);
+            rescuedTrapped += q;
+          }
+        });
+        delete it.slots;
+      }
+    });
+    if (rescuedTrapped > 0) UI._rescuedTrappedItems = rescuedTrapped;
+
     // Migrate pre-v3.5 saves cleanly: convert global S.shelf into physical per-shelf slots!
-    const hasAnySlots = (merged.grid.items || []).some(it => Array.isArray(it.slots));
-    if (!hasAnySlots) {
+    const hasAnyDisplaySlots = (merged.grid.items || []).some(it => isDisplayShelfDef(GRID_ITEM_BY_ID[it.id]) && Array.isArray(it.slots));
+    if (!hasAnyDisplaySlots) {
       const legacyPool = { ...(merged.shelf || {}) };
       merged.shelf = {};
       distributeShelfPoolIntoGrid(merged, legacyPool);
@@ -12941,7 +12957,19 @@ function renderStartScreen() {
 }
 
 function setStartTheme(th) { S.theme = th; applyTheme(); saveState(); renderStartScreen(); }
-function enterGameFromStart() { UI.onStartScreen = false; renderAll(); window.scrollTo({ top: 0, behavior: "instant" }); }
+function enterGameFromStart() {
+  UI.onStartScreen = false;
+  if (UI._rescuedTrappedItems > 0) {
+    const n = UI._rescuedTrappedItems;
+    UI._rescuedTrappedItems = 0;
+    saveState();
+    renderAll();
+    showToast(`🛟 Rescued ${n} pack${n > 1 ? "s" : ""} into your Backroom Storage — ready to stock on shelves!`);
+  } else {
+    renderAll();
+  }
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
 function returnToStartScreen() {
   if (S.phase === "open") return showToast("Finish or close your current shift before returning to the Title Screen.");
   UI.onStartScreen = true;
