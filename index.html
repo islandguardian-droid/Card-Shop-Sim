@@ -975,7 +975,7 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.15";
+const APP_VERSION = "v3.16";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -9592,16 +9592,28 @@ function renderTutorialBannerHtml() {
     }
   }
 
-  // Day 2 Free Play notice between Step 9 and Step 10 (ungated!)
+  // Day 2 Free Play notice between Step 9 and Step 10 (ungated & phase-aware!)
   if (isTutorialWaitingForDay3(S)) {
+    const phaseTag = S.phase === "morning" ? "Day 2 · Morning"
+      : S.phase === "open" ? "Day 2 · Shift Live"
+      : "Day 2 · After Hours";
+    const phaseMsg = S.phase === "morning"
+      ? `Run your <b>Day 2 shift</b> freely (tap <b>▶ Open Shop</b> on Floor), then advance to <b>Day 3</b> for your final step (+$10)!`
+      : S.phase === "open"
+      ? `Finish your <b>Day 2 shift</b>, then advance to <b>Day 3</b> in After Hours for your final step (+$10)!`
+      : `Day 2 complete! Rip packs or prep anything you like, then tap <b>🌅 Next Day</b> on Floor to start <b>Day 3</b> (+$10 final step)!`;
+    const needFloorBtn = (S.phase === "morning" || S.phase === "after") && !(UI.tab === "shop" && UI.shopSub === "floor");
     return `
       <div class="tut-card freeplay">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div style="min-width:0;">
-            <div style="font-weight:900;font-size:12px;color:var(--accent);">📋 Shopkeeper Checklist · 9/10 Complete (Day 2 Free Play)</div>
-            <div class="list-meta">Open Shop &amp; advance to <b>Day 3</b> for your final checklist step (+$10)!</div>
+            <div style="font-weight:900;font-size:12px;color:var(--accent);">📋 Checklist · 9/10 Done <span class="badge">${phaseTag}</span></div>
+            <div class="list-meta" style="margin-top:2px;">${phaseMsg}</div>
           </div>
-          <button class="btn xs" onclick="skipTutorial()">Skip</button>
+          <div style="display:flex;gap:4px;flex-shrink:0;">
+            ${needFloorBtn ? `<button class="btn xs primary" onclick="UI.shopSub='floor';switchTab('shop')">Floor →</button>` : ""}
+            <button class="btn xs" onclick="skipTutorial()">Skip</button>
+          </div>
         </div>
       </div>
     `;
