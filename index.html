@@ -898,7 +898,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.10";
+const APP_VERSION = "v3.12";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -3530,6 +3530,356 @@ function renderShelfDrawerModal() {
   `;
 }
 
+// =====================================================================
+// GLASS SINGLES CASE INSPECTOR & PER-CASE DISPLAY ENGINE (v3.11)
+// =====================================================================
+function isSinglesCaseDef(def) {
+  return !!(def && (def.isSingles || (def.singlesCap || 0) > 0));
+}
+
+function getSinglesFixtures(st = S) {
+  if (!st || !st.grid || !Array.isArray(st.grid.items)) return [];
+  return st.grid.items.filter(it => isSinglesCaseDef(GRID_ITEM_BY_ID[it.id]));
+}
+
+function syncSinglesCaseAssignments(st = S, releaseOverflow = false) {
+  if (!st || !Array.isArray(st.singles)) return;
+  const fixtures = getSinglesFixtures(st);
+  const capByUid = {};
+  const usedByUid = {};
+  fixtures.forEach(it => {
+    const def = GRID_ITEM_BY_ID[it.id];
+    capByUid[it.uid] = def?.singlesCap || 0;
+    usedByUid[it.uid] = 0;
+  });
+
+  // 1. Clean non-case singles & validate existing caseUid links
+  const unassigned = [];
+  st.singles.forEach(s => {
+    if (s.loc !== "case") {
+      if (s.caseUid) delete s.caseUid;
+      return;
+    }
+    if (s.caseUid && capByUid[s.caseUid] > 0 && usedByUid[s.caseUid] < capByUid[s.caseUid]) {
+      usedByUid[s.caseUid]++;
+    } else {
+      delete s.caseUid;
+      unassigned.push(s);
+    }
+  });
+
+  // 2. Assign unassigned case cards (highest value first!) into open Glass Case fixtures
+  if (unassigned.length && fixtures.length) {
+    unassigned.sort((a, b) => getCardLiveValue(b, b.grade, b.foil) - getCardLiveValue(a, a.grade, a.foil));
+    for (const s of unassigned) {
+      const target = fixtures.find(it => usedByUid[it.uid] < capByUid[it.uid]);
+      if (target) {
+        s.caseUid = target.uid;
+        usedByUid[target.uid]++;
+      }
+    }
+  }
+
+  // 3. Optional safety trim when a case fixture is removed so displayed count never exceeds getCaseCap()
+  if (releaseOverflow) {
+    const maxCap = Math.max(6, 6 + fixtures.reduce((acc, it) => acc + (capByUid[it.uid] || 0), 0));
+    const inCase = st.singles.filter(s => s.loc === "case");
+    if (inCase.length > maxCap) {
+      // Return lowest-value overflow cards cleanly to Singles Tray
+      const overflow = inCase
+        .sort((a, b) => (a.caseUid ? 1 : 0) - (b.caseUid ? 1 : 0) || getCardLiveValue(a, a.grade, a.foil) - getCardLiveValue(b, b.grade, b.foil))
+        .slice(0, inCase.length - maxCap);
+      overflow.forEach(s => { s.loc = "tray"; delete s.caseUid; });
+    }
+  }
+}
+
+function getGlassCaseFixtureStats(itemUid, st = S) {
+  syncSinglesCaseAssignments(st);
+  const it = st?.grid?.items?.find(i => i.uid === itemUid);
+  const def = it ? GRID_ITEM_BY_ID[it.id] : null;
+  if (!it || !isSinglesCaseDef(def)) return null;
+  const cap = def.singlesCap || 0;
+  const cards = (st.singles || [])
+    .filter(s => s.loc === "case" && s.caseUid === itemUid)
+    .sort((a, b) => getCardLiveValue(b, b.grade, b.foil) - getCardLiveValue(a, a.grade, a.foil));
+  const totalVal = cards.reduce((acc, s) => acc + getCardLiveValue(s, s.grade, s.foil), 0);
+  const slabs = cards.filter(s => !!s.grade).length;
+  const ratio = cap > 0 ? Math.min(1, cards.length / cap) : 0;
+  return { cap, count: cards.length, cards, totalVal: +totalVal.toFixed(2), slabs, ratio };
+}
+
+function openSinglesCaseDrawer(itemUid) {
+  syncSinglesCaseAssignments(S);
+  const isAll = itemUid === "all";
+  if (!isAll) {
+    const it = S.grid?.items?.find(i => i.uid === itemUid);
+    if (!it || !isSinglesCaseDef(GRID_ITEM_BY_ID[it.id])) return;
+  }
+  if (S.phase === "open" && !UI.simPaused) {
+    UI.simPaused = true;
+    UI.shelfModalAutoPaused = true;
+  }
+  UI.caseModalUid = itemUid;
+  UI.casePickOpen = false;
+  renderTopbar();
+  renderSinglesCaseModal();
+}
+
+function addSingleToGlassCase(singleUid, itemUid) {
+  syncSinglesCaseAssignments(S);
+  const s = S.singles.find(x => x.uid === singleUid);
+  if (!s) return;
+  const it = S.grid?.items?.find(i => i.uid === itemUid);
+  const def = it ? GRID_ITEM_BY_ID[it.id] : null;
+  if (!it || !isSinglesCaseDef(def)) return;
+  const stats = getGlassCaseFixtureStats(itemUid, S);
+  if (stats.count >= stats.cap) return showToast(`${def.name} is full (${stats.count}/${stats.cap})!`);
+  if (s.loc !== "case" && S.singles.filter(x => x.loc === "case").length >= getCaseCap()) {
+    return showToast("Total Glass Case capacity reached — build another Glass Case in Layout!");
+  }
+  s.loc = "case";
+  s.caseUid = itemUid;
+  saveState();
+  renderAll();
+  renderSinglesCaseModal();
+  showToast(`💎 Displayed ${s.name} in ${def.short || def.name}!`);
+}
+
+function autoFillSpecificGlassCase(itemUid) {
+  syncSinglesCaseAssignments(S);
+  if (itemUid === "all") {
+    autoFillSinglesCase(false);
+    syncSinglesCaseAssignments(S);
+    if (UI.caseModalUid) renderSinglesCaseModal();
+    return;
+  }
+  const it = S.grid?.items?.find(i => i.uid === itemUid);
+  const def = it ? GRID_ITEM_BY_ID[it.id] : null;
+  if (!it || !isSinglesCaseDef(def)) return;
+  const stats = getGlassCaseFixtureStats(itemUid, S);
+  const freeInFixture = Math.max(0, stats.cap - stats.count);
+  const freeTotal = Math.max(0, getCaseCap() - S.singles.filter(x => x.loc === "case").length);
+  let slots = Math.min(freeInFixture, freeTotal);
+  if (slots <= 0) return showToast(`${def.name} is already full!`);
+  const tray = S.singles
+    .filter(s => s.loc === "tray")
+    .sort((a, b) => getCardLiveValue(b, b.grade, b.foil) - getCardLiveValue(a, a.grade, a.foil));
+  let moved = 0;
+  for (const s of tray) {
+    if (slots <= 0) break;
+    s.loc = "case";
+    s.caseUid = itemUid;
+    slots--; moved++;
+  }
+  saveState();
+  renderAll();
+  renderSinglesCaseModal();
+  showToast(moved > 0 ? `✨ Placed ${moved} top hit${moved > 1 ? "s" : ""} into ${def.name}!` : "Your Singles Tray is empty — rip packs or move hits from your Binder!");
+}
+
+function removeSingleFromGlassCase(singleUid) {
+  const s = S.singles.find(x => x.uid === singleUid);
+  if (!s) return;
+  s.loc = "tray";
+  delete s.caseUid;
+  saveState();
+  renderAll();
+  if (UI.caseModalUid) renderSinglesCaseModal();
+  showToast(`📥 Returned ${s.name} to Singles Tray.`);
+}
+
+function quickSellSingleFromCase(singleUid) {
+  quickSellSingle(singleUid);
+  if (UI.caseModalUid) renderSinglesCaseModal();
+}
+
+function consignSingleFromCaseToAuction(singleUid) {
+  const s = S.singles.find(x => x.uid === singleUid);
+  if (s) delete s.caseUid;
+  consignToAuction("single", singleUid);
+  if (UI.caseModalUid) renderSinglesCaseModal();
+}
+
+function postSingleFromCaseToWall(singleUid) {
+  postOwnedSingleToWall(singleUid);
+  if (UI.caseModalUid) renderSinglesCaseModal();
+}
+
+function renderSinglesCaseModal() {
+  syncSinglesCaseAssignments(S);
+  const targetUid = UI.caseModalUid;
+  if (!targetUid) return closeModal();
+
+  const fixtures = getSinglesFixtures(S);
+  const isAll = targetUid === "all";
+  const it = isAll ? null : fixtures.find(i => i.uid === targetUid);
+  if (!isAll && !it) return closeModal();
+  const def = it ? GRID_ITEM_BY_ID[it.id] : null;
+
+  const flow = evaluateShopFloorplan(S);
+  const fz = it ? flow.floorZoneByUid?.[it.uid] : null;
+  const isBlocked = it && !flow.reachableUids.has(it.uid);
+
+  // Check if this specific Glass Case is within 2 tiles of any Checkout Counter (Prime Sightline)
+  let nearCounter = false;
+  if (it && def?.isSingles) {
+    const counterCells = [];
+    (S.grid?.items || []).forEach(ci => {
+      if (GRID_ITEM_BY_ID[ci.id]?.isCounter && flow.reachableUids.has(ci.uid)) {
+        getPlacedCells(ci).forEach(c => counterCells.push(c));
+      }
+    });
+    if (counterCells.length) {
+      nearCounter = getPlacedCells(it).some(([sx, sy]) =>
+        counterCells.some(([cx, cy]) => Math.abs(sx - cx) + Math.abs(sy - cy) <= 2)
+      );
+    }
+  }
+
+  const allCaseCards = S.singles
+    .filter(s => s.loc === "case")
+    .sort((a, b) => getCardLiveValue(b, b.grade, b.foil) - getCardLiveValue(a, a.grade, a.foil));
+  const displayedCards = isAll ? allCaseCards : allCaseCards.filter(s => s.caseUid === it.uid);
+  const counterOverflow = isAll ? [] : allCaseCards.filter(s => !s.caseUid);
+  const curCap = isAll ? getCaseCap() : (def.singlesCap || 0);
+  const totalMkt = displayedCards.reduce((acc, s) => acc + getCardLiveValue(s, s.grade, s.foil), 0);
+  const preset = S.pricing.singles || 1;
+  const presetLbl = preset === 0.95 ? "-5%" : preset === 1.15 ? "+15%" : "Mkt";
+
+  const trayCards = S.singles
+    .filter(s => s.loc === "tray")
+    .sort((a, b) => getCardLiveValue(b, b.grade, b.foil) - getCardLiveValue(a, a.grade, a.foil));
+
+  const renderCardRow = (s) => {
+    const mkt = getCardLiveValue(s, s.grade, s.foil);
+    const shopPrice = +(mkt * preset).toFixed(2);
+    const set = SETS_BY_ID[s.setId];
+    const isWinFeat = S.grid?.windowDisplay?.kind === "single" && S.grid?.windowDisplay?.uid === s.uid;
+    const foilBadge = s.foil ? `<span class="badge rev">${foilLabelForSet(s.setId)}</span>`
+      : (s.rar === "M" ? `<span class="badge mythic">MYTHIC</span>`
+      : s.rar === "H" ? `<span class="badge holo">HOLO</span>` : "");
+    const slabBadge = (s.grade ? `<span class="badge ${s.grade===10?'amber':s.grade===9?'green':''}">Grade ${s.grade}</span>` : "")
+      + (isWinFeat ? ` <span class="badge amber">🪟 Window</span>` : "");
+    const canPost = !(S.postedHitIds || []).includes(`single:${s.uid}`) && ((s.grade && s.grade >= 9) || mkt >= 15);
+    return `
+      <div class="slot-card filled" style="padding:8px 9px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:800;font-size:12.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+              <span class="type-dot dot-${esc(s.type)}"></span>
+              ${cardNameHtml(s)} ${foilBadge} ${slabBadge}
+            </div>
+            <div class="list-meta" style="margin-top:2px;">
+              ${esc(set ? set.short : s.setId)} #${esc(s.num)} · <b style="color:var(--accent);">${fmtMoney(shopPrice)}</b>${preset !== 1 ? ` (${presetLbl})` : ""} ${trendBadgeHtml(s.setId, s.num, s.type, s.name)}
+            </div>
+          </div>
+          <div style="display:flex;gap:4px;flex-shrink:0;">
+            ${canPost ? `<button class="btn xs amber" onclick="postSingleFromCaseToWall('${s.uid}')" title="Post to Wall of Hits (+8 Rep)">📸</button>` : ""}
+            <button class="btn xs" onclick="consignSingleFromCaseToAuction('${s.uid}')" title="Queue for Sunday Auction">🔨</button>
+            <button class="btn xs" onclick="quickSellSingleFromCase('${s.uid}')" title="Quick-Sell (88%)">💵</button>
+            <button class="btn xs" onclick="removeSingleFromGlassCase('${s.uid}')" title="Return to Singles Tray">📥</button>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  const switcherHtml = (fixtures.length > 1 || counterOverflow.length > 0) ? `
+    <div class="subtabs" style="margin-bottom:8px;">
+      ${fixtures.map((fi, idx) => {
+        const fd = GRID_ITEM_BY_ID[fi.id];
+        const fc = allCaseCards.filter(s => s.caseUid === fi.uid).length;
+        return `<button class="pill ${!isAll && fi.uid===it.uid?'active':''}" onclick="UI.caseModalUid='${fi.uid}';UI.casePickOpen=false;renderSinglesCaseModal()">${fd.icon} ${esc(fd.short)} #${idx + 1} (${fc}/${fd.singlesCap})</button>`;
+      }).join("")}
+      <button class="pill ${isAll?'active':''}" onclick="UI.caseModalUid='all';UI.casePickOpen=false;renderSinglesCaseModal()">📋 All (${allCaseCards.length}/${getCaseCap()})</button>
+    </div>
+  ` : "";
+
+  document.getElementById("modal-root").innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <div class="card-hd" style="margin-bottom:6px;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            ${it ? renderMiniShapeHtml(it.id, it.rot || 0, !!it.flip) : `<span style="font-size:24px;">💎</span>`}
+            <div style="min-width:0;">
+              <div class="modal-title" style="font-size:15.5px;margin:0;">${isAll ? "💎 All Glass Singles Cases" : `${def.icon} ${esc(def.name)}`}</div>
+              <div class="card-sub">Displayed: <b>${displayedCards.length}/${curCap}</b> · Value: <b style="color:var(--accent);">${fmtMoney(totalMkt)}</b> · Pricing: <b>${presetLbl}</b></div>
+              ${it ? `
+                <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;">
+                  ${isBlocked ? `<span class="badge red">⛔ Blocked from Door</span>` : ""}
+                  ${fz?.isFrontShowcase ? `<span class="badge amber">🌟 Front Showcase (+8% Singles)</span>` : ""}
+                  ${nearCounter ? `<span class="badge green">💎 Counter Sightline (+6%)</span>` : ""}
+                </div>
+              ` : ""}
+            </div>
+          </div>
+          <button class="btn xs" onclick="closeModal()">✕</button>
+        </div>
+
+        ${S.phase === "open" ? `
+          <div style="font-size:11px;font-weight:800;padding:5px 9px;border-radius:9px;background:var(--accent2-light);color:var(--accent2);margin-bottom:8px;">
+            ⏸ Shift paused while inspecting Glass Case — close drawer to ${UI.shelfModalAutoPaused ? "resume automatically!" : "return to paused floor!"}
+          </div>
+        ` : ""}
+
+        ${switcherHtml}
+
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn sm primary" onclick="autoFillSpecificGlassCase('${targetUid}')" ${(displayedCards.length >= curCap || !trayCards.length) ? "disabled" : ""}>✨ Auto-Fill ${isAll ? "All" : "Case"}</button>
+          ${!isAll ? `<button class="btn sm ${UI.casePickOpen ? "amber" : ""}" onclick="UI.casePickOpen=!UI.casePickOpen;renderSinglesCaseModal()" ${(displayedCards.length >= curCap || !trayCards.length) ? "disabled" : ""}>${UI.casePickOpen ? "Hide Tray" : `+ Add from Tray (${trayCards.length})`}</button>` : ""}
+        </div>
+
+        ${(!isAll && UI.casePickOpen) ? `
+          <div class="card" style="padding:9px 10px;background:var(--card2);border:1.5px solid var(--accent2);margin-bottom:10px;">
+            <div style="font-size:11.5px;font-weight:800;margin-bottom:5px;">📥 Pick from Singles Tray (${trayCards.length} available):</div>
+            <div style="max-height:175px;overflow-y:auto;">
+              ${trayCards.length ? trayCards.slice(0, 25).map(tc => {
+                const v = getCardLiveValue(tc, tc.grade, tc.foil);
+                const tSet = SETS_BY_ID[tc.setId];
+                return `
+                  <div class="list-row" style="padding:5px 0;">
+                    <div class="list-left">
+                      <div style="font-weight:700;font-size:12px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                        <span class="type-dot dot-${esc(tc.type)}"></span>
+                        ${cardNameHtml(tc)} ${tc.foil ? `<span class="badge rev">${foilLabelForSet(tc.setId)}</span>` : ""} ${tc.grade ? `<span class="badge amber">Grade ${tc.grade}</span>` : ""}
+                      </div>
+                      <div class="list-meta">${esc(tSet ? tSet.short : tc.setId)} · <b style="color:var(--accent);">${fmtMoney(v)}</b></div>
+                    </div>
+                    <button class="btn xs primary" onclick="addSingleToGlassCase('${tc.uid}','${it.uid}')">Put Here</button>
+                  </div>
+                `;
+              }).join("") : `<div class="list-meta">Singles Tray is empty!</div>`}
+            </div>
+          </div>
+        ` : ""}
+
+        <div style="max-height:280px;overflow-y:auto;">
+          ${displayedCards.length ? displayedCards.map(renderCardRow).join("") : `
+            <div class="stat-box" style="text-align:center;padding:16px 10px;margin-bottom:8px;">
+              <div style="font-weight:800;font-size:13px;margin-bottom:3px;">💎 Glass Case is Empty</div>
+              <div class="list-meta">${trayCards.length ? `Tap <b>✨ Auto-Fill Case</b> or <b>+ Add from Tray</b> to display your ${trayCards.length} waiting hit${trayCards.length > 1 ? "s" : ""}!` : "Rip packs or move favorite hits from your Binder to fill this Glass Case!"}</div>
+            </div>
+          `}
+        </div>
+
+        ${(!isAll && counterOverflow.length > 0) ? `
+          <div class="list-meta" style="margin-top:6px;padding:6px 8px;border-radius:9px;background:var(--card2);border:1px solid var(--border);">
+            🧾 +${counterOverflow.length} extra displayed card${counterOverflow.length > 1 ? "s" : ""} sitting in base Countertop Showcase (<a href="#" onclick="event.preventDefault();UI.caseModalUid='all';renderSinglesCaseModal()" style="color:var(--accent);font-weight:800;">View All</a>).
+          </div>
+        ` : ""}
+
+        <div class="btn-row" style="margin-top:10px;">
+          ${it ? `<button class="btn sm" onclick="closeModal();UI.shopSub='layout';UI.gridSelectedUid='${it.uid}';switchTab('shop')">🗺️ Edit on Layout</button>` : ""}
+          <button class="btn sm" onclick="closeModal();UI.ripSub='singles';switchTab('rip')">💎 Singles Tab</button>
+          <button class="btn sm primary" onclick="closeModal()">Done</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+
 function toggleSimPause() {
   if (S.phase !== "open") return;
   UI.simPaused = !UI.simPaused;
@@ -4713,18 +5063,7 @@ function viewBackroomLayoutTab() {
         <button class="btn xs ${UI.gridZoom?'primary':''}" onclick="UI.gridZoom=!UI.gridZoom;renderMain()">${UI.gridZoom ? "🔍 Fit" : "🔍 Zoom"}</button>
       </div>
 
-      ${UI.gridZones ? `
-        <div style="font-size:10.5px;font-weight:700;padding:5px 8px;border-radius:9px;background:var(--card2);border:1px solid var(--border);margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap;">
-          <span>⚡ <b>Express</b> (+0 trips · near ${bkUnlocked ? "🚪 BACK" : "storage"})</span>
-          <span>🌟 <b>Front Showcase</b> (+15% visibility · near 🚪 IN)</span>
-        </div>
-      ` : ""}
-      ${UI.movingBackDoor ? `
-        <div class="target-banner" style="margin-bottom:6px;">
-          <span>🚪 Tap any highlighted open tile on the <b>back wall (top row)</b> to move your Backroom Door (${fmtMoney(BACK_DOOR_MOVE_COST)})!</span>
-          <button class="btn xs" onclick="toggleMoveBackDoor()">Cancel</button>
-        </div>
-      ` : UI.gridBrush ? `
+      ${UI.gridBrush ? `
         <div class="target-banner" style="margin-bottom:6px;">
           <div style="display:flex;align-items:center;gap:6px;">
             ${renderMiniShapeHtml(UI.gridBrush.id, UI.gridBrush.rot || 0, !!UI.gridBrush.flip)}
@@ -5123,6 +5462,7 @@ function loadGridBlueprint(slotIdx) {
 
   g.items = newItems;
   g.stash = newStash;
+  syncSinglesCaseAssignments(S, true);
   UI.gridBrush = null;
   UI.gridSelectedUid = null;
   autoFillShelves(true);
@@ -5189,11 +5529,11 @@ function getPlacedCells(item) {
   return getRotatedCells(item.id, item.rot || 0, !!item.flip).map(([dx, dy]) => [item.x + dx, item.y + dy]);
 }
 
-function canPlaceOnGrid(grid, itemId, x, y, rot, ignoreUid = null, flip = false) {
+function canPlaceOnGrid(grid, itemId, x, y, rot, ignoreUid = null, flip = false, stRef = S) {
   const def = GRID_ITEM_BY_ID[itemId];
   if (!def || !grid) return { ok: false, reason: "Invalid fixture." };
   const door = getDoorPos(grid.w, grid.h);
-  const backDoor = getSalesBackDoorPos(grid, S);
+  const backDoor = getSalesBackDoorPos(grid, stRef);
   const cells = getRotatedCells(itemId, rot, !!flip).map(([dx, dy]) => [x + dx, y + dy]);
   const occupied = new Set();
   (grid.items || []).forEach(it => {
@@ -5245,11 +5585,11 @@ function makeStarterGridForState(st) {
   for (let i = 0; i < tableLvs; i++) queue.push({ id: i % 2 === 0 ? "play_table" : "cmd_pod", rot: 0, pref: "back_right" });
   for (let i = 0; i < Math.min(2, vaultLvs); i++) queue.push({ id: "vault_safe", rot: 0, pref: "back_left" });
 
-  autoPlaceFixturesIntoGrid(grid, queue);
+  autoPlaceFixturesIntoGrid(grid, queue, st);
   return grid;
 }
 
-function autoPlaceFixturesIntoGrid(grid, list) {
+function autoPlaceFixturesIntoGrid(grid, list, stRef = S) {
   const door = getDoorPos(grid.w, grid.h);
   const reserveWalk = new Set([
     `${door.x},${door.y}`,
@@ -5265,7 +5605,7 @@ function autoPlaceFixturesIntoGrid(grid, list) {
     for (let y = 0; y < grid.h; y++) {
       for (let x = 0; x < grid.w; x++) {
         for (let rot = 0; rot < 4; rot++) {
-          const chk = canPlaceOnGrid(grid, entry.id, x, y, rot);
+          const chk = canPlaceOnGrid(grid, entry.id, x, y, rot, null, false, stRef);
           if (!chk.ok) continue;
           if (!def.walkable && chk.cells.some(([cx, cy]) => reserveWalk.has(cx + "," + cy))) continue;
           // Score placement for high flow!
@@ -5289,7 +5629,7 @@ function autoPlaceFixturesIntoGrid(grid, list) {
       const trial = { uid: uid(), id: entry.id, x: c.x, y: c.y, rot: c.rot, tag: entry.tag || null };
       grid.items.push(trial);
       // Verify all existing non-wall items remain reachable after placing!
-      const ev = evaluateShopFloorplan({ ...S, grid }, true);
+      const ev = evaluateShopFloorplan({ ...(stRef || {}), grid }, true);
       if (ev.blockedCount === 0) return true;
       grid.items.pop();
     }
@@ -5946,6 +6286,7 @@ function stashPlacedFixture(itemUid) {
   else unloadFixtureToBackroom(it, S);
   g.items.splice(idx, 1);
   S.grid.stash.push(it.id);
+  if (!isBk) syncSinglesCaseAssignments(S, true);
   UI.gridSelectedUid = null;
   saveState(); renderAll();
   showToast(`📦 Stashed ${GRID_ITEM_BY_ID[it.id]?.name || "fixture"} — place it anytime for free!`);
@@ -5963,6 +6304,7 @@ function sellPlacedFixture(itemUid) {
   const refund = def ? +(def.cost * 0.70).toFixed(2) : 0;
   g.items.splice(idx, 1);
   S.cash = +(S.cash + refund).toFixed(2);
+  if (!isBk) syncSinglesCaseAssignments(S, true);
   UI.gridSelectedUid = null;
   saveState(); renderAll();
   showToast(`💵 Sold ${def?.name || "fixture"} for ${fmtMoney(refund)}!`);
@@ -5992,6 +6334,7 @@ function stashAllShopFixtures() {
   if (!confirm(`Clear the floor and move all ${g.items.length} placed fixtures into your free Stash so you can redesign from scratch?`)) return;
   g.items.forEach(it => { unloadFixtureToBackroom(it, S); g.stash.push(it.id); });
   g.items = [];
+  syncSinglesCaseAssignments(S, true);
   UI.gridBrush = null;
   UI.gridSelectedUid = null;
   saveState(); renderAll();
@@ -6060,11 +6403,14 @@ function renderGridBoardHtml(interactive = true) {
     ? `grid-template-columns:repeat(${g.w}, 38px);`
     : `grid-template-columns:repeat(${g.w}, minmax(0, 1fr));`;
 
-  // Precompute real per-fixture stock stats!
+  // Precompute real per-fixture stock stats & Glass Case counts!
+  syncSinglesCaseAssignments(S);
   const statsByUid = {};
+  const caseStatsByUid = {};
   (g.items || []).forEach(it => {
     const d = GRID_ITEM_BY_ID[it.id];
     if (isDisplayShelfDef(d)) statsByUid[it.uid] = getShelfFixtureStats(it);
+    if (isSinglesCaseDef(d)) caseStatsByUid[it.uid] = getGlassCaseFixtureStats(it.uid, S);
   });
 
   const backDoor = ev.backDoor;
@@ -6078,6 +6424,7 @@ function renderGridBoardHtml(interactive = true) {
       const it = ev.cellOwner[k] || null;
       const def = it ? GRID_ITEM_BY_ID[it.id] : null;
       const st = it ? statsByUid[it.uid] : null;
+      const cs = it ? caseStatsByUid[it.uid] : null;
       const fz = it ? ev.floorZoneByUid?.[it.uid] : null;
       const isAnchor = it && it.x === x && it.y === y;
       const isSelected = interactive && it && UI.gridSelectedUid === it.uid;
@@ -6142,6 +6489,16 @@ function renderGridBoardHtml(interactive = true) {
           const pct = Math.round(st.ratio * 100);
           const barCls = pct >= 50 ? "hi" : pct >= 18 ? "mid" : "lo";
           inner += `<div class="g-stock-bar"><div class="g-stock-fill ${barCls}" style="width:${st.usedUnits > 0 ? Math.max(6, pct) : 0}%;"></div></div>`;
+        } else if (cs) {
+          if (isAnchor) {
+            inner = `<span>${iconTxt}</span><span class="g-shelf-cnt ${cs.count === 0 ? "empty" : ""}">${cs.count}/${cs.cap}</span>`;
+          } else {
+            const cPip = cs.slabs > 0 ? "🏆" : cs.count > 0 ? "✨" : "";
+            inner = cPip ? `<span class="g-slot-pips">${cPip}</span>` : `<span>${iconTxt}</span>`;
+          }
+          const cPct = Math.round(cs.ratio * 100);
+          const cBarCls = cPct >= 50 ? "hi" : cPct >= 18 ? "mid" : "lo";
+          inner += `<div class="g-stock-bar"><div class="g-stock-fill ${cBarCls}" style="width:${cs.count > 0 ? Math.max(6, cPct) : 0}%;"></div></div>`;
         } else {
           inner = `<span>${iconTxt}</span>${isAnchor ? `<span class="g-tile-sub">${esc(subTxt)}</span>` : ""}`;
         }
@@ -6161,7 +6518,7 @@ function renderGridBoardHtml(interactive = true) {
         ? `onclick="tapGridTile(${x},${y})"`
         : isBackDoor
         ? `onclick="UI.shopSub='layout';UI.layoutFloor='backroom';renderMain()"`
-        : (it && st ? `onclick="openShelfDrawer('${it.uid}')"` : `onclick="UI.shopSub='layout';renderMain()"`);
+        : (it && st ? `onclick="openShelfDrawer('${it.uid}')"` : (it && cs ? `onclick="openSinglesCaseDrawer('${it.uid}')"` : `onclick="UI.shopSub='layout';renderMain()"`));
       tilesHtml += `<div class="${cls}" ${clickAttr}>${inner}</div>`;
     }
   }
@@ -6285,7 +6642,8 @@ function getItemWholesale(sku) {
 // =====================================================================
 function pickStartDate() {
   // Start in Jan 1999 right as Pokémon Base Set launches alongside MTG Urza's Saga!
-  const firstPk = SETS_LIST.find(s => s.game === "pokemon");
+  const pkSorted = SETS_LIST.filter(s => s.game === "pokemon").sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const firstPk = pkSorted[0];
   if (firstPk && firstPk.date > "1999-01-15" && firstPk.date < "1999-06-01") {
     return firstPk.date;
   }
@@ -6294,9 +6652,11 @@ function pickStartDate() {
 
 function pickInitialStock() {
   const startDate = pickStartDate();
-  const rel = SETS_LIST.filter(s => s.date <= startDate);
-  const pkIn = rel.filter(s => s.game === "pokemon").slice(-2);
-  const mtgIn = rel.filter(s => s.game === "mtg" && monthsBetween(s.date, startDate) <= 24).slice(-2);
+  const rel = SETS_LIST.filter(s => s.date <= startDate).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  let pkIn = rel.filter(s => s.game === "pokemon").slice(-2);
+  if (!pkIn.length) pkIn = SETS_LIST.filter(s => s.game === "pokemon").sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(0, 1);
+  let mtgIn = rel.filter(s => s.game === "mtg" && monthsBetween(s.date, startDate) <= 24).slice(-2);
+  if (!mtgIn.length) mtgIn = rel.filter(s => s.game === "mtg").slice(-2);
 
   const shelf = {};
   const backroom = {};
@@ -6436,6 +6796,8 @@ let UI = {
   simHour: 10,
   shelfModalUid: null,
   bkRackModalUid: null,
+  caseModalUid: null,
+  casePickOpen: false,
   shelfModalAutoPaused: false,
   shelfPickSlot: null,
   shiftStats: null,
@@ -6535,6 +6897,7 @@ function loadState() {
       });
       syncGlobalShelfFromGrid(merged);
     }
+    syncSinglesCaseAssignments(merged);
     if (!merged.news || !merged.news.length) rollMorningNews(merged);
     if (merged.phase === "open") merged.phase = "morning";
     return merged;
@@ -7279,8 +7642,9 @@ function showRipSessionRecap() {
 // =====================================================================
 // DAILY SHIFT SIMULATION ENGINE (PURE POKÉMON + MTG)
 // =====================================================================
-function autoFillShelves(silent = false) {
+function autoFillShelves(silent = false, allowAssignEmpty = false) {
   let moved = 0;
+  // Pass 1: Refill all already-pinned slots first (preserves player shelf curation)
   (S.grid?.items || []).forEach(it => {
     const def = GRID_ITEM_BY_ID[it.id];
     if (!isDisplayShelfDef(def)) return;
@@ -7289,9 +7653,60 @@ function autoFillShelves(silent = false) {
     });
   });
   syncGlobalShelfFromGrid(S);
-  if (!silent) showToast(moved > 0 ? `📦 Refilled ${moved} item${moved > 1 ? "s" : ""} across pinned shelves!` : "All pinned shelves are full (tap any shelf on the map to assign new products)!");
+
+  // Pass 2: If explicitly requested OR the entire sales floor still has 0 stocked items, auto-assign Backroom stock onto open empty slots!
+  const floorTotalNow = Object.values(S.shelf || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+  const bkTotalNow = Object.values(S.backroom || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+  let assigned = 0;
+  if ((allowAssignEmpty || floorTotalNow === 0) && bkTotalNow > 0) {
+    const bkSkus = Object.keys(S.backroom || {})
+      .filter(sku => (S.backroom[sku] || 0) > 0 && parseSku(sku))
+      .sort((a, b) => {
+        const rank = (sk) => { const x = parseSku(sk); return !x ? 9 : x.game === "pokemon" ? 1 : x.game === "mtg" ? 2 : x.game === "acc" ? 3 : 4; };
+        return rank(a) - rank(b) || (S.backroom[b] || 0) - (S.backroom[a] || 0);
+      });
+    const displayFixtures = (S.grid?.items || []).filter(it => isDisplayShelfDef(GRID_ITEM_BY_ID[it.id]));
+    for (const sku of bkSkus) {
+      const parsed = parseSku(sku);
+      if (!parsed) continue;
+      // Prefer Spinner/Counter for Acc, Aisles/Shelves for TCG, dedicated for BG/RPG
+      const cands = displayFixtures
+        .filter(it => canFixtureHoldSku(GRID_ITEM_BY_ID[it.id], sku))
+        .sort((a, b) => {
+          const da = GRID_ITEM_BY_ID[a.id], db = GRID_ITEM_BY_ID[b.id];
+          const sc = (d) => parsed.game === "acc" ? (d.isSpinner ? 0 : d.isCounter ? 1 : 2) : (d.isCounter ? 2 : 0);
+          return sc(da) - sc(db);
+        });
+      for (const it of cands) {
+        if ((S.backroom[sku] || 0) <= 0) break;
+        const def = GRID_ITEM_BY_ID[it.id];
+        const slots = ensureFixtureSlots(it);
+        if (slots.some(s => s.sku === sku)) continue;
+        const emptySl = slots.find(s => !s.sku);
+        if (!emptySl) continue;
+        const maxQ = getSlotMaxQtyForSku(def, sku);
+        const pulled = takeFromBackroomStorage(sku, maxQ, S, false);
+        if (pulled.taken > 0) {
+          emptySl.sku = sku;
+          emptySl.qty = pulled.taken;
+          moved += pulled.taken;
+          assigned += pulled.taken;
+        }
+      }
+    }
+    syncGlobalShelfFromGrid(S);
+  }
+
+  if (!silent) {
+    showToast(assigned > 0
+      ? `✨ Auto-stocked ${moved} item${moved > 1 ? "s" : ""} from Backroom onto open shelves!`
+      : moved > 0
+      ? `📦 Refilled ${moved} item${moved > 1 ? "s" : ""} across pinned shelves!`
+      : "All pinned shelves are full (tap any shelf on the map to assign new products)!");
+  }
   saveState();
   renderAll();
+  return moved;
 }
 
 function autoFillSinglesCase(silent = false) {
@@ -7305,6 +7720,7 @@ function autoFillSinglesCase(silent = false) {
     if (caseFree > 0) { s.loc = "case"; caseFree--; moved++; }
     else if (onlineFree > 0) { s.loc = "online"; onlineFree--; moved++; }
   }
+  syncSinglesCaseAssignments(S);
   if (!silent) showToast(moved > 0 ? `💎 Placed ${moved} top hits into Case/Online!` : "Display is full or tray is empty.");
   saveState();
   renderAll();
@@ -7338,8 +7754,49 @@ function runAutoStaffMorning() {
   if (S.staff.singles) autoFillSinglesCase(true);
 }
 
-function openShopDay() {
+function openShopDay(forceEmpty = false) {
   if (S.phase !== "morning") return;
+  syncGlobalShelfFromGrid(S);
+  if (!forceEmpty) {
+    const flow = evaluateShopFloorplan(S);
+    const reachStock = getReachableShelfSkuStock(flow.reachableUids);
+    const reachMainQty = Object.entries(reachStock).reduce((acc, [sku, q]) => {
+      const it = parseSku(sku);
+      return acc + (it && it.game !== "acc" ? (q || 0) : 0);
+    }, 0);
+    const totalFloorMainQty = Object.entries(S.shelf || {}).reduce((acc, [sku, q]) => {
+      const it = parseSku(sku);
+      return acc + (it && it.game !== "acc" ? (q || 0) : 0);
+    }, 0);
+    const caseQty = (S.singles || []).filter(s => s.loc === "case").length;
+    const bkQty = Object.values(S.backroom || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+
+    if (reachMainQty === 0 && caseQty === 0) {
+      const blockedStock = totalFloorMainQty > 0 && reachMainQty === 0;
+      document.getElementById("modal-root").innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="modal" style="text-align:center;">
+            <div style="font-size:30px;margin-bottom:4px;">${blockedStock ? "🚧" : "📦"}</div>
+            <h2 class="modal-title">${blockedStock ? "Shelves Blocked From Entrance!" : "Your Sales Shelves Are Empty!"}</h2>
+            <p class="card-sub" style="margin:0 0 12px;">
+              ${blockedStock
+                ? `You have <b>${totalFloorMainQty}</b> items on shelves, but shoppers can't reach them from the <b>🚪 IN</b> Front Door! Open a walkable aisle in Layout first.`
+                : bkQty > 0
+                ? `Shoppers won't have any packs or games to buy yet — you have <b>${bkQty}</b> item${bkQty > 1 ? "s" : ""} waiting in your Backroom!`
+                : `You don't have any packs, games, or singles stocked on the sales floor yet!`}
+            </p>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${(!blockedStock && bkQty > 0) ? `<button class="btn primary block" onclick="closeModal();autoFillShelves(false,true);openShopDay(true)">✨ Auto-Stock Shelves &amp; Open Shop!</button>` : ""}
+              <button class="btn amber block" onclick="closeModal();UI.shopSub='layout';UI.layoutFloor='sales';switchTab('shop')">🗺️ ${blockedStock ? "Fix Aisles in Layout" : "Open Floor Layout"}</button>
+              ${(!blockedStock && bkQty === 0) ? `<button class="btn block" onclick="closeModal();UI.orderSub='dist';switchTab('order')">🛒 Order Stock in Distributor</button>` : ""}
+              <button class="btn sm block" onclick="closeModal();openShopDay(true)">Open Doors Anyway</button>
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+  }
   S.phase = "open";
   UI.simPaused = false;
   UI.shelfModalAutoPaused = false;
@@ -8249,6 +8706,8 @@ function setSingleLoc(singleUid, newLoc) {
     saveState(); renderAll(); return;
   }
   s.loc = newLoc;
+  if (newLoc !== "case") delete s.caseUid;
+  syncSinglesCaseAssignments(S);
   saveState();
   renderAll();
 }
@@ -8601,7 +9060,18 @@ function viewLayoutTab() {
         </div>
       </div>
 
-      ${UI.gridBrush ? `
+      ${UI.gridZones ? `
+        <div style="font-size:10.5px;font-weight:700;padding:5px 8px;border-radius:9px;background:var(--card2);border:1px solid var(--border);margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap;">
+          <span>⚡ <b>Express</b> (+0 trips · near ${bkUnlocked ? "🚪 BACK" : "storage"})</span>
+          <span>🌟 <b>Front Showcase</b> (+15% visibility · near 🚪 IN)</span>
+        </div>
+      ` : ""}
+      ${UI.movingBackDoor ? `
+        <div class="target-banner" style="margin-bottom:6px;">
+          <span>🚪 Tap any highlighted open tile on the <b>back wall (top row)</b> to move your Backroom Door (${fmtMoney(BACK_DOOR_MOVE_COST)})!</span>
+          <button class="btn xs" onclick="toggleMoveBackDoor()">Cancel</button>
+        </div>
+      ` : UI.gridBrush ? `
         <div class="target-banner" style="margin-bottom:6px;">
           <div style="display:flex;align-items:center;gap:6px;">
             ${renderMiniShapeHtml(UI.gridBrush.id, UI.gridBrush.rot || 0, !!UI.gridBrush.flip)}
@@ -8646,6 +9116,10 @@ function viewLayoutTab() {
           ${isDisplayShelfDef(selDef) ? (() => {
             const st = getShelfFixtureStats(selItem);
             return `<button class="btn xs primary block" style="margin-top:5px;" onclick="openShelfDrawer('${selItem.uid}')">📦 Stock Shelf (${st.usedUnits}/${st.maxUnits || st.maxSpace} · ${st.pinnedCount}/${st.slotCount} slots)</button>`;
+          })() : ""}
+          ${isSinglesCaseDef(selDef) ? (() => {
+            const cs = getGlassCaseFixtureStats(selItem.uid, S);
+            return `<button class="btn xs amber block" style="margin-top:5px;" onclick="openSinglesCaseDrawer('${selItem.uid}')">💎 View Displayed Cards (${cs.count}/${cs.cap}${cs.count ? ` · ${fmtMoney(cs.totalVal)}` : ""})</button>`;
           })() : ""}
           ${selDef.isWindow ? `
             <button class="btn xs amber block" style="margin-top:5px;" onclick="openWindowShowcasePicker()">
@@ -9155,7 +9629,7 @@ function viewShopFloor() {
     shiftCtrl = `
       <div class="btn-row">
         <button class="btn primary" onclick="openShopDay()">▶ Open Shop (10 AM – 7 PM)</button>
-        ${backCount > 0 ? `<button class="btn" style="flex:0 0 auto" onclick="autoFillShelves()">📦 Fill</button>` : ""}
+        ${backCount > 0 ? `<button class="btn" style="flex:0 0 auto" onclick="autoFillShelves(false, true)">📦 Fill</button>` : ""}
       </div>
     `;
   } else if (S.phase === "open") {
@@ -9294,7 +9768,7 @@ function viewShopFloor() {
       </div>
       ${shiftCtrl}
       <div style="margin-top:8px;">
-        <div class="list-meta" style="margin-bottom:3px;font-size:10.5px;">👆 Tap any shelf on the map to assign products or refill stock!</div>
+        <div class="list-meta" style="margin-bottom:3px;font-size:10.5px;">👆 Tap any shelf or 💎 Glass Case on the map to inspect or restock!</div>
         ${renderGridBoardHtml(false)}
       </div>
     </div>
@@ -10474,9 +10948,11 @@ function closeModal() {
   UI.auctionSession = null;
   UI.draftSession = null;
   UI.metaInspect = null;
-  const wasShelfModal = !!(UI.shelfModalUid || UI.bkRackModalUid);
+  const wasShelfModal = !!(UI.shelfModalUid || UI.bkRackModalUid || UI.caseModalUid);
   UI.shelfModalUid = null;
   UI.bkRackModalUid = null;
+  UI.caseModalUid = null;
+  UI.casePickOpen = false;
   UI.shelfPickSlot = null;
   if (UI.shelfModalAutoPaused) {
     UI.simPaused = false;
@@ -11332,6 +11808,9 @@ function confirmResetSave() {
   S = defaultState();
   rollMorningNews(S);
   UI.onStartScreen = false;
+  UI.tab = "shop"; UI.shopSub = "floor"; UI.layoutFloor = "sales";
+  UI.gridBrush = null; UI.gridSelectedUid = null; UI.movingBackDoor = false;
+  UI.simPaused = false; UI.shelfModalUid = null; UI.bkRackModalUid = null; UI.caseModalUid = null;
   applyTheme();
   renderAll();
   openOnboardingModal(false);
@@ -11459,6 +11938,9 @@ function startNewFromTitle() {
     rollMorningNews(S);
   }
   UI.onStartScreen = false;
+  UI.tab = "shop"; UI.shopSub = "floor"; UI.layoutFloor = "sales";
+  UI.gridBrush = null; UI.gridSelectedUid = null; UI.movingBackDoor = false;
+  UI.simPaused = false; UI.shelfModalUid = null; UI.bkRackModalUid = null; UI.caseModalUid = null;
   renderAll();
   openOnboardingModal(false);
 }
