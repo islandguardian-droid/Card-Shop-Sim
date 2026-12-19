@@ -820,7 +820,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.5";
+const APP_VERSION = "v3.6";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1340,7 +1340,7 @@ const DIST_LICENSES = [
   { id:"boxes", name:"Authorized Box Dealer", icon:"🗃️", minRep:4, cost:450, repReward:30,
     desc:"Unlocks full 36-Pack Booster Boxes for retail sales & box-breaks!" },
   { id:"oop", name:"Vintage OOP Broker", icon:"🏺", minRep:5, cost:650, repReward:35,
-    desc:"Unlocks secondary-market Out-of-Print Vintage Sealed & Retired RPG Editions!" },
+    desc:"Unlocks Out-of-Print Vintage TCG Sealed, Pre-1999 Grail Board Games & Retired RPG Editions!" },
   { id:"premier", name:"Premier Allocation", icon:"🌟", minRep:7, cost:1200, repReward:50,
     desc:"Unlocks MTG Collector Boosters/Boxes + permanent 5% Wholesale Rebate on all orders!" }
 ];
@@ -1348,85 +1348,150 @@ const DIST_LICENSES = [
 // =====================================================================
 // HISTORICAL DESIGNER BOARD GAMES, TTRPGs & ACCESSORIES CATALOG (v3.4)
 // =====================================================================
-const FLGS_CATALOG = [
+let FLGS_CATALOG = [
   // DAY 1 & ERA ACCESSORIES (Always In-Print, 50% wholesale, impulse attach-on!)
-  { id:"sleeves", game:"acc", name:"100ct Deck Sleeves", short:"Sleeves", date:"1994-01-01", year:1994, msrp:4.99, kind:"sleeves", accent:"#0d9488", sub:"Card Protection" },
-  { id:"dice", game:"acc", name:"7pc Polyhedral Dice Set", short:"Dice Set", date:"1990-01-01", year:1990, msrp:7.99, kind:"dice", accent:"#7c3aed", sub:"RPG & Counters" },
-  { id:"toploaders", game:"acc", name:"25ct Rigid Toploaders", short:"Toploaders", date:"1995-01-01", year:1995, msrp:4.49, kind:"sleeves", accent:"#2563eb", sub:"Singles Armor" },
-  { id:"deckbox", game:"acc", name:"Classic Plastic Deck Box", short:"Deck Box", date:"1996-01-01", year:1996, msrp:3.99, kind:"sleeves", accent:"#0284c7", sub:"60-Card Storage" },
-  { id:"binder9", game:"acc", name:"9-Pocket Collector Binder", short:"9-Pkt Binder", date:"1996-01-01", year:1996, msrp:14.99, kind:"sleeves", accent:"#15803d", sub:"Trade Storage" },
-  { id:"spindown", game:"acc", name:"20-Sided Life Counter", short:"Life Counter", date:"1997-01-01", year:1997, msrp:2.99, kind:"dice", accent:"#b45309", sub:"Table Essential" },
-  { id:"matte_sleeves", game:"acc", name:"Matte Pro Deck Sleeves", short:"Matte Sleeves", date:"2004-03-01", year:2004, msrp:10.99, kind:"sleeves", accent:"#0f766e", sub:"Tournament Grade" },
-  { id:"playmat", game:"acc", name:"Stitched Neoprene Playmat", short:"Playmat", date:"2008-05-01", year:2008, msrp:21.99, kind:"sleeves", accent:"#4338ca", sub:"Table Mat" },
-  { id:"onetouch", game:"acc", name:"Magnetic One-Touch Case", short:"One-Touch", date:"2012-04-01", year:2012, msrp:4.99, kind:"sleeves", accent:"#ca8a04", sub:"Grail Display" },
-  { id:"satin_tower", game:"acc", name:"Satin Deck Tower Box", short:"Deck Tower", date:"2016-06-01", year:2016, msrp:29.99, kind:"dice", accent:"#be123c", sub:"Deck + Dice Tray" },
-  { id:"zip_folio", game:"acc", name:"12-Pocket Zip Folio", short:"Zip Folio", date:"2021-02-01", year:2021, msrp:29.99, kind:"sleeves", accent:"#1d4ed8", sub:"Premium Binder" },
+  { id:"sleeves", game:"acc", name:"100ct Deck Sleeves", short:"Sleeves", date:"1994-01-01", year:1994, msrp:4.99, kind:"sleeves", genre:"Card Protection", accent:"#0d9488", sub:"Card Protection", size:1 },
+  { id:"dice", game:"acc", name:"7pc Polyhedral Dice Set", short:"Dice Set", date:"1990-01-01", year:1990, msrp:7.99, kind:"dice", genre:"Dice & Counters", accent:"#7c3aed", sub:"RPG & Counters", size:1 },
+  { id:"toploaders", game:"acc", name:"25ct Rigid Toploaders", short:"Toploaders", date:"1995-01-01", year:1995, msrp:4.49, kind:"sleeves", genre:"Card Protection", accent:"#2563eb", sub:"Singles Armor", size:1 },
+  { id:"deckbox", game:"acc", name:"Classic Plastic Deck Box", short:"Deck Box", date:"1996-01-01", year:1996, msrp:3.99, kind:"sleeves", genre:"Storage", accent:"#0284c7", sub:"60-Card Storage", size:1 },
+  { id:"binder9", game:"acc", name:"9-Pocket Collector Binder", short:"9-Pkt Binder", date:"1996-01-01", year:1996, msrp:14.99, kind:"sleeves", genre:"Storage", accent:"#15803d", sub:"Trade Storage", size:2 },
+  { id:"spindown", game:"acc", name:"20-Sided Life Counter", short:"Life Counter", date:"1997-01-01", year:1997, msrp:2.99, kind:"dice", genre:"Dice & Counters", accent:"#b45309", sub:"Table Essential", size:1 },
+  { id:"matte_sleeves", game:"acc", name:"Matte Pro Deck Sleeves", short:"Matte Sleeves", date:"2004-03-01", year:2004, msrp:10.99, kind:"sleeves", genre:"Card Protection", accent:"#0f766e", sub:"Tournament Grade", size:1 },
+  { id:"playmat", game:"acc", name:"Stitched Neoprene Playmat", short:"Playmat", date:"2008-05-01", year:2008, msrp:21.99, kind:"sleeves", genre:"Play Gear", accent:"#4338ca", sub:"Table Mat", size:2 },
+  { id:"onetouch", game:"acc", name:"Magnetic One-Touch Case", short:"One-Touch", date:"2012-04-01", year:2012, msrp:4.99, kind:"sleeves", genre:"Card Protection", accent:"#ca8a04", sub:"Grail Display", size:1 },
+  { id:"satin_tower", game:"acc", name:"Satin Deck Tower Box", short:"Deck Tower", date:"2016-06-01", year:2016, msrp:29.99, kind:"dice", genre:"Storage", accent:"#be123c", sub:"Deck + Dice Tray", size:2 },
+  { id:"zip_folio", game:"acc", name:"12-Pocket Zip Folio", short:"Zip Folio", date:"2021-02-01", year:2021, msrp:29.99, kind:"sleeves", genre:"Storage", accent:"#1d4ed8", sub:"Premium Binder", size:2 },
 
-  // HISTORICAL DESIGNER BOARD GAMES (1994–2025, Evergreen + 1-yr Launch Hype!)
-  { id:"catan", game:"bg", name:"The Settlers of Catan", short:"Catan", date:"1995-09-01", year:1995, msrp:44.00, accent:"#d97706", sub:"Euro Classic · 3–4p" },
-  { id:"roborally", game:"bg", name:"RoboRally", short:"RoboRally", date:"1994-08-01", year:1994, msrp:42.00, accent:"#dc2626", sub:"Programmed Chaos · 2–8p" },
-  { id:"el_grande", game:"bg", name:"El Grande", short:"El Grande", date:"1995-10-01", year:1995, msrp:49.00, accent:"#b45309", sub:"Area Control · 2–5p" },
-  { id:"cosmic", game:"bg", name:"Cosmic Encounter", short:"Cosmic Enc.", date:"1998-06-01", year:1998, msrp:54.00, accent:"#7c3aed", sub:"Sci-Fi Negotiation · 3–5p" },
-  { id:"acquire", game:"bg", name:"Acquire (Avalon Hill)", short:"Acquire", date:"1999-01-01", year:1999, msrp:38.00, accent:"#2563eb", sub:"Stock Merger Classic" },
-  { id:"carcassonne", game:"bg", name:"Carcassonne", short:"Carcassonne", date:"2000-10-01", year:2000, msrp:36.00, accent:"#0284c7", sub:"Tile Laying · Spiel Winner" },
-  { id:"puerto_rico", game:"bg", name:"Puerto Rico", short:"Puerto Rico", date:"2002-05-01", year:2002, msrp:46.00, accent:"#0f766e", sub:"Role Selection Euro" },
-  { id:"ticket_ride", game:"bg", name:"Ticket to Ride", short:"Ticket to Ride", date:"2004-04-01", year:2004, msrp:49.99, accent:"#1d4ed8", sub:"Gateway Train Classic" },
-  { id:"betrayal", game:"bg", name:"Betrayal at House on the Hill", short:"Betrayal", date:"2004-10-01", year:2004, msrp:49.99, accent:"#15803d", sub:"Haunted Mansion Horror" },
-  { id:"twilight_str", game:"bg", name:"Twilight Struggle", short:"Twilight Str.", date:"2005-12-01", year:2005, msrp:59.00, accent:"#b91c1c", sub:"2-Player Cold War Epic" },
-  { id:"agricola", game:"bg", name:"Agricola", short:"Agricola", date:"2007-10-01", year:2007, msrp:59.99, accent:"#65a30d", sub:"Worker Placement Farm" },
-  { id:"pandemic", game:"bg", name:"Pandemic", short:"Pandemic", date:"2008-03-01", year:2008, msrp:44.99, accent:"#0ea5e9", sub:"Co-Op Crisis Classic" },
-  { id:"dominion", game:"bg", name:"Dominion", short:"Dominion", date:"2008-10-01", year:2008, msrp:44.99, accent:"#a16207", sub:"First Deckbuilder · Spiel" },
-  { id:"seven_wonders", game:"bg", name:"7 Wonders", short:"7 Wonders", date:"2010-10-01", year:2010, msrp:54.99, accent:"#ca8a04", sub:"Card Drafting Civ" },
-  { id:"waterdeep", game:"bg", name:"Lords of Waterdeep", short:"Waterdeep", date:"2012-03-20", year:2012, msrp:54.99, accent:"#9333ea", sub:"D&D Worker Placement" },
-  { id:"terra_mystica", game:"bg", name:"Terra Mystica", short:"Terra Mystica", date:"2012-10-18", year:2012, msrp:74.99, accent:"#c2410c", sub:"Heavy Asymmetric Euro" },
-  { id:"splendor", game:"bg", name:"Splendor", short:"Splendor", date:"2014-03-01", year:2014, msrp:39.99, accent:"#0284c7", sub:"Gem Engine Builder" },
-  { id:"codenames", game:"bg", name:"Codenames", short:"Codenames", date:"2015-08-01", year:2015, msrp:24.99, accent:"#dc2626", sub:"Party Word Hit · Spiel" },
-  { id:"scythe", game:"bg", name:"Scythe", short:"Scythe", date:"2016-08-01", year:2016, msrp:89.99, accent:"#475569", sub:"1920s Mech Strategy" },
-  { id:"terraforming", game:"bg", name:"Terraforming Mars", short:"Terra. Mars", date:"2016-09-01", year:2016, msrp:69.99, accent:"#ea580c", sub:"Sci-Fi Card Engine" },
-  { id:"gloomhaven", game:"bg", name:"Gloomhaven", short:"Gloomhaven", date:"2017-03-01", year:2017, msrp:139.99, accent:"#78350f", sub:"Legacy Dungeon Campaign" },
-  { id:"azul", game:"bg", name:"Azul", short:"Azul", date:"2017-10-01", year:2017, msrp:39.99, accent:"#2563eb", sub:"Tile Drafting · Spiel" },
-  { id:"root", game:"bg", name:"Root", short:"Root", date:"2018-08-01", year:2018, msrp:59.99, accent:"#15803d", sub:"Woodland Wargame" },
-  { id:"wingspan", game:"bg", name:"Wingspan", short:"Wingspan", date:"2019-03-08", year:2019, msrp:64.99, accent:"#0d9488", sub:"Bird Engine Phenomenon" },
-  { id:"dune_imp", game:"bg", name:"Dune: Imperium", short:"Dune: Imp.", date:"2020-12-01", year:2020, msrp:59.99, accent:"#d97706", sub:"Deckbuilding + Workers" },
-  { id:"cascadia", game:"bg", name:"Cascadia", short:"Cascadia", date:"2021-09-01", year:2021, msrp:39.99, accent:"#16a34a", sub:"Nature Tile Puzzle · Spiel" },
-  { id:"ark_nova", game:"bg", name:"Ark Nova", short:"Ark Nova", date:"2021-10-14", year:2021, msrp:74.99, accent:"#0f766e", sub:"Modern Zoo Heavyweight" },
-  { id:"heat_pedal", game:"bg", name:"Heat: Pedal to the Metal", short:"Heat", date:"2022-11-04", year:2022, msrp:74.99, accent:"#e11d48", sub:"1960s Hand-Mgmt Racing" },
-  { id:"sky_team", game:"bg", name:"Sky Team", short:"Sky Team", date:"2023-10-01", year:2023, msrp:29.99, accent:"#2563eb", sub:"2p Co-Op Cockpit · Spiel" },
-  { id:"arcs", game:"bg", name:"Arcs: Conflict in the Reach", short:"Arcs", date:"2024-10-01", year:2024, msrp:59.99, accent:"#7c3aed", sub:"Leder Games Space Opera" },
+  // BUILT-IN HISTORICAL BOARD GAMES (Fallback + Pre-1999 Vintage Grails — auto-expanded to 1,500 when data/boardgames.json loads!)
+  { id:"acquire", game:"bg", name:"Acquire (Avalon Hill)", short:"Acquire", date:"1964-01-01", year:1964, msrp:38.00, rank:260, genre:"Euro Strategy", accent:"#2563eb", sub:"Stock Merger Classic", scarcity:0, award:0, size:3 },
+  { id:"cosmic", game:"bg", name:"Cosmic Encounter (Eon '77)", short:"Cosmic Enc.", date:"1977-08-01", oopDate:"1991-01-01", year:1977, msrp:54.00, rank:175, genre:"Sci-Fi & Space", accent:"#7c3aed", sub:"Asymmetric Sci-Fi Pioneer", scarcity:2, award:0, size:3 },
+  { id:"dune79", game:"bg", name:"Dune (1979 Avalon Hill)", short:"Dune '79", date:"1979-08-01", oopDate:"1986-01-01", year:1979, msrp:49.00, rank:140, genre:"Sci-Fi & Space", accent:"#b45309", sub:"Grail 1979 Strategy Classic", scarcity:3, award:0, size:3 },
+  { id:"dark_tower", game:"bg", name:"Dark Tower (1981 Electronic)", short:"Dark Tower", date:"1981-09-01", oopDate:"1984-01-01", year:1981, msrp:59.00, rank:620, genre:"Dungeon & Ameri", accent:"#6d28d9", sub:"Legendary Electronic Grail!", scarcity:3, award:0, size:4 },
+  { id:"1830", game:"bg", name:"1830: Railways & Robber Barons", short:"1830", date:"1986-08-01", oopDate:"1997-01-01", year:1986, msrp:59.00, rank:290, genre:"Euro Strategy", accent:"#0f766e", sub:"Iconic 18xx Rail Classic", scarcity:2, award:0, size:3 },
+  { id:"fireball86", game:"bg", name:"Fireball Island (1986 MB)", short:"Fireball Isl.", date:"1986-09-01", oopDate:"1989-01-01", year:1986, msrp:39.99, rank:890, genre:"Vintage Classic", accent:"#ea580c", sub:"3D Vul-Kar Marble Grail!", scarcity:3, award:0, size:4 },
+  { id:"heroquest", game:"bg", name:"HeroQuest (1989 MB/GW)", short:"HeroQuest", date:"1989-09-01", oopDate:"1994-01-01", year:1989, msrp:49.99, rank:320, genre:"Dungeon & Ameri", accent:"#991b1b", sub:"Beloved 80s Dungeon Grail!", scarcity:3, award:0, size:4 },
+  { id:"space_hulk", game:"bg", name:"Space Hulk 1st Edition (1989)", short:"Space Hulk", date:"1989-10-01", oopDate:"1993-01-01", year:1989, msrp:59.99, rank:240, genre:"Sci-Fi & Space", accent:"#1e293b", sub:"40k Corridor Horror Grail!", scarcity:3, award:0, size:4 },
+  { id:"roborally", game:"bg", name:"RoboRally (1994)", short:"RoboRally", date:"1994-08-01", oopDate:"2001-01-01", year:1994, msrp:42.00, rank:440, genre:"Sci-Fi & Space", accent:"#dc2626", sub:"Programmed Chaos · 2–8p", scarcity:2, award:0, size:3 },
+  { id:"catan", game:"bg", name:"The Settlers of Catan", short:"Catan", date:"1995-09-01", year:1995, msrp:44.00, rank:150, genre:"Euro Strategy", accent:"#d97706", sub:"Spiel Winner · Euro Classic", scarcity:0, award:1, size:3 },
+  { id:"el_grande", game:"bg", name:"El Grande", short:"El Grande", date:"1995-10-01", year:1995, msrp:49.00, rank:88, genre:"Euro Strategy", accent:"#b45309", sub:"Spiel Winner · Area Control", scarcity:0, award:1, size:3 },
+  { id:"tigris", game:"bg", name:"Tigris & Euphrates (1997)", short:"Tigris & Euph.", date:"1997-10-01", oopDate:"2018-01-01", year:1997, msrp:54.00, rank:95, genre:"Euro Strategy", accent:"#0f766e", sub:"Knizia Tile Masterpiece", scarcity:2, award:0, size:3 },
+  { id:"carcassonne", game:"bg", name:"Carcassonne", short:"Carcassonne", date:"2000-10-01", year:2000, msrp:36.00, rank:170, genre:"Abstract & Family", accent:"#0284c7", sub:"Tile Laying · Spiel Winner", scarcity:0, award:1, size:3 },
+  { id:"puerto_rico", game:"bg", name:"Puerto Rico", short:"Puerto Rico", date:"2002-05-01", year:2002, msrp:46.00, rank:48, genre:"Euro Strategy", accent:"#0f766e", sub:"Role Selection Euro", scarcity:0, award:0, size:3 },
+  { id:"ticket_ride", game:"bg", name:"Ticket to Ride", short:"Ticket to Ride", date:"2004-04-01", year:2004, msrp:49.99, rank:145, genre:"Abstract & Family", accent:"#1d4ed8", sub:"Gateway Train · Spiel Winner", scarcity:0, award:1, size:3 },
+  { id:"betrayal", game:"bg", name:"Betrayal at House on the Hill", short:"Betrayal", date:"2004-10-01", year:2004, msrp:49.99, rank:410, genre:"Dungeon & Ameri", accent:"#15803d", sub:"Haunted Mansion Horror", scarcity:0, award:0, size:3 },
+  { id:"twilight_str", game:"bg", name:"Twilight Struggle", short:"Twilight Str.", date:"2005-12-01", year:2005, msrp:59.00, rank:14, genre:"War & History", accent:"#b91c1c", sub:"2-Player Cold War Epic", scarcity:0, award:0, size:3 },
+  { id:"agricola", game:"bg", name:"Agricola", short:"Agricola", date:"2007-10-01", year:2007, msrp:59.99, rank:36, genre:"Euro Strategy", accent:"#65a30d", sub:"Worker Placement Farm", scarcity:0, award:1, size:3 },
+  { id:"pandemic", game:"bg", name:"Pandemic", short:"Pandemic", date:"2008-03-01", year:2008, msrp:44.99, rank:115, genre:"Co-Op & Survival", accent:"#0ea5e9", sub:"Co-Op Crisis Classic", scarcity:0, award:0, size:3 },
+  { id:"dominion", game:"bg", name:"Dominion", short:"Dominion", date:"2008-10-01", year:2008, msrp:44.99, rank:105, genre:"Deckbuilder", accent:"#a16207", sub:"First Deckbuilder · Spiel", scarcity:0, award:1, size:3 },
+  { id:"seven_wonders", game:"bg", name:"7 Wonders", short:"7 Wonders", date:"2010-10-01", year:2010, msrp:54.99, rank:75, genre:"Euro Strategy", accent:"#ca8a04", sub:"Card Drafting · Kennerspiel", scarcity:0, award:1, size:3 },
+  { id:"waterdeep", game:"bg", name:"Lords of Waterdeep", short:"Waterdeep", date:"2012-03-20", year:2012, msrp:54.99, rank:82, genre:"Euro Strategy", accent:"#9333ea", sub:"D&D Worker Placement", scarcity:0, award:0, size:3 },
+  { id:"terra_mystica", game:"bg", name:"Terra Mystica", short:"Terra Mystica", date:"2012-10-18", year:2012, msrp:74.99, rank:25, genre:"Euro Strategy", accent:"#c2410c", sub:"Heavy Asymmetric Euro", scarcity:0, award:0, size:4 },
+  { id:"splendor", game:"bg", name:"Splendor", short:"Splendor", date:"2014-03-01", year:2014, msrp:39.99, rank:185, genre:"Abstract & Family", accent:"#0284c7", sub:"Gem Engine Builder", scarcity:0, award:0, size:3 },
+  { id:"codenames", game:"bg", name:"Codenames", short:"Codenames", date:"2015-08-01", year:2015, msrp:24.99, rank:125, genre:"Party & Social", accent:"#dc2626", sub:"Party Word Hit · Spiel", scarcity:0, award:1, size:3 },
+  { id:"scythe", game:"bg", name:"Scythe", short:"Scythe", date:"2016-08-01", year:2016, msrp:89.99, rank:19, genre:"Euro Strategy", accent:"#475569", sub:"1920s Mech Strategy", scarcity:0, award:0, size:4 },
+  { id:"terraforming", game:"bg", name:"Terraforming Mars", short:"Terra. Mars", date:"2016-09-01", year:2016, msrp:69.99, rank:7, genre:"Sci-Fi & Space", accent:"#ea580c", sub:"Sci-Fi Card Engine", scarcity:0, award:0, size:3 },
+  { id:"gloomhaven", game:"bg", name:"Gloomhaven", short:"Gloomhaven", date:"2017-03-01", year:2017, msrp:139.99, rank:3, genre:"Dungeon & Ameri", accent:"#78350f", sub:"Legacy Dungeon Campaign", scarcity:0, award:0, size:4 },
+  { id:"azul", game:"bg", name:"Azul", short:"Azul", date:"2017-10-01", year:2017, msrp:39.99, rank:68, genre:"Abstract & Family", accent:"#2563eb", sub:"Tile Drafting · Spiel", scarcity:0, award:1, size:3 },
+  { id:"root", game:"bg", name:"Root", short:"Root", date:"2018-08-01", year:2018, msrp:59.99, rank:28, genre:"War & History", accent:"#15803d", sub:"Woodland Wargame", scarcity:0, award:0, size:3 },
+  { id:"wingspan", game:"bg", name:"Wingspan", short:"Wingspan", date:"2019-03-08", year:2019, msrp:64.99, rank:27, genre:"Euro Strategy", accent:"#0d9488", sub:"Kennerspiel · Bird Engine", scarcity:0, award:1, size:3 },
+  { id:"dune_imp", game:"bg", name:"Dune: Imperium", short:"Dune: Imp.", date:"2020-12-01", year:2020, msrp:59.99, rank:6, genre:"Deckbuilder", accent:"#d97706", sub:"Deckbuilding + Workers", scarcity:0, award:0, size:3 },
+  { id:"cascadia", game:"bg", name:"Cascadia", short:"Cascadia", date:"2021-09-01", year:2021, msrp:39.99, rank:44, genre:"Abstract & Family", accent:"#16a34a", sub:"Nature Tile Puzzle · Spiel", scarcity:0, award:1, size:3 },
+  { id:"ark_nova", game:"bg", name:"Ark Nova", short:"Ark Nova", date:"2021-10-14", year:2021, msrp:74.99, rank:4, genre:"Euro Strategy", accent:"#0f766e", sub:"Modern Zoo Heavyweight", scarcity:0, award:0, size:4 },
+  { id:"heat_pedal", game:"bg", name:"Heat: Pedal to the Metal", short:"Heat", date:"2022-11-04", year:2022, msrp:74.99, rank:38, genre:"Abstract & Family", accent:"#e11d48", sub:"1960s Hand-Mgmt Racing", scarcity:0, award:0, size:3 },
+  { id:"sky_team", game:"bg", name:"Sky Team", short:"Sky Team", date:"2023-10-01", year:2023, msrp:29.99, rank:55, genre:"Co-Op & Survival", accent:"#2563eb", sub:"2p Co-Op Cockpit · Spiel", scarcity:0, award:1, size:3 },
+  { id:"arcs", game:"bg", name:"Arcs: Conflict in the Reach", short:"Arcs", date:"2024-10-01", year:2024, msrp:59.99, rank:52, genre:"Sci-Fi & Space", accent:"#7c3aed", sub:"Leder Games Space Opera", scarcity:0, award:0, size:3 },
 
-  // HISTORICAL TABLETOP RPGs (1995–2026 — Older Editions Rotate OOP & Can Be Vaulted!)
-  { id:"adnd2e", game:"rpg", name:"AD&D 2nd Edition Core Book", short:"AD&D 2e", date:"1995-04-01", oopDate:"2000-08-10", year:1995, msrp:29.99, accent:"#991b1b", sub:"TSR Classic Fantasy" },
-  { id:"vtm_rev", game:"rpg", name:"Vampire: The Masquerade Rev.", short:"Vampire Rev.", date:"1998-09-01", oopDate:"2004-08-21", year:1998, msrp:32.99, accent:"#881337", sub:"World of Darkness" },
-  { id:"coc5e", game:"rpg", name:"Call of Cthulhu 5th Ed.", short:"Cthulhu 5e", date:"1998-06-01", oopDate:"2004-07-01", year:1998, msrp:31.99, accent:"#14532d", sub:"Cosmic Horror · Chaosium" },
-  { id:"sr3e", game:"rpg", name:"Shadowrun 3rd Edition", short:"Shadowrun 3e", date:"1998-08-01", oopDate:"2005-08-18", year:1998, msrp:34.99, accent:"#0f766e", sub:"Cyberpunk Fantasy" },
-  { id:"gurps3e", game:"rpg", name:"GURPS Basic Set (3e)", short:"GURPS 3e", date:"1998-01-01", oopDate:"2004-08-19", year:1998, msrp:29.99, accent:"#475569", sub:"Universal Tabletop System" },
-  { id:"dnd3e_phb", game:"rpg", name:"D&D 3rd Ed. Player's Handbook", short:"D&D 3e PHB", date:"2000-08-10", oopDate:"2003-07-18", year:2000, msrp:29.95, accent:"#b91c1c", sub:"d20 Revolution Launch!" },
-  { id:"dnd3e_dmg", game:"rpg", name:"D&D 3rd Ed. Dungeon Master's", short:"D&D 3e DMG", date:"2000-09-01", oopDate:"2003-07-18", year:2000, msrp:29.95, accent:"#9a3412", sub:"3e Core Hardcover" },
-  { id:"sw_d20", game:"rpg", name:"Star Wars Roleplaying (d20)", short:"Star Wars d20", date:"2000-11-01", oopDate:"2007-06-01", year:2000, msrp:39.95, accent:"#1d4ed8", sub:"WotC Sci-Fi Hardcover" },
-  { id:"dnd35_phb", game:"rpg", name:"D&D 3.5e Core Rulebook", short:"D&D 3.5e", date:"2003-07-18", oopDate:"2008-06-06", year:2003, msrp:34.95, accent:"#dc2626", sub:"Beloved 3.5 Revision" },
-  { id:"eberron", game:"rpg", name:"Eberron Campaign Setting", short:"Eberron", date:"2004-06-15", oopDate:"2008-06-06", year:2004, msrp:39.95, accent:"#ca8a04", sub:"Pulp Magitech Setting" },
-  { id:"coc6e", game:"rpg", name:"Call of Cthulhu 6th Ed.", short:"Cthulhu 6e", date:"2004-07-01", oopDate:"2014-10-01", year:2004, msrp:34.95, accent:"#15803d", sub:"Lovecraftian Classic" },
-  { id:"sr4e", game:"rpg", name:"Shadowrun 4th Edition", short:"Shadowrun 4e", date:"2005-08-18", oopDate:"2013-07-01", year:2005, msrp:39.99, accent:"#0d9488", sub:"Wireless Matrix Era" },
-  { id:"dnd4e", game:"rpg", name:"D&D 4th Edition Core Book", short:"D&D 4e", date:"2008-06-06", oopDate:"2014-08-19", year:2008, msrp:34.95, accent:"#991b1b", sub:"Tactical Grid Era" },
-  { id:"pf1e", game:"rpg", name:"Pathfinder 1e Core Rulebook", short:"Pathfinder 1e", date:"2009-08-13", oopDate:"2019-08-01", year:2009, msrp:49.99, accent:"#b45309", sub:"Paizo d20 Juggernaut" },
-  { id:"apoc_world", game:"rpg", name:"Apocalypse World", short:"Apoc. World", date:"2010-08-01", year:2010, msrp:29.99, accent:"#c2410c", sub:"PbtA Indie Pioneer" },
-  { id:"dnd5e_phb", game:"rpg", name:"D&D 5e Player's Handbook", short:"D&D 5e PHB", date:"2014-08-19", oopDate:"2024-09-17", year:2014, msrp:49.95, accent:"#dc2626", sub:"Modern RPG Boom Titan" },
-  { id:"dnd5e_mm", game:"rpg", name:"D&D 5e Monster Manual", short:"D&D 5e MM", date:"2014-09-30", oopDate:"2025-02-18", year:2014, msrp:49.95, accent:"#b91c1c", sub:"5e Bestiary Hardcover" },
-  { id:"coc7e", game:"rpg", name:"Call of Cthulhu 7th Ed.", short:"Cthulhu 7e", date:"2014-10-01", year:2014, msrp:54.99, accent:"#15803d", sub:"Keeper Rulebook" },
-  { id:"strahd", game:"rpg", name:"Curse of Strahd (5e)", short:"Curse of Strahd", date:"2016-03-15", year:2016, msrp:49.95, accent:"#7f1d1d", sub:"Gothic Horror Campaign" },
-  { id:"delta_green", game:"rpg", name:"Delta Green: Agent's Handbook", short:"Delta Green", date:"2016-05-01", year:2016, msrp:44.99, accent:"#065f46", sub:"Modern Lovecraft Espionage" },
-  { id:"blades", game:"rpg", name:"Blades in the Dark", short:"Blades/Dark", date:"2017-01-30", year:2017, msrp:34.99, accent:"#334155", sub:"Haunted Heist Indie Hit" },
-  { id:"pf2e", game:"rpg", name:"Pathfinder 2e Core Rulebook", short:"Pathfinder 2e", date:"2019-08-01", year:2019, msrp:59.99, accent:"#d97706", sub:"3-Action Fantasy System" },
-  { id:"mork_borg", game:"rpg", name:"Mörk Borg", short:"Mörk Borg", date:"2020-02-27", year:2020, msrp:39.99, accent:"#eab308", sub:"Doom-Metal OSR Artbook" },
-  { id:"shadowdark", game:"rpg", name:"Shadowdark RPG", short:"Shadowdark", date:"2023-03-01", year:2023, msrp:59.99, accent:"#1e293b", sub:"Torch-Timer OSR Smash" },
-  { id:"dnd24_phb", game:"rpg", name:"D&D 2024 Player's Handbook", short:"D&D '24 PHB", date:"2024-09-17", year:2024, msrp:49.99, accent:"#dc2626", sub:"50th Anniversary Core!" },
-  { id:"dnd24_dmg", game:"rpg", name:"D&D 2024 Dungeon Master's", short:"D&D '24 DMG", date:"2024-11-12", year:2024, msrp:49.99, accent:"#b91c1c", sub:"2024 Core Hardcover" },
-  { id:"dnd25_mm", game:"rpg", name:"D&D 2025 Monster Manual", short:"D&D '25 MM", date:"2025-02-18", year:2025, msrp:49.99, accent:"#991b1b", sub:"2025 Core Bestiary" },
-  { id:"daggerheart", game:"rpg", name:"Daggerheart Core Set", short:"Daggerheart", date:"2025-05-20", year:2025, msrp:59.99, accent:"#7c3aed", sub:"Darrington Press · ENNIE Gold" },
-  { id:"dh_hopefear", game:"rpg", name:"Daggerheart: Hope & Fear", short:"DH: Hope/Fear", date:"2026-08-25", year:2026, msrp:49.99, accent:"#6d28d9", sub:"2026 Expansion!" }
+  // BUILT-IN HISTORICAL TABLETOP RPGs (Fallback + 1974–1998 Vintage Grails — auto-expanded to ~600 when data/rpgs.json loads!)
+  { id:"odd74", game:"rpg", name:"Dungeons & Dragons (1974 White Box)", short:"OD&D '74", date:"1974-01-26", oopDate:"1979-01-01", year:1974, msrp:29.95, rank:1, genre:"Classic Fantasy", accent:"#78350f", sub:"TSR Original 3-Booklet Grail!", scarcity:3, award:1, size:3 },
+  { id:"traveller77", game:"rpg", name:"Traveller (1977 Little Black Books)", short:"Traveller '77", date:"1977-07-22", oopDate:"1987-01-01", year:1977, msrp:24.95, rank:5, genre:"Sci-Fi & Cyberpunk", accent:"#1e293b", sub:"GDW Classic Sci-Fi Boxed Set", scarcity:3, award:1, size:3 },
+  { id:"adnd1e_phb", game:"rpg", name:"AD&D 1st Ed. Player's Handbook", short:"AD&D 1e PHB", date:"1978-06-01", oopDate:"1989-04-01", year:1978, msrp:24.95, rank:2, genre:"Classic Fantasy", accent:"#b91c1c", sub:"Iconic Demon Idol Cover Grail!", scarcity:3, award:1, size:2 },
+  { id:"coc1e", game:"rpg", name:"Call of Cthulhu 1st Ed. (1981 Box)", short:"Cthulhu 1e", date:"1981-10-01", oopDate:"1986-01-01", year:1981, msrp:27.95, rank:7, genre:"Horror & Cosmic", accent:"#14532d", sub:"Chaosium Cosmic Horror Grail!", scarcity:3, award:1, size:3 },
+  { id:"dnd_redbox", game:"rpg", name:"D&D Basic Red Box (1983 Mentzer)", short:"D&D Red Box", date:"1983-05-01", oopDate:"1991-01-01", year:1983, msrp:24.95, rank:8, genre:"Classic Fantasy", accent:"#b91c1c", sub:"Larry Elmore Dragon Box Grail!", scarcity:3, award:1, size:3 },
+  { id:"wfrp1e", game:"rpg", name:"Warhammer Fantasy Roleplay 1e", short:"WFRP 1e", date:"1986-10-01", oopDate:"2005-03-01", year:1986, msrp:34.95, rank:11, genre:"Classic Fantasy", accent:"#7f1d1d", sub:"Grimdark Old World Grail!", scarcity:3, award:1, size:2 },
+  { id:"sw_d6", game:"rpg", name:"Star Wars: The RPG (1987 WEG d6)", short:"Star Wars d6", date:"1987-10-01", oopDate:"1998-01-01", year:1987, msrp:29.95, rank:12, genre:"Sci-Fi & Cyberpunk", accent:"#1d4ed8", sub:"West End Games d6 Legend!", scarcity:3, award:1, size:2 },
+  { id:"adnd2e", game:"rpg", name:"AD&D 2nd Edition Core Book (1989)", short:"AD&D 2e", date:"1989-04-01", oopDate:"2000-08-10", year:1989, msrp:29.99, rank:9, genre:"Classic Fantasy", accent:"#991b1b", sub:"TSR 90s Flagship Fantasy", scarcity:2, award:1, size:2 },
+  { id:"cp2020", game:"rpg", name:"Cyberpunk 2020 Core Book (1990)", short:"Cyberpunk 2020", date:"1990-08-01", oopDate:"2020-11-14", year:1990, msrp:32.00, rank:14, genre:"Sci-Fi & Cyberpunk", accent:"#0284c7", sub:"Night City Iconic Chrome!", scarcity:2, award:1, size:2 },
+  { id:"vtm1e", game:"rpg", name:"Vampire: The Masquerade 1e (1991)", short:"Vampire 1e", date:"1991-08-01", oopDate:"1992-08-01", year:1991, msrp:29.95, rank:13, genre:"Gothic & Urban", accent:"#881337", sub:"White Wolf Gothic Revolution", scarcity:3, award:1, size:2 },
+  { id:"planescape", game:"rpg", name:"Planescape Campaign Setting (1994)", short:"Planescape", date:"1994-04-01", oopDate:"1999-01-01", year:1994, msrp:39.95, rank:15, genre:"Classic Fantasy", accent:"#6d28d9", sub:"DiTerlizzi Boxed Grail!", scarcity:3, award:1, size:3 },
+  { id:"gurps3e", game:"rpg", name:"GURPS Basic Set (3e)", short:"GURPS 3e", date:"1998-01-01", oopDate:"2004-08-19", year:1998, msrp:29.99, rank:34, genre:"Universal & Pulp", accent:"#475569", sub:"Universal Tabletop System", scarcity:1, award:0, size:2 },
+  { id:"coc5e", game:"rpg", name:"Call of Cthulhu 5th Ed.", short:"Cthulhu 5e", date:"1998-06-01", oopDate:"2004-07-01", year:1998, msrp:31.99, rank:20, genre:"Horror & Cosmic", accent:"#14532d", sub:"Cosmic Horror · Chaosium", scarcity:1, award:0, size:2 },
+  { id:"sr3e", game:"rpg", name:"Shadowrun 3rd Edition", short:"Shadowrun 3e", date:"1998-08-01", oopDate:"2005-08-18", year:1998, msrp:34.99, rank:22, genre:"Sci-Fi & Cyberpunk", accent:"#0f766e", sub:"Cyberpunk Fantasy", scarcity:1, award:0, size:2 },
+  { id:"vtm_rev", game:"rpg", name:"Vampire: The Masquerade Rev.", short:"Vampire Rev.", date:"1998-09-01", oopDate:"2004-08-21", year:1998, msrp:32.99, rank:16, genre:"Gothic & Urban", accent:"#881337", sub:"World of Darkness", scarcity:1, award:1, size:2 },
+  { id:"dnd3e_phb", game:"rpg", name:"D&D 3rd Ed. Player's Handbook", short:"D&D 3e PHB", date:"2000-08-10", oopDate:"2003-07-18", year:2000, msrp:29.95, rank:10, genre:"Classic Fantasy", accent:"#b91c1c", sub:"d20 Revolution Launch!", scarcity:1, award:1, size:2 },
+  { id:"dnd3e_dmg", game:"rpg", name:"D&D 3rd Ed. Dungeon Master's", short:"D&D 3e DMG", date:"2000-09-01", oopDate:"2003-07-18", year:2000, msrp:29.95, rank:27, genre:"Classic Fantasy", accent:"#9a3412", sub:"3e Core Hardcover", scarcity:1, award:0, size:2 },
+  { id:"sw_d20", game:"rpg", name:"Star Wars Roleplaying (d20)", short:"Star Wars d20", date:"2000-11-01", oopDate:"2007-06-01", year:2000, msrp:39.95, rank:38, genre:"Sci-Fi & Cyberpunk", accent:"#1d4ed8", sub:"WotC Sci-Fi Hardcover", scarcity:2, award:0, size:2 },
+  { id:"dnd35_phb", game:"rpg", name:"D&D 3.5e Core Rulebook", short:"D&D 3.5e", date:"2003-07-18", oopDate:"2008-06-06", year:2003, msrp:34.95, rank:10, genre:"Classic Fantasy", accent:"#dc2626", sub:"Beloved 3.5 Revision", scarcity:2, award:1, size:2 },
+  { id:"eberron", game:"rpg", name:"Eberron Campaign Setting", short:"Eberron", date:"2004-06-15", oopDate:"2008-06-06", year:2004, msrp:39.95, rank:37, genre:"Classic Fantasy", accent:"#ca8a04", sub:"Pulp Magitech Setting", scarcity:2, award:1, size:2 },
+  { id:"coc6e", game:"rpg", name:"Call of Cthulhu 6th Ed.", short:"Cthulhu 6e", date:"2004-07-01", oopDate:"2014-10-01", year:2004, msrp:34.95, rank:29, genre:"Horror & Cosmic", accent:"#15803d", sub:"Lovecraftian Classic", scarcity:1, award:0, size:2 },
+  { id:"sr4e", game:"rpg", name:"Shadowrun 4th Edition", short:"Shadowrun 4e", date:"2005-08-18", oopDate:"2013-07-01", year:2005, msrp:39.99, rank:44, genre:"Sci-Fi & Cyberpunk", accent:"#0d9488", sub:"Wireless Matrix Era", scarcity:1, award:0, size:2 },
+  { id:"dnd4e", game:"rpg", name:"D&D 4th Edition Core Book", short:"D&D 4e", date:"2008-06-06", oopDate:"2014-08-19", year:2008, msrp:34.95, rank:21, genre:"Tactical & Action", accent:"#991b1b", sub:"Tactical Grid Era", scarcity:1, award:0, size:2 },
+  { id:"pf1e", game:"rpg", name:"Pathfinder 1e Core Rulebook", short:"Pathfinder 1e", date:"2009-08-13", oopDate:"2019-08-01", year:2009, msrp:49.99, rank:13, genre:"Classic Fantasy", accent:"#b45309", sub:"Paizo d20 Juggernaut", scarcity:1, award:1, size:2 },
+  { id:"apoc_world", game:"rpg", name:"Apocalypse World", short:"Apoc. World", date:"2010-08-01", year:2010, msrp:29.99, rank:17, genre:"OSR & Indie", accent:"#c2410c", sub:"PbtA Indie Pioneer", scarcity:0, award:1, size:2 },
+  { id:"dnd5e_phb", game:"rpg", name:"D&D 5e Player's Handbook", short:"D&D 5e PHB", date:"2014-08-19", oopDate:"2024-09-17", year:2014, msrp:49.95, rank:1, genre:"Classic Fantasy", accent:"#dc2626", sub:"Modern RPG Boom Titan", scarcity:1, award:1, size:2 },
+  { id:"dnd5e_mm", game:"rpg", name:"D&D 5e Monster Manual", short:"D&D 5e MM", date:"2014-09-30", oopDate:"2025-02-18", year:2014, msrp:49.95, rank:15, genre:"Classic Fantasy", accent:"#b91c1c", sub:"5e Bestiary Hardcover", scarcity:1, award:0, size:2 },
+  { id:"coc7e", game:"rpg", name:"Call of Cthulhu 7th Ed.", short:"Cthulhu 7e", date:"2014-10-01", year:2014, msrp:54.99, rank:6, genre:"Horror & Cosmic", accent:"#15803d", sub:"Keeper Rulebook", scarcity:0, award:1, size:2 },
+  { id:"strahd", game:"rpg", name:"Curse of Strahd (5e)", short:"Curse of Strahd", date:"2016-03-15", year:2016, msrp:49.95, rank:11, genre:"Horror & Cosmic", accent:"#7f1d1d", sub:"Gothic Horror Campaign", scarcity:0, award:1, size:2 },
+  { id:"delta_green", game:"rpg", name:"Delta Green: Agent's Handbook", short:"Delta Green", date:"2016-05-01", year:2016, msrp:44.99, rank:10, genre:"Horror & Cosmic", accent:"#065f46", sub:"ENNIE Gold · Lovecraft Ops", scarcity:0, award:1, size:2 },
+  { id:"blades", game:"rpg", name:"Blades in the Dark", short:"Blades/Dark", date:"2017-01-30", year:2017, msrp:34.99, rank:8, genre:"OSR & Indie", accent:"#334155", sub:"Haunted Heist Indie Hit", scarcity:0, award:1, size:2 },
+  { id:"pf2e", game:"rpg", name:"Pathfinder 2e Core Rulebook", short:"Pathfinder 2e", date:"2019-08-01", year:2019, msrp:59.99, rank:7, genre:"Classic Fantasy", accent:"#d97706", sub:"3-Action Fantasy System", scarcity:0, award:1, size:2 },
+  { id:"mork_borg", game:"rpg", name:"Mörk Borg", short:"Mörk Borg", date:"2020-02-27", year:2020, msrp:39.99, rank:12, genre:"OSR & Indie", accent:"#eab308", sub:"Doom-Metal OSR Artbook", scarcity:0, award:1, size:2 },
+  { id:"shadowdark", game:"rpg", name:"Shadowdark RPG", short:"Shadowdark", date:"2023-03-01", year:2023, msrp:59.99, rank:5, genre:"OSR & Indie", accent:"#1e293b", sub:"Torch-Timer OSR Smash", scarcity:0, award:1, size:2 },
+  { id:"dnd24_phb", game:"rpg", name:"D&D 2024 Player's Handbook", short:"D&D '24 PHB", date:"2024-09-17", year:2024, msrp:49.99, rank:2, genre:"Classic Fantasy", accent:"#dc2626", sub:"50th Anniversary Core!", scarcity:0, award:1, size:2 },
+  { id:"dnd24_dmg", game:"rpg", name:"D&D 2024 Dungeon Master's", short:"D&D '24 DMG", date:"2024-11-12", year:2024, msrp:49.99, rank:9, genre:"Classic Fantasy", accent:"#b91c1c", sub:"2024 Core Hardcover", scarcity:0, award:0, size:2 },
+  { id:"dnd25_mm", game:"rpg", name:"D&D 2025 Monster Manual", short:"D&D '25 MM", date:"2025-02-18", year:2025, msrp:49.99, rank:13, genre:"Classic Fantasy", accent:"#991b1b", sub:"2025 Core Bestiary", scarcity:0, award:0, size:2 },
+  { id:"daggerheart", game:"rpg", name:"Daggerheart Core Set", short:"Daggerheart", date:"2025-05-20", year:2025, msrp:59.99, rank:4, genre:"Classic Fantasy", accent:"#7c3aed", sub:"Darrington Press · Hope/Fear", scarcity:0, award:1, size:3 },
+  { id:"dh_hopefear", game:"rpg", name:"Daggerheart: Hope & Fear", short:"DH: Hope/Fear", date:"2026-08-25", year:2026, msrp:49.99, rank:18, genre:"Classic Fantasy", accent:"#6d28d9", sub:"2026 Expansion!", scarcity:0, award:0, size:2 }
 ];
 const FLGS_BY_SKU = {};
-FLGS_CATALOG.forEach(item => { FLGS_BY_SKU[`${item.game}::${item.id}`] = item; });
+let TABLETOP_DATA_LOADED = { bg: false, rpg: false, bgCount: 0, rpgCount: 0 };
+
+function rebuildFlgsIndex() {
+  Object.keys(FLGS_BY_SKU).forEach(k => delete FLGS_BY_SKU[k]);
+  FLGS_CATALOG.forEach(item => { FLGS_BY_SKU[`${item.game}::${item.id}`] = item; });
+}
+rebuildFlgsIndex();
+
+function mergeExternalTabletopData(gameKey, payload) {
+  if (!payload || !Array.isArray(payload.items) || !payload.items.length) return 0;
+  // Keep Accessories and the other tabletop department intact, replace/merge target gameKey
+  const kept = FLGS_CATALOG.filter(x => x.game !== gameKey);
+  const seenIds = new Set();
+  const unpacked = [];
+  payload.items.forEach(r => {
+    if (!Array.isArray(r) || r.length < 6) return;
+    const id = String(r[0]);
+    if (!id || seenIds.has(id)) return;
+    seenIds.add(id);
+    const dt = String(r[3] || "1999-01-01");
+    unpacked.push({
+      id,
+      game: gameKey,
+      name: String(r[1]),
+      short: String(r[2] || r[1]).slice(0, 20),
+      date: dt,
+      oopDate: r[4] ? String(r[4]) : null,
+      year: Number(dt.slice(0, 4)) || 1999,
+      msrp: Number(r[5]) || 39.99,
+      rank: Number(r[6]) || 999,
+      genre: String(r[7] || (gameKey === "bg" ? "Euro Strategy" : "Classic Fantasy")),
+      sub: String(r[8] || ""),
+      accent: String(r[9] || (gameKey === "bg" ? "#d97706" : "#7c3aed")),
+      scarcity: Number(r[10]) || 0,
+      award: Number(r[11]) || 0,
+      size: Number(r[12]) || (gameKey === "bg" ? 3 : 2)
+    });
+  });
+  // Preserve any built-in fallback IDs that might already exist in a player's save file
+  FLGS_CATALOG.filter(x => x.game === gameKey && !seenIds.has(x.id)).forEach(old => {
+    seenIds.add(old.id);
+    unpacked.push(old);
+  });
+  FLGS_CATALOG = [...kept, ...unpacked];
+  rebuildFlgsIndex();
+  if (gameKey === "bg") { TABLETOP_DATA_LOADED.bg = true; TABLETOP_DATA_LOADED.bgCount = unpacked.length; }
+  if (gameKey === "rpg") { TABLETOP_DATA_LOADED.rpg = true; TABLETOP_DATA_LOADED.rpgCount = unpacked.length; }
+  return unpacked.length;
+}
 
 const TROPHIES = [
   { id:"first_day", name:"Grand Opening '99", icon:"🎉", desc:"Complete your first shop day.", check:s => s.day > 1 },
@@ -1461,9 +1526,11 @@ const SET_FETCH_PROMISES = {}; // setId -> Promise
 async function loadCatalogIndex() {
   try {
     const bust = "?v=" + encodeURIComponent(APP_VERSION);
-    const [idxResp, chaseResp] = await Promise.all([
+    const [idxResp, chaseResp, bgResp, rpgResp] = await Promise.all([
       fetch("data/sets_index.json" + bust),
-      fetch("data/chase_index.json" + bust).catch(() => null)
+      fetch("data/chase_index.json" + bust).catch(() => null),
+      fetch("data/boardgames.json" + bust).catch(() => null),
+      fetch("data/rpgs.json" + bust).catch(() => null)
     ]);
     if (!idxResp.ok) throw new Error("HTTP " + idxResp.status);
     CATALOG_META = await idxResp.json();
@@ -1474,6 +1541,12 @@ async function loadCatalogIndex() {
       CHASE_INDEX = await chaseResp.json();
     } else {
       CHASE_INDEX = [];
+    }
+    if (bgResp && bgResp.ok) {
+      try { mergeExternalTabletopData("bg", await bgResp.json()); } catch (e) {}
+    }
+    if (rpgResp && rpgResp.ok) {
+      try { mergeExternalTabletopData("rpg", await rpgResp.json()); } catch (e) {}
     }
     return true;
   } catch (err) {
@@ -1720,8 +1793,23 @@ function getFlgsOopMult(item) {
   const ref = getEffectiveDate();
   if (ref < item.oopDate) return 1.0;
   const yrsOop = Math.max(0, monthsBetween(item.oopDate, ref) / 12);
-  // Vintage retired RPG books appreciate steadily (1.25x to 3.6x over decades!)
-  return +(Math.min(3.6, 1.22 + yrsOop * 0.14)).toFixed(2);
+  const sc = Number(item.scarcity) || (item.year < 1995 ? 2 : 1);
+  const curY = isoToDecimalYear(ref);
+  const boomBoost = 0.72 + 0.55 * getHistoricalMarketIndex(curY); // Gently climbs into 2020s collector boom!
+  if (sc >= 3) {
+    // Grail Vintage OOP (e.g. 1974 OD&D White Box, 1981 Dark Tower, 1989 HeroQuest, Planescape!)
+    const ageBonus = item.year <= 1982 ? 1.45 : item.year <= 1990 ? 1.15 : 0.90;
+    const raw = (1.65 + Math.pow(yrsOop, 0.92) * 0.28 * ageBonus) * boomBoost;
+    return +(Math.min(12.0, Math.max(1.55, raw))).toFixed(2);
+  }
+  if (sc === 2) {
+    // Scarce Out-of-Print Classic
+    const raw = (1.35 + yrsOop * 0.17) * boomBoost;
+    return +(Math.min(6.0, Math.max(1.30, raw))).toFixed(2);
+  }
+  // Standard OOP print run
+  const raw = (1.18 + yrsOop * 0.10) * boomBoost;
+  return +(Math.min(3.4, Math.max(1.15, raw))).toFixed(2);
 }
 
 function parseSku(sku) {
@@ -2733,6 +2821,7 @@ const LARGE_ACC_IDS = new Set(["binder9", "playmat", "satin_tower", "zip_folio"]
 function getSkuUnitSize(sku) {
   const it = parseSku(sku);
   if (!it) return 1;
+  if (it.isFlgs && it.flgs?.size) return it.flgs.size;
   if (it.game === "acc") return LARGE_ACC_IDS.has(it.setId) ? 2 : 1;
   if (it.game === "rpg") return 2;
   if (it.game === "bg") return (it.baseMsrp >= 80) ? 4 : 3;
@@ -4526,6 +4615,8 @@ let UI = {
   distGame: "pokemon",
   distStatus: "inprint",
   distSeries: "all",
+  distGenre: "all",
+  distSort: "newest",
   distSearch: "",
   distPage: 1,
   ripSub: "rip",
@@ -5768,7 +5859,21 @@ function simulateOneHour() {
     const bgEvMult = ev.game === "bg" ? (S.staff.host ? 1.55 : 1.35) : 1.0;
     const bgChance = Math.min(0.85, 0.24 * (S.deptMults.bg || 1) * bgWdMult * bgEvMult * (flow.bgAura || 1) * Math.min(1.4, trafficBoost / 1.15));
     if (bgSkus.length && Math.random() < bgChance) {
-      const pickSku = randChoice(bgSkus);
+      const wBg = bgSkus.map(sk => {
+        const x = FLGS_BY_SKU[sk];
+        let w = 1.0;
+        if (x) {
+          if (x.rank && x.rank <= 100) w *= 1.55;
+          else if (x.rank && x.rank <= 350) w *= 1.25;
+          if (x.award) w *= 1.20;
+          if (getFlgsItemStatus(x) === "oop") w *= (0.85 * loc.oopMult * (flow.oopAura || 1.0));
+          else if (monthsBetween(x.date, getEffectiveDate()) <= 12) w *= 1.35;
+        }
+        return { sk, w };
+      });
+      let br = Math.random() * wBg.reduce((a, b) => a + b.w, 0);
+      let pickSku = wBg[0].sk;
+      for (const wb of wBg) { br -= wb.w; if (br <= 0) { pickSku = wb.sk; break; } }
       const it = parseSku(pickSku);
       const preset = S.pricing.bg || 1;
       const buyP = Math.min(0.96, preset <= 0.96 ? 0.94 : preset <= 1.02 ? 0.86 : (0.68 * loc.markupTol * draw.markupTol * flow.markupTol));
@@ -5799,7 +5904,21 @@ function simulateOneHour() {
     const rpgEvMult = ev.game === "rpg" ? (S.staff.host ? 1.55 : 1.35) : 1.0;
     const rpgChance = Math.min(0.85, 0.24 * (S.deptMults.rpg || 1) * rpgWdMult * rpgEvMult * (flow.rpgAura || 1) * Math.min(1.4, trafficBoost / 1.15));
     if (rpgSkus.length && Math.random() < rpgChance) {
-      const pickSku = randChoice(rpgSkus);
+      const wRpg = rpgSkus.map(sk => {
+        const x = FLGS_BY_SKU[sk];
+        let w = 1.0;
+        if (x) {
+          if (x.rank && x.rank <= 30) w *= 1.55;
+          else if (x.rank && x.rank <= 100) w *= 1.25;
+          if (x.award) w *= 1.20;
+          if (getFlgsItemStatus(x) === "oop") w *= (0.85 * loc.oopMult * (flow.oopAura || 1.0));
+          else if (monthsBetween(x.date, getEffectiveDate()) <= 12) w *= 1.35;
+        }
+        return { sk, w };
+      });
+      let rr = Math.random() * wRpg.reduce((a, b) => a + b.w, 0);
+      let pickSku = wRpg[0].sk;
+      for (const wr of wRpg) { rr -= wr.w; if (rr <= 0) { pickSku = wr.sk; break; } }
       const it = parseSku(pickSku);
       const preset = S.pricing.rpg || 1;
       const buyP = Math.min(0.96, preset <= 0.96 ? 0.94 : preset <= 1.02 ? 0.86 : (0.68 * loc.markupTol * draw.markupTol * flow.markupTol));
@@ -5908,8 +6027,10 @@ function startNextDay() {
   // Detect brand-new historical set, Board Game & RPG releases!
   const newlyReleased = SETS_LIST.filter(s => s.date > prevDate && s.date <= S.simDate);
   S.newReleases = newlyReleased.map(s => s.id);
-  const newFlgs = FLGS_CATALOG.filter(x => x.game !== "acc" && x.date > prevDate && x.date <= S.simDate);
-  S.newFlgsReleases = newFlgs.map(x => `${x.game}::${x.id}`);
+  const newFlgs = FLGS_CATALOG
+    .filter(x => x.game !== "acc" && x.date > prevDate && x.date <= S.simDate)
+    .sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
+  S.newFlgsReleases = newFlgs.slice(0, 12).map(x => `${x.game}::${x.id}`);
 
   // Advance grading queue
   let readyCount = 0;
@@ -7226,7 +7347,7 @@ function viewShopFloor() {
           <button class="btn xs amber" onclick="UI.orderSub='dist';UI.distGame='${FLGS_BY_SKU[S.newFlgsReleases[0]]?.game || "bg"}';switchTab('order')">Order</button>
         </div>
         <div style="font-size:12px;font-weight:700;">
-          ${S.newFlgsReleases.map(sk => { const x = FLGS_BY_SKU[sk]; return x ? `${x.game === "bg" ? "🎲" : "📖"} ${esc(x.name)} (${fmtMoney(x.msrp)})` : ""; }).filter(Boolean).join(" · ")}
+          ${S.newFlgsReleases.slice(0, 3).map(sk => { const x = FLGS_BY_SKU[sk]; return x ? `${x.game === "bg" ? "🎲" : "📖"} ${esc(x.name)} (${fmtMoney(x.msrp)})` : ""; }).filter(Boolean).join(" · ")}${S.newFlgsReleases.length > 3 ? ` <span class="badge amber">+${S.newFlgsReleases.length - 3} more</span>` : ""}
         </div>
       </div>
     ` : ""}
@@ -7405,8 +7526,8 @@ function viewDistributor() {
       <button class="pill ${UI.distGame==='pokemon'?'active':''}" onclick="UI.distGame='pokemon';UI.distSeries='all';UI.distPage=1;renderMain()">🃏 Pokémon (${pkCnt})</button>
       <button class="pill ${UI.distGame==='mtg'?'active':''}" onclick="UI.distGame='mtg';UI.distSeries='all';UI.distPage=1;renderMain()">🧙 Magic (${mtgCnt})</button>
       <button class="pill ${UI.distGame==='acc'?'active':''}" onclick="UI.distGame='acc';UI.distPage=1;renderMain()">🎒 Acc (${accCnt})</button>
-      <button class="pill ${UI.distGame==='bg'?'active':''}" onclick="UI.distGame='bg';UI.distPage=1;renderMain()">🎲 Board (${bgCnt})${hasDistLicense("bg")?"":" 🔒"}</button>
-      <button class="pill ${UI.distGame==='rpg'?'active':''}" onclick="UI.distGame='rpg';UI.distPage=1;renderMain()">📖 RPG (${rpgCnt})${hasDistLicense("rpg")?"":" 🔒"}</button>
+      <button class="pill ${UI.distGame==='bg'?'active':''}" onclick="UI.distGame='bg';UI.distGenre='all';UI.distPage=1;renderMain()">🎲 Board (${bgCnt})${hasDistLicense("bg")?"":" 🔒"}</button>
+      <button class="pill ${UI.distGame==='rpg'?'active':''}" onclick="UI.distGame='rpg';UI.distGenre='all';UI.distPage=1;renderMain()">📖 RPG (${rpgCnt})${hasDistLicense("rpg")?"":" 🔒"}</button>
     </div>
   `;
 
@@ -7418,22 +7539,39 @@ function viewDistributor() {
     const shelfCap = gKey === "bg" ? getBgShelfCap() : gKey === "rpg" ? getRpgShelfCap() : getShelfCap();
     const shelfUsed = gKey === "bg" ? getShelfUsedByBucket("bg") : gKey === "rpg" ? getShelfUsedByBucket("rpg") : getShelfUsedByBucket("tcg");
 
+    const releasedForGame = FLGS_CATALOG.filter(x => x.game === gKey && isFlgsItemReleased(x));
+    const genres = [...new Set(releasedForGame.map(x => x.genre).filter(Boolean))].sort();
+    if (UI.distGenre !== "all" && !genres.includes(UI.distGenre)) UI.distGenre = "all";
+
     const q = UI.distSearch.trim().toLowerCase();
-    let list = FLGS_CATALOG.filter(x => {
-      if (x.game !== gKey || !isFlgsItemReleased(x)) return false;
+    let list = releasedForGame.filter(x => {
       const st = getFlgsItemStatus(x);
-      if (gKey === "rpg") {
+      if (gKey === "bg" || gKey === "rpg") {
         if (UI.distStatus === "inprint" && st !== "inprint") return false;
         if (UI.distStatus === "oop" && st !== "oop") return false;
+        if (UI.distGenre !== "all" && x.genre !== UI.distGenre) return false;
+        if (UI.distSort === "vintage" && x.year >= 1999) return false;
+        if (UI.distSort === "awards" && !(x.award || (x.scarcity || 0) >= 3)) return false;
       }
-      if (q && !(x.name.toLowerCase().includes(q) || String(x.year).includes(q) || x.sub.toLowerCase().includes(q))) return false;
+      if (q && !(x.name.toLowerCase().includes(q) || String(x.year).includes(q) || (x.sub || "").toLowerCase().includes(q) || (x.genre || "").toLowerCase().includes(q))) return false;
       return true;
-    }).sort((a,b) => b.date.localeCompare(a.date));
+    });
+
+    if (UI.distSort === "ranked") {
+      list.sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
+    } else if (UI.distSort === "vintage") {
+      list.sort((a, b) => (b.scarcity || 0) - (a.scarcity || 0) || a.year - b.year);
+    } else if (UI.distSort === "awards") {
+      list.sort((a, b) => (b.scarcity || 0) - (a.scarcity || 0) || (a.rank || 9999) - (b.rank || 9999));
+    } else {
+      list.sort((a, b) => b.date.localeCompare(a.date) || (a.rank || 9999) - (b.rank || 9999));
+    }
 
     const perPage = 8;
     const totalPages = Math.max(1, Math.ceil(list.length / perPage));
     if (UI.distPage > totalPages) UI.distPage = totalPages;
     const pageItems = list.slice((UI.distPage - 1) * perPage, UI.distPage * perPage);
+    const fullLoaded = gKey === "bg" ? TABLETOP_DATA_LOADED.bg : gKey === "rpg" ? TABLETOP_DATA_LOADED.rpg : true;
 
     return `
       ${gamePills}
@@ -7441,7 +7579,7 @@ function viewDistributor() {
         <div class="card-hd" style="margin-bottom:6px;">
           <div>
             <div class="card-title">${gName} (${formatPrettyDate(getEffectiveDate())})</div>
-            <div class="card-sub">${gKey === "acc" ? "Day 1 high-margin impulse add-ons — shoppers grab these alongside cards & RPGs!" : `Dedicated Shelf Space: ${shelfUsed}/${shelfCap} slots${shelfCap === 0 ? " (build shelf in Layout!)" : ""}`}</div>
+            <div class="card-sub">${gKey === "acc" ? "Day 1 high-margin impulse add-ons — shoppers grab these alongside cards & RPGs!" : `Dedicated Shelf Space: ${shelfUsed}/${shelfCap} slots${shelfCap === 0 ? " (build shelf in Layout!)" : ""}${fullLoaded ? " · Full Archive Active" : " · Built-In Starter Set"}`}</div>
           </div>
           ${discActive ? `<span class="badge green">🏷️ 10% Off!</span>` : `<span class="badge">${list.length} items</span>`}
         </div>
@@ -7458,15 +7596,28 @@ function viewDistributor() {
           </div>
         ` : ""}
 
-        ${gKey === "rpg" ? `
-          <div class="subtabs" style="margin-bottom:8px;">
+        ${(gKey === "bg" || gKey === "rpg") ? `
+          <div class="subtabs" style="margin-bottom:6px;">
             <button class="pill ${UI.distStatus==='inprint'?'active':''}" onclick="UI.distStatus='inprint';UI.distPage=1;renderMain()">🟢 In Print</button>
-            <button class="pill ${UI.distStatus==='oop'?'active':''}" onclick="UI.distStatus='oop';UI.distPage=1;renderMain()">🔒 Retired Ed. (OOP)</button>
-            <button class="pill ${UI.distStatus==='all'?'active':''}" onclick="UI.distStatus='all';UI.distPage=1;renderMain()">All Released</button>
+            <button class="pill ${UI.distStatus==='oop'?'active':''}" onclick="UI.distStatus='oop';UI.distPage=1;renderMain()">🔒 OOP Vintage</button>
+            <button class="pill ${UI.distStatus==='all'?'active':''}" onclick="UI.distStatus='all';UI.distPage=1;renderMain()">All (${releasedForGame.length})</button>
           </div>
-        ` : ""}
-
-        <input class="input" style="font-size:12.5px;padding:8px;margin-bottom:8px;" placeholder="Search title or year..." value="${esc(UI.distSearch)}" oninput="UI.distSearch=this.value;UI.distPage=1;renderMain()">
+          <div class="subtabs" style="margin-bottom:8px;">
+            <button class="pill ${UI.distSort==='newest'?'active':''}" onclick="UI.distSort='newest';UI.distPage=1;renderMain()">📅 Newest</button>
+            <button class="pill ${UI.distSort==='ranked'?'active':''}" onclick="UI.distSort='ranked';UI.distPage=1;renderMain()">🏆 Top Ranked</button>
+            <button class="pill ${UI.distSort==='awards'?'active':''}" onclick="UI.distSort='awards';UI.distPage=1;renderMain()">🏅 Awards &amp; Grails</button>
+            <button class="pill ${UI.distSort==='vintage'?'active':''}" onclick="UI.distSort='vintage';UI.distStatus='all';UI.distPage=1;renderMain()">🕰️ Pre-'99 Vintage</button>
+          </div>
+          <div class="grid2" style="margin-bottom:8px;">
+            <select class="input" style="font-size:12px;padding:8px;" onchange="UI.distGenre=this.value;UI.distPage=1;renderMain()">
+              <option value="all">All Shop Themes</option>
+              ${genres.map(gn => `<option value="${esc(gn)}" ${UI.distGenre===gn?'selected':''}>${esc(gn)}</option>`).join("")}
+            </select>
+            <input class="input" style="font-size:12px;padding:8px;" placeholder="Search title or year..." value="${esc(UI.distSearch)}" oninput="UI.distSearch=this.value;UI.distPage=1;renderMain()">
+          </div>
+        ` : `
+          <input class="input" style="font-size:12.5px;padding:8px;margin-bottom:8px;" placeholder="Search accessory..." value="${esc(UI.distSearch)}" oninput="UI.distSearch=this.value;UI.distPage=1;renderMain()">
+        `}
 
         ${pageItems.length ? pageItems.map(item => {
           const sku = `${item.game}::${item.id}`;
@@ -7478,15 +7629,22 @@ function viewDistributor() {
           const canOrder = !reqLicId || hasDistLicense(reqLicId);
           const reqLicObj = reqLicId ? DIST_LICENSES.find(l => l.id === reqLicId) : null;
           const isNewLaunch = (item.game === "bg" || item.game === "rpg") && st === "inprint" && monthsBetween(item.date, getEffectiveDate()) <= 12;
+          const oopM = getFlgsOopMult(item);
+          const scBadge = st === "oop"
+            ? `<span class="badge ${item.scarcity >= 3 ? "mythic" : "amber"}">${item.scarcity >= 3 ? "👑 GRAIL " : "OOP "}${oopM}x</span>`
+            : isNewLaunch
+            ? `<span class="badge green">🔥 Launch +15%</span>`
+            : (item.award ? `<span class="badge">🏅</span>` : "");
+          const uSz = getSkuUnitSize(sku);
           return `
             <div class="set-card-row" style="border-left-color:${item.accent};${canOrder ? "" : "opacity:0.68;"}">
               <div class="list-row" style="padding:2px 0;">
                 <div class="list-left">
                   <div style="font-weight:800;font-size:13px;">
                     ${esc(item.name)} <span style="font-size:11px;color:var(--muted);">(${item.year})</span>
-                    ${st === "oop" ? `<span class="badge amber">OOP ${getFlgsOopMult(item)}x</span>` : isNewLaunch ? `<span class="badge green">🔥 Launch +15%</span>` : ""}
+                    ${scBadge}
                   </div>
-                  <div class="list-meta">${esc(item.sub)} · Buy <b>${fmtMoney(cost)}</b> → Mkt ${fmtMoney(msrp)} · Own: <b>${own}</b></div>
+                  <div class="list-meta">${esc(item.sub || item.genre || "")} · <span class="size-pill">${uSz}u</span> · Buy <b>${fmtMoney(cost)}</b> → Mkt ${fmtMoney(msrp)} · Own: <b>${own}</b></div>
                 </div>
                 ${canOrder ? `
                   <div style="display:flex;gap:4px;flex-shrink:0;">
@@ -7499,7 +7657,7 @@ function viewDistributor() {
               </div>
             </div>
           `;
-        }).join("") : `<div style="text-align:center;color:var(--muted);padding:16px;font-size:12.5px;">No released titles match this filter yet — advance your calendar to unlock more classics!</div>`}
+        }).join("") : `<div style="text-align:center;color:var(--muted);padding:16px;font-size:12.5px;">No released titles match this filter yet — try switching to <b>All</b> or advancing your calendar!</div>`}
 
         ${totalPages > 1 ? `
           <div class="card-hd" style="margin-top:8px;margin-bottom:0;">
@@ -7626,7 +7784,7 @@ function viewStockManager() {
         const sh = S.shelf[sku] || 0, bk = S.backroom[sku] || 0;
         const ripSrc = bk > 0 ? "backroom" : "shelf";
         const canRip = !it.isFlgs;
-        const canVault = !it.isFlgs || it.game === "rpg";
+        const canVault = !it.isFlgs || it.game === "rpg" || it.game === "bg";
         return `
           <div class="list-row">
             <div class="list-left">
