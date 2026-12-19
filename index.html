@@ -885,6 +885,78 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
   filter: drop-shadow(0 1px 1px rgba(0,0,0,0.45));
 }
 
+
+/* Shopkeeper Checklist (Days 1-3 Strictly Gated) & Milestone Cards (v3.13) */
+.tut-card {
+  position: sticky; top: 64px; z-index: 35;
+  background: var(--card); border: 2px solid var(--accent2);
+  border-radius: 16px; padding: 11px 12px; margin-bottom: 11px;
+  box-shadow: 0 6px 20px rgba(217,119,6,0.22);
+}
+.tut-card.freeplay {
+  position: static; border: 1.5px dashed var(--accent);
+  background: var(--accent-light); box-shadow: none; padding: 9px 11px;
+}
+.tut-kicker {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.45px;
+  color: var(--accent2);
+}
+.tut-progress {
+  height: 5px; background: var(--bg2); border-radius: 999px; overflow: hidden; margin: 6px 0 7px;
+}
+.tut-progress-fill {
+  height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 999px; transition: width 0.25s ease;
+}
+.milestone-card {
+  background: linear-gradient(135deg, var(--accent2-light), var(--card));
+  border: 2px solid var(--accent2); border-radius: 16px;
+  padding: 12px 13px; margin-bottom: 11px; box-shadow: var(--shadow);
+}
+.promo-pack-card {
+  background: linear-gradient(135deg, rgba(234,179,8,0.22), rgba(16,185,129,0.16));
+  border: 2px solid var(--gold); border-radius: 16px;
+  padding: 13px; margin-bottom: 11px; box-shadow: 0 6px 18px rgba(234,179,8,0.22);
+}
+@keyframes tutPulse {
+  0%, 100% { box-shadow: 0 0 0 2.5px var(--accent2), 0 0 10px rgba(217,119,6,0.45); }
+  50% { box-shadow: 0 0 0 4px var(--gold), 0 0 18px rgba(234,179,8,0.75); }
+}
+[data-tut="spot"] {
+  position: relative; z-index: 4;
+  animation: tutPulse 1.25s infinite ease-in-out !important;
+}
+
+/* Strict Gating Layer: dim & lock non-target controls while keeping Checklist & Spotlighted targets crisp */
+body.tut-gated .topbar .shop-brand {
+  pointer-events: none; opacity: 0.55;
+}
+body.tut-gated .bottom-nav .nav-btn {
+  pointer-events: none; opacity: 0.34;
+}
+body.tut-gated .main button,
+body.tut-gated .main select,
+body.tut-gated .main input,
+body.tut-gated .main .g-tile,
+body.tut-gated .main .poke-card,
+body.tut-gated .main .fixture-card,
+body.tut-gated .main .meta-card-row {
+  pointer-events: none;
+  opacity: 0.36;
+}
+body.tut-gated .tut-card,
+body.tut-gated .tut-card *,
+body.tut-gated .bottom-nav .nav-btn[data-tut="spot"],
+body.tut-gated .bottom-nav .nav-btn[data-tut="allow"],
+body.tut-gated .main [data-tut="spot"],
+body.tut-gated .main [data-tut="allow"],
+body.tut-gated .main [data-tut="spot"] *,
+body.tut-gated .main [data-tut="allow"] * {
+  pointer-events: auto !important;
+  opacity: 1 !important;
+}
+
 </style>
 </head>
 <body class="on-start">
@@ -898,7 +970,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.12";
+const APP_VERSION = "v3.13";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -3397,6 +3469,7 @@ function openShelfDrawer(itemUid) {
     UI.simPaused = true;
     UI.shelfModalAutoPaused = true;
   }
+  if (activeTutStep(S) === 1) { getTutState(S).step1Opened = true; saveState(); }
   UI.shelfModalUid = itemUid;
   UI.shelfPickSlot = null;
   renderTopbar();
@@ -3523,7 +3596,7 @@ function renderShelfDrawerModal() {
 
         <div class="btn-row" style="margin-top:8px;">
           <button class="btn sm" onclick="closeModal();UI.shopSub='layout';UI.gridSelectedUid='${it.uid}';switchTab('shop')">🗺️ Edit on Layout</button>
-          <button class="btn sm primary" onclick="closeModal()">Done</button>
+          <button class="btn sm primary" ${activeTutStep(S) === 1 ? 'data-tut="spot"' : ""} onclick="closeModal()">Done</button>
         </div>
       </div>
     </div>
@@ -3643,6 +3716,7 @@ function addSingleToGlassCase(singleUid, itemUid) {
   saveState();
   renderAll();
   renderSinglesCaseModal();
+  if (activeTutStep(S) === 6 && S.singles.some(x => x.loc === "case")) { closeModal(); completeTutorialStep(6); return; }
   showToast(`💎 Displayed ${s.name} in ${def.short || def.name}!`);
 }
 
@@ -3675,6 +3749,7 @@ function autoFillSpecificGlassCase(itemUid) {
   saveState();
   renderAll();
   renderSinglesCaseModal();
+  if (activeTutStep(S) === 6 && S.singles.some(s => s.loc === "case")) { closeModal(); completeTutorialStep(6); return; }
   showToast(moved > 0 ? `✨ Placed ${moved} top hit${moved > 1 ? "s" : ""} into ${def.name}!` : "Your Singles Tray is empty — rip packs or move hits from your Binder!");
 }
 
@@ -3826,7 +3901,7 @@ function renderSinglesCaseModal() {
         ${switcherHtml}
 
         <div class="btn-row" style="margin-bottom:10px;">
-          <button class="btn sm primary" onclick="autoFillSpecificGlassCase('${targetUid}')" ${(displayedCards.length >= curCap || !trayCards.length) ? "disabled" : ""}>✨ Auto-Fill ${isAll ? "All" : "Case"}</button>
+          <button class="btn sm primary" ${activeTutStep(S) === 6 && getStep6Subphase(S) === "case" ? 'data-tut="spot"' : ""} onclick="autoFillSpecificGlassCase('${targetUid}')" ${(displayedCards.length >= curCap || !trayCards.length) ? "disabled" : ""}>✨ Auto-Fill ${isAll ? "All" : "Case"}</button>
           ${!isAll ? `<button class="btn sm ${UI.casePickOpen ? "amber" : ""}" onclick="UI.casePickOpen=!UI.casePickOpen;renderSinglesCaseModal()" ${(displayedCards.length >= curCap || !trayCards.length) ? "disabled" : ""}>${UI.casePickOpen ? "Hide Tray" : `+ Add from Tray (${trayCards.length})`}</button>` : ""}
         </div>
 
@@ -5277,6 +5352,14 @@ function setFixtureTag(itemUid, tag) {
   const it = S.grid?.items.find(i => i.uid === itemUid);
   if (!it) return;
   it.tag = tag === "all" ? null : tag;
+  if (activeTutStep(S) === 9 && (tag === "pokemon" || tag === "mtg")) {
+    const t = getTutState(S);
+    t.step9Tagged = true;
+    if (t.step9Tagged && t.step9Zones) {
+      completeTutorialStep(9);
+      return;
+    }
+  }
   saveState();
   renderAll();
   const info = SHELF_TAG_INFO[tag] || SHELF_TAG_INFO.all;
@@ -6519,7 +6602,15 @@ function renderGridBoardHtml(interactive = true) {
         : isBackDoor
         ? `onclick="UI.shopSub='layout';UI.layoutFloor='backroom';renderMain()"`
         : (it && st ? `onclick="openShelfDrawer('${it.uid}')"` : (it && cs ? `onclick="openSinglesCaseDrawer('${it.uid}')"` : `onclick="UI.shopSub='layout';renderMain()"`));
-      tilesHtml += `<div class="${cls}" ${clickAttr}>${inner}</div>`;
+      let tileTut = "";
+      const gStep = activeTutStep(S);
+      if (gStep) {
+        if (!interactive && gStep === 1 && it && st && st.usedUnits > 0) tileTut = 'data-tut="spot"';
+        else if (!interactive && gStep === 4 && UI.simPaused && it && (st || cs)) tileTut = 'data-tut="allow"';
+        else if (!interactive && gStep === 6 && getStep6Subphase(S) === "case" && it && cs) tileTut = 'data-tut="spot"';
+        else if (interactive && gStep === 9 && !getTutState(S).step9Tagged && it && isShelfTaggable(def)) tileTut = 'data-tut="spot"';
+      }
+      tilesHtml += `<div class="${cls}" ${tileTut} ${clickAttr}>${inner}</div>`;
     }
   }
   return `
@@ -6741,6 +6832,22 @@ function defaultState() {
     dailySummary: null,
     dailyPrompt: null,
     grid: null,
+    tutorial: {
+      enabled: true,
+      active: true,
+      step: 1,
+      skipped: false,
+      replayed: false,
+      promoClaimed: false,
+      promoSetId: null,
+      step1Opened: false,
+      step9Tagged: false,
+      step9Zones: false,
+      step10Meta: false,
+      step10Promote: false,
+      milestonesSeen: [],
+      activeMilestone: null
+    },
     stats: {
       totalRev: 0, packsRipped: 0, bigHits: 0, gem10s: 0,
       auctionSales: 0, singlesSold: 0, daysWorked: 0,
@@ -6896,6 +7003,21 @@ function loadState() {
         if (isDisplayShelfDef(GRID_ITEM_BY_ID[it.id])) ensureFixtureSlots(it);
       });
       syncGlobalShelfFromGrid(merged);
+    }
+    if (parsed.tutorial && typeof parsed.tutorial === "object") {
+      merged.tutorial = { ...def.tutorial, ...parsed.tutorial };
+      if (!Array.isArray(merged.tutorial.milestonesSeen)) merged.tutorial.milestonesSeen = [];
+    } else {
+      // Migrated existing saves skip the Days 1-3 checklist automatically (can replay in Manage!)
+      const seen = [];
+      if ((merged.repLevel || 1) >= 2) seen.push("rep2");
+      if ((merged.repLevel || 1) >= 3) seen.push("rep3");
+      if ((merged.day || 1) >= 5) seen.push("friday");
+      if ((merged.day || 1) >= 7) seen.push("sunday");
+      merged.tutorial = {
+        ...def.tutorial, enabled: false, active: false, step: 11, skipped: true,
+        promoClaimed: true, milestonesSeen: seen, activeMilestone: null
+      };
     }
     syncSinglesCaseAssignments(merged);
     if (!merged.news || !merged.news.length) rollMorningNews(merged);
@@ -7087,6 +7209,7 @@ function addRep(amount) {
     S.repLevel++;
     showToast(`⭐ Shop Reputation reached Level ${S.repLevel}!`);
   }
+  checkTutorialMilestones();
 }
 
 function rollMorningNews(st = S) {
@@ -7721,6 +7844,7 @@ function autoFillSinglesCase(silent = false) {
     else if (onlineFree > 0) { s.loc = "online"; onlineFree--; moved++; }
   }
   syncSinglesCaseAssignments(S);
+  if (activeTutStep(S) === 6 && S.singles.some(s => s.loc === "case")) { completeTutorialStep(6); return; }
   if (!silent) showToast(moved > 0 ? `💎 Placed ${moved} top hits into Case/Online!` : "Display is full or tray is empty.");
   saveState();
   renderAll();
@@ -7805,6 +7929,7 @@ function openShopDay(forceEmpty = false) {
   UI.shiftStats = { pokemon: 0, mtg: 0, bg: 0, rpg: 0, acc: 0, singles: 0, online: 0, tables: 0, customers: 0, boxesSold: 0, bgSold: 0, rpgSold: 0 };
   maybeRollDailyPrompt();
   saveState();
+  if (activeTutStep(S) === 3) { getTutState(S).step = 4; saveState(); }
   renderAll();
   startSimLoop();
 }
@@ -8334,6 +8459,9 @@ function closeShopDay() {
 function startNextDay() {
   const prevDate = S.simDate;
   S.day++;
+  if (isTutorialActive(S) && getTutState(S).step === 7) {
+    getTutState(S).step = 8;
+  }
   S.simDate = addDaysToIso(prevDate, S.settings.daysPerShift || 7);
   S.phase = "morning";
   S.dailySummary = null;
@@ -8626,6 +8754,7 @@ function orderItem(sku, qty) {
   } else {
     showToast(`Ordered ${qty}x ${it.name} → Backroom! Tap any shelf on the map to stock it.`);
   }
+  if (activeTutStep(S) === 8) { completeTutorialStep(8); return; }
   saveState();
   renderAll();
 }
@@ -8708,6 +8837,7 @@ function setSingleLoc(singleUid, newLoc) {
   s.loc = newLoc;
   if (newLoc !== "case") delete s.caseUid;
   syncSinglesCaseAssignments(S);
+  if (activeTutStep(S) === 6 && S.singles.some(x => x.loc === "case")) { completeTutorialStep(6); return; }
   saveState();
   renderAll();
 }
@@ -8801,7 +8931,7 @@ function flashClearanceSale() {
   renderAll();
 }
 
-function setDeptPrice(dept, val) { S.pricing[dept] = val; saveState(); renderMain(); }
+function setDeptPrice(dept, val) { S.pricing[dept] = val; if (activeTutStep(S) === 2) { completeTutorialStep(2); return; } saveState(); renderMain(); }
 function setPlayEvent(id) { S.playEvent = id; const ev = PLAY_EVENTS.find(e => e.id === id); showToast(`🏆 Play Tables now hosting ${ev?.name}!`); saveState(); renderMain(); }
 function setTimePace(days) { S.settings.daysPerShift = days; saveState(); renderTopbar(); renderMain(); const lbl = days === 7 ? "1 week" : days === 14 ? "2 weeks" : days === 30 ? "1 month" : "3 months"; showToast(`🕰️ Time pace set to ${lbl} per shop day.`); }
 function toggleSandboxMode() {
@@ -8811,6 +8941,431 @@ function toggleSandboxMode() {
   saveState();
   renderAll();
   showToast(S.settings.sandboxAll ? "🔓 Sandbox Mode ON — All eras unlocked!" : `🕰️ Returned to Historical Timeline (${formatPrettyDate(S.simDate)})`);
+}
+
+
+// =====================================================================
+// STRICTLY GATED SHOPKEEPER CHECKLIST (DAYS 1–3) & MILESTONE ENGINE (v3.13)
+// =====================================================================
+const TUTORIAL_STEPS = {
+  1: { day: "Day 1 · Morning", title: "Inspect a Display Shelf", reward: 5,
+       body: "Tap any stocked shelf on your Shop Floor map to open its Shelf Drawer. Every slot uses size weights (1u packs, 3u bundles/board games, 6u boxes) — then tap Done to continue." },
+  2: { day: "Day 1 · Morning", title: "Check Department Pricing", reward: 5,
+       body: "Scroll to Departments & Pricing and tap -5%, Mkt, or +15% on Pokémon or Magic to see how pricing balances sell speed vs. margin." },
+  3: { day: "Day 1 · Morning", title: "Open Your Shop Doors", reward: 0,
+       body: "Hit ▶ Open Shop (10 AM – 7 PM) to welcome your first January 1999 walk-ins!" },
+  4: { day: "Day 1 · Live Shift", title: "Run Your First Shift", reward: 10,
+       body: "Watch customers browse and buy! Use 2x / 4x or ⏩ to speed up, or ⏸ Pause to inspect shelves mid-shift. Review and close your Closing Slip at 7 PM." },
+  5: { day: "Day 1 · After Hours", title: "Rip Your Free Grand Opening Pack", reward: 0,
+       body: "Open ✨ Rip & Grade and claim your free Grand Opening Promo Pack (Pokémon Base Set or MTG Urza's Saga — won't touch your shelf stock!)." },
+  6: { day: "Day 1 · After Hours", title: "Display a Hit in Your Glass Case", reward: 10,
+       body: "Move a card from your Binder to Singles, then tap your 💎 Glass Singles Case on the Floor map and hit ✨ Auto-Fill Case!" },
+  7: { day: "Day 1 · After Hours", title: "Advance to Day 2", reward: 0,
+       body: "Your Glass Singles Case is live! Tap 🌅 Next Day on the Shop Floor to advance the 1999 calendar." },
+  8: { day: "Day 2 · Morning", title: "Restock from Distributor", reward: 10,
+       body: "Open 📦 Order → Distributor and order +1 or +5 in-print packs at wholesale (44% off MSRP). Orders top off pinned shelves first, with extras going to Backroom storage." },
+  9: { day: "Day 2 · Morning", title: "Layout Strategy & Zones", reward: 10,
+       body: "Open 🏪 Shop → 🗺️ Layout. Tag one card shelf 🃏 PKM or 🧙 MTG for a department boost, then tap 👁️ Zones to see ⚡ Express Restock vs. 🌟 Front Showcase (+15% visibility)." },
+  10: { day: "Day 3 · Morning", title: "Meta Watch & Promote Hub", reward: 10,
+        body: "Check 🏆 Meta to see which 1999 cards are spiking (or facing B&R bans!), then visit 📣 Promote to preview Ads, Wall of Hits, Loyalty & Learn-to-Play Night." }
+};
+
+const MILESTONE_CARDS = {
+  rep2: {
+    icon: "⭐", title: "Rep Lv.2 Unlocked — Licenses, Tables & Promos!",
+    body: "New tools just opened up: unlock your Bundles & ETBs License ($140) in Order → Licenses, build Commander Pod Play Tables & a Front Window Showcase in Layout, and launch Ads, Loyalty Punch Cards, or Release-Day Parties in Promote!",
+    actions: [
+      { lbl: "📜 View Licenses", cls: "primary", fn: "dismissMilestoneCard();UI.orderSub='licenses';switchTab('order')" },
+      { lbl: "🗺️ Layout", cls: "amber", fn: "dismissMilestoneCard();UI.shopSub='layout';switchTab('shop')" }
+    ]
+  },
+  rep3: {
+    icon: "🚪", title: "Rep Lv.3 Unlocked — Backroom Annex, Staff & Tabletop!",
+    body: "Ready to scale into a full FLGS? Hire & train Staff (Lv.1–4) in Manage, lease the Separate Backroom Annex ($500) with Door-Distance Zones & 5 Workstations in Layout, and unlock Board Game & TTRPG Distributor accounts!",
+    actions: [
+      { lbl: "🚪 Layout / Annex", cls: "primary", fn: "dismissMilestoneCard();UI.shopSub='layout';switchTab('shop')" },
+      { lbl: "🤝 View Staff", cls: "amber", fn: "dismissMilestoneCard();switchTab('manage')" }
+    ]
+  },
+  friday: {
+    icon: "🏆", title: "Friday Night Magic & 301-Card Powered Classic Cube!",
+    body: "Fridays boost MTG demand by +50% and Play Table fees by +35%! You can also enter the weekly 301-Card Powered Classic Cube Draft (Rip & Grade → 🏆 Classic Cube) to draft Power 9, duel bots, and win cash & prize packs.",
+    actions: [
+      { lbl: "🏆 Open Cube Lobby", cls: "amber", fn: "dismissMilestoneCard();UI.ripSub='draft';switchTab('rip')" }
+    ]
+  },
+  sunday: {
+    icon: "🔨", title: "Sunday Collector Auction & 1–10 Grading Lab!",
+    body: "Sundays bring +35% Slabs & OOP demand plus the live Sunday Auction House! Send raw hits (or Binder cards) to 🏅 Grading ($10 Economy / $20 Express) — Gem Mint 10 slabs jump 2.65×–3.5× in value.",
+    actions: [
+      { lbl: "🔨 Auction House", cls: "amber", fn: "dismissMilestoneCard();UI.ripSub='auction';switchTab('rip')" },
+      { lbl: "🏅 Grading Lab", cls: "primary", fn: "dismissMilestoneCard();UI.ripSub='grade';switchTab('rip')" }
+    ]
+  }
+};
+
+function getTutState(st = S) {
+  if (!st) return null;
+  if (!st.tutorial) {
+    st.tutorial = {
+      enabled: false, active: false, step: 11, skipped: true, replayed: false,
+      promoClaimed: true, promoSetId: null, step1Opened: false,
+      step9Tagged: false, step9Zones: false, step10Meta: false, step10Promote: false,
+      milestonesSeen: [], activeMilestone: null
+    };
+  }
+  return st.tutorial;
+}
+
+function isTutorialActive(st = S) {
+  const t = getTutState(st);
+  return !!(t && t.enabled && t.active && !t.skipped && t.step >= 1 && t.step <= 10);
+}
+
+function isTutorialWaitingForDay3(st = S) {
+  const t = getTutState(st);
+  return !!(isTutorialActive(st) && t.step === 10 && (st.day || 1) < 3 && !t.replayed);
+}
+
+function isTutorialGatedNow(st = S) {
+  if (!st || !st.named || UI.onStartScreen) return false;
+  if (!isTutorialActive(st)) return false;
+  if (isTutorialWaitingForDay3(st)) return false;
+  return true;
+}
+
+function activeTutStep(st = S) {
+  return isTutorialGatedNow(st) ? getTutState(st).step : 0;
+}
+
+function getStep6Subphase(st = S) {
+  if (activeTutStep(st) !== 6) return null;
+  const hasCase = (st.singles || []).some(s => s.loc === "case");
+  if (hasCase && !getTutState(st).replayed) return "done";
+  const hasTray = (st.singles || []).some(s => s.loc === "tray");
+  if (!hasTray && !hasCase) {
+    // Make sure user actually has something in Binder; if not, jump straight to Glass Case
+    if (countUniqueBinder(st) > 0) return "binder";
+  }
+  return "case";
+}
+
+function syncTutorialBodyClass() {
+  const gated = isTutorialGatedNow(S);
+  document.body.classList.toggle("tut-gated", gated);
+}
+
+function completeTutorialStep(stepNum, customToast = null) {
+  const t = getTutState(S);
+  if (!isTutorialActive(S) || t.step !== stepNum) return;
+  const def = TUTORIAL_STEPS[stepNum];
+  const cashBonus = (def && def.reward > 0) ? def.reward : 0;
+  if (cashBonus > 0) {
+    S.cash = +(S.cash + cashBonus).toFixed(2);
+  }
+  t.step = stepNum + 1;
+  if (t.step > 10) {
+    t.active = false;
+    t.enabled = false;
+    saveState();
+    syncTutorialBodyClass();
+    renderAll();
+    showToast(`🎓 Shopkeeper Checklist Complete!${cashBonus ? ` (+${fmtMoney(cashBonus)})` : ""} Your shop is all yours!`);
+    return;
+  }
+  saveState();
+  syncTutorialBodyClass();
+  renderAll();
+  if (customToast) showToast(customToast);
+  else if (stepNum === 9 && isTutorialWaitingForDay3(S)) {
+    showToast(`✅ Step 9 Complete (+${fmtMoney(cashBonus)})! Play Day 2 freely — final step unlocks Day 3 Morning!`);
+  } else if (cashBonus > 0) {
+    showToast(`✅ Checklist Step ${stepNum} Complete (+${fmtMoney(cashBonus)})!`);
+  }
+}
+
+function skipTutorial() {
+  if (!confirm("Skip the remaining Shopkeeper Checklist steps and unlock full shop control now? (You can replay it anytime in Manage.)")) return;
+  const t = getTutState(S);
+  t.active = false;
+  t.enabled = false;
+  t.skipped = true;
+  t.step = 11;
+  saveState();
+  syncTutorialBodyClass();
+  renderAll();
+  showToast("📋 Checklist skipped — full shop unlocked!");
+}
+
+function replayTutorialFromManage() {
+  if (S.phase === "open") return showToast("Finish your active shift before replaying the Checklist.");
+  const t = getTutState(S);
+  t.enabled = true;
+  t.active = true;
+  t.skipped = false;
+  t.replayed = true;
+  t.step = 1;
+  t.step1Opened = false;
+  t.step9Tagged = false;
+  t.step9Zones = false;
+  t.step10Meta = false;
+  t.step10Promote = false;
+  // Let replay focus cleanly on Floor first
+  UI.tab = "shop";
+  UI.shopSub = "floor";
+  UI.layoutFloor = "sales";
+  saveState();
+  syncTutorialBodyClass();
+  renderAll();
+  showToast("📋 Shopkeeper Checklist restarted from Step 1!");
+}
+
+function tutorialGoToTarget() {
+  const step = activeTutStep(S);
+  if (!step) return;
+  if (step === 1 || step === 2 || step === 3 || step === 4 || step === 7) {
+    UI.shopSub = "floor";
+    switchTab("shop");
+  } else if (step === 5) {
+    UI.ripSub = "rip";
+    switchTab("rip");
+  } else if (step === 6) {
+    const sub = getStep6Subphase(S);
+    if (sub === "binder") {
+      const t = getTutState(S);
+      if (t.promoSetId && SETS_BY_ID[t.promoSetId]) {
+        UI.binderGame = SETS_BY_ID[t.promoSetId].game;
+        UI.binderSeries = "all";
+        UI.binderSet = t.promoSetId;
+      } else if (countUniqueBinderGame("pokemon") > 0) {
+        UI.binderGame = "pokemon";
+      } else if (countUniqueBinderGame("mtg") > 0) {
+        UI.binderGame = "mtg";
+      }
+      UI.binderFilter = "owned";
+      UI.binderPage = 1;
+      switchTab("binder");
+    } else {
+      UI.shopSub = "floor";
+      switchTab("shop");
+    }
+  } else if (step === 8) {
+    UI.orderSub = "dist";
+    UI.distStatus = "inprint";
+    if (!["pokemon", "mtg"].includes(UI.distGame)) UI.distGame = "pokemon";
+    switchTab("order");
+  } else if (step === 9) {
+    UI.shopSub = "layout";
+    UI.layoutFloor = "sales";
+    switchTab("shop");
+  } else if (step === 10) {
+    const t = getTutState(S);
+    UI.shopSub = t.step10Meta ? "promote" : "meta";
+    switchTab("shop");
+    onTutorialShopSubVisited(UI.shopSub);
+  }
+}
+
+function toggleGridZones() {
+  UI.gridZones = !UI.gridZones;
+  if (activeTutStep(S) === 9 && UI.gridZones) {
+    const t = getTutState(S);
+    t.step9Zones = true;
+    if (t.step9Tagged && t.step9Zones) {
+      completeTutorialStep(9);
+      return;
+    }
+    saveState();
+  }
+  renderMain();
+}
+
+function onTutorialShopSubVisited(subId) {
+  if (activeTutStep(S) !== 10) return;
+  const t = getTutState(S);
+  if (subId === "meta" && !t.step10Meta) {
+    t.step10Meta = true;
+    saveState();
+    renderAll();
+    showToast("🏆 Checked Meta Watch! Now tap 📣 Promote to finish your Checklist!");
+  } else if (subId === "promote" && t.step10Meta && !t.step10Promote) {
+    t.step10Promote = true;
+    completeTutorialStep(10);
+  }
+}
+
+async function claimAndRipTutorialPromo(game = "pokemon") {
+  const t = getTutState(S);
+  if (t.promoClaimed) return showToast("Grand Opening Promo Pack already claimed!");
+  const prefId = game === "mtg" ? "mtg_usg" : "pk_base1";
+  let set = SETS_BY_ID[prefId];
+  if (!set || !isSetReleased(set)) {
+    const pool = SETS_LIST.filter(s => s.game === game && isSetReleased(s)).sort((a, b) => a.date.localeCompare(b.date));
+    set = pool[0] || SETS_LIST.find(s => isSetReleased(s));
+  }
+  if (!set) return showToast("No released set available to rip!");
+  let cards;
+  try {
+    showToast(`Opening free ${set.short} Promo Pack...`);
+    cards = await ensureSetLoaded(set.id);
+  } catch (e) {
+    return showToast("❌ Could not load set data file.");
+  }
+  const sku = makeSku(set.id, "pack");
+  const raw = rollOnePack(set, cards, false);
+  const processed = raw.map(processPulledCard);
+  S.stats.packsRipped += 1;
+  t.promoClaimed = true;
+  t.promoSetId = set.id;
+  UI.ripSession = {
+    mode: "single",
+    sku,
+    origSku: sku,
+    setId: set.id,
+    isCol: false,
+    isPromo: true,
+    title: `🎁 Free ${set.short} Promo Pack`,
+    sealedVal: getItemLivePrice(sku, false),
+    sessionSealedVal: getItemLivePrice(sku, false),
+    cards: processed,
+    idx: 0,
+    flippedAll: false,
+    queueTotal: 1,
+    queueIdx: 1,
+    sessionPulled: [...processed]
+  };
+  saveState();
+  renderAll();
+}
+
+function checkTutorialMilestones() {
+  if (!S || !S.named || UI.onStartScreen) return;
+  if (isTutorialGatedNow(S)) return;
+  const t = getTutState(S);
+  if (t.activeMilestone) return;
+  const seen = t.milestonesSeen || [];
+  let trigger = null;
+  if ((S.repLevel || 1) >= 2 && !seen.includes("rep2")) trigger = "rep2";
+  else if ((S.repLevel || 1) >= 3 && !seen.includes("rep3")) trigger = "rep3";
+  else if (weekdayInfo().name === "Fri" && !seen.includes("friday")) trigger = "friday";
+  else if (weekdayInfo().name === "Sun" && !seen.includes("sunday")) trigger = "sunday";
+  if (trigger) {
+    t.activeMilestone = trigger;
+    saveState();
+  }
+}
+
+function dismissMilestoneCard() {
+  const t = getTutState(S);
+  if (!t || !t.activeMilestone) return;
+  if (!Array.isArray(t.milestonesSeen)) t.milestonesSeen = [];
+  if (!t.milestonesSeen.includes(t.activeMilestone)) t.milestonesSeen.push(t.activeMilestone);
+  t.activeMilestone = null;
+  saveState();
+  renderMain();
+}
+
+function renderTutorialBannerHtml() {
+  if (!S || !S.named || UI.onStartScreen) return "";
+  const t = getTutState(S);
+  if (!t) return "";
+
+  // Auto-recovery safeguards so a page refresh mid-step never soft-locks!
+  if (isTutorialActive(S)) {
+    if (t.step === 4 && S.phase === "after" && !document.getElementById("modal-root").innerHTML) {
+      t.step = 5; S.cash = +(S.cash + 10).toFixed(2); saveState();
+    } else if (t.step === 5 && t.promoClaimed && !UI.ripSession) {
+      t.step = 6; saveState();
+    } else if (t.step === 6 && !t.replayed && (S.singles || []).some(s => s.loc === "case")) {
+      t.step = 7; S.cash = +(S.cash + 10).toFixed(2); saveState();
+    } else if (t.step === 7 && S.phase === "morning" && (S.day || 1) >= 2) {
+      t.step = 8; saveState();
+    }
+  }
+
+  // Day 2 Free Play notice between Step 9 and Step 10 (ungated!)
+  if (isTutorialWaitingForDay3(S)) {
+    return `
+      <div class="tut-card freeplay">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="min-width:0;">
+            <div style="font-weight:900;font-size:12px;color:var(--accent);">📋 Shopkeeper Checklist · 9/10 Complete (Day 2 Free Play)</div>
+            <div class="list-meta">Open Shop &amp; advance to <b>Day 3</b> for your final checklist step (+$10)!</div>
+          </div>
+          <button class="btn xs" onclick="skipTutorial()">Skip</button>
+        </div>
+      </div>
+    `;
+  }
+
+  if (isTutorialGatedNow(S)) {
+    const step = t.step;
+    const def = TUTORIAL_STEPS[step];
+    if (!def) return "";
+    const pct = Math.round(((step - 1) / 10) * 100);
+    let bodyTxt = def.body;
+    let needGoBtn = false;
+
+    if (step === 1 || step === 2 || step === 3 || step === 4 || step === 7) {
+      needGoBtn = !(UI.tab === "shop" && UI.shopSub === "floor");
+    } else if (step === 5) {
+      needGoBtn = !(UI.tab === "rip" && UI.ripSub === "rip");
+    } else if (step === 6) {
+      const sub = getStep6Subphase(S);
+      if (sub === "binder") {
+        bodyTxt = "Step 6A: Open 📘 Binder, tap any card you pulled, and hit 💎 Move to Singles!";
+        needGoBtn = (UI.tab !== "binder");
+      } else {
+        bodyTxt = "Step 6B: Open 🏪 Shop → Floor, tap your 💎 Glass Singles Case on the map, and hit ✨ Auto-Fill Case!";
+        needGoBtn = !(UI.tab === "shop" && UI.shopSub === "floor");
+      }
+    } else if (step === 8) {
+      needGoBtn = !(UI.tab === "order" && UI.orderSub === "dist");
+    } else if (step === 9) {
+      const a = t.step9Tagged ? "✅" : "⬜";
+      const b = t.step9Zones ? "✅" : "⬜";
+      bodyTxt = `${a} Tag 1 card shelf (🃏 PKM or 🧙 MTG) · ${b} Tap 👁️ Zones to see ⚡ Express vs. 🌟 Front Showcase.`;
+      needGoBtn = !(UI.tab === "shop" && UI.shopSub === "layout" && UI.layoutFloor !== "backroom");
+    } else if (step === 10) {
+      const a = t.step10Meta ? "✅" : "⬜";
+      const b = t.step10Promote ? "✅" : "⬜";
+      bodyTxt = `${a} Visit 🏆 Meta (1999 surges & B&R) · ${b} Visit 📣 Promote (Ads, Wall of Hits & Loyalty).`;
+      needGoBtn = (UI.tab !== "shop");
+    }
+
+    return `
+      <div class="tut-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <span class="tut-kicker">📋 Shopkeeper Checklist · Step ${step}/10 <span class="badge">${def.day}</span></span>
+          <button class="btn xs" style="padding:2px 8px;min-height:22px;font-size:10.5px;" onclick="skipTutorial()">Skip</button>
+        </div>
+        <div class="tut-progress"><div class="tut-progress-fill" style="width:${pct}%;"></div></div>
+        <div style="font-weight:900;font-size:13.5px;margin-bottom:2px;">${esc(def.title)} ${def.reward > 0 ? `<span class="badge green">+${fmtMoney(def.reward)}</span>` : step === 5 ? `<span class="badge amber">🎁 Free Pack</span>` : ""}</div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.35;">${bodyTxt}</div>
+        ${needGoBtn ? `<button class="btn xs amber block" style="margin-top:7px;" onclick="tutorialGoToTarget()">👉 Go There</button>` : ""}
+      </div>
+    `;
+  }
+
+  // Non-gated Just-in-Time Milestone Cards (Rep Lv.2, Rep Lv.3, First Friday, First Sunday)
+  checkTutorialMilestones();
+  if (t.activeMilestone && MILESTONE_CARDS[t.activeMilestone]) {
+    const mc = MILESTONE_CARDS[t.activeMilestone];
+    return `
+      <div class="milestone-card">
+        <div class="card-hd" style="margin-bottom:4px;">
+          <div style="font-weight:900;font-size:13.5px;">${mc.icon} ${esc(mc.title)}</div>
+          <button class="btn xs" onclick="dismissMilestoneCard()">✕</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.38;margin-bottom:9px;">${esc(mc.body)}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${mc.actions.map(a => `<button class="btn xs ${a.cls}" onclick="${a.fn}">${a.lbl}</button>`).join("")}
+          <button class="btn xs" onclick="dismissMilestoneCard()">Got It ✓</button>
+        </div>
+      </div>
+    `;
+  }
+  return "";
 }
 
 // =====================================================================
@@ -8858,10 +9413,23 @@ function renderBottomNav() {
     { id:"binder", ico:"📘", label:"Binder" },
     { id:"manage", ico:"⚙️", label:"Manage" }
   ];
+  const tStep = activeTutStep(S);
+  const s6Sub = tStep === 6 ? getStep6Subphase(S) : null;
+  const navTutAttr = (id) => {
+    if (!tStep) return "";
+    if (tStep === 5 && id === "rip") return UI.tab === "rip" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if (tStep === 6 && s6Sub === "binder" && id === "binder") return UI.tab === "binder" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if (tStep === 6 && s6Sub === "case" && id === "shop") return UI.tab === "shop" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if (tStep === 7 && id === "shop") return UI.tab === "shop" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if (tStep === 8 && id === "order") return UI.tab === "order" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if ((tStep === 9 || tStep === 10) && id === "shop") return UI.tab === "shop" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if ([1,2,3,4].includes(tStep) && id === "shop") return UI.tab === "shop" ? 'data-tut="allow"' : 'data-tut="spot"';
+    return "";
+  };
   document.getElementById("bottom-nav").innerHTML = `
     <div class="bottom-nav-inner">
       ${tabs.map(t => `
-        <button class="nav-btn ${UI.tab===t.id?'active':''}" onclick="switchTab('${t.id}')">
+        <button class="nav-btn ${UI.tab===t.id?'active':''}" ${navTutAttr(t.id)} onclick="switchTab('${t.id}')">
           <span class="ico">${t.ico}</span>
           <span>${t.label}</span>
           ${t.dot ? `<span class="nav-dot">${t.dot}</span>` : ""}
@@ -8873,6 +9441,16 @@ function renderBottomNav() {
 
 function switchTab(t) {
   UI.tab = t;
+  if (t === "binder" && activeTutStep(S) === 6 && getStep6Subphase(S) === "binder") {
+    const tut = getTutState(S);
+    if (tut.promoSetId && SETS_BY_ID[tut.promoSetId]) {
+      UI.binderGame = SETS_BY_ID[tut.promoSetId].game;
+      UI.binderSeries = "all";
+      UI.binderSet = tut.promoSetId;
+    }
+    UI.binderFilter = "owned";
+    UI.binderPage = 1;
+  }
   renderBottomNav();
   renderMain();
   if (t === "binder") ensureBinderSetActive();
@@ -8880,12 +9458,17 @@ function switchTab(t) {
 }
 
 function renderMain() {
+  syncTutorialBodyClass();
   const el = document.getElementById("main");
-  if (UI.tab === "shop") el.innerHTML = viewShop();
-  else if (UI.tab === "order") el.innerHTML = viewOrder();
-  else if (UI.tab === "rip") el.innerHTML = viewRip();
-  else if (UI.tab === "binder") el.innerHTML = viewBinder();
-  else el.innerHTML = viewManage();
+  const tutHtml = renderTutorialBannerHtml();
+  let viewHtml = "";
+  if (UI.tab === "shop") viewHtml = viewShop();
+  else if (UI.tab === "order") viewHtml = viewOrder();
+  else if (UI.tab === "rip") viewHtml = viewRip();
+  else if (UI.tab === "binder") viewHtml = viewBinder();
+  else viewHtml = viewManage();
+  el.innerHTML = tutHtml + viewHtml;
+  syncTutorialBodyClass();
 }
 
 function renderMoversBlock() {
@@ -8967,9 +9550,21 @@ function viewShop() {
                UI.shopSub === "meta" ? viewMetaTab() :
                UI.shopSub === "location" ? viewLocationTab() :
                viewShopFloor();
+  const tStep = activeTutStep(S);
+  const tut = getTutState(S);
+  const subTut = (id) => {
+    if (!tStep) return "";
+    if ([1,2,3,4,7].includes(tStep) && id === "floor") return UI.shopSub === "floor" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if (tStep === 6 && getStep6Subphase(S) === "case" && id === "floor") return UI.shopSub === "floor" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if (tStep === 9 && id === "layout") return UI.shopSub === "layout" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if (tStep === 10 && id === "meta" && !tut.step10Meta) return 'data-tut="spot"';
+    if (tStep === 10 && id === "promote" && tut.step10Meta && !tut.step10Promote) return 'data-tut="spot"';
+    if (tStep === 10 && (id === "meta" || id === "promote")) return 'data-tut="allow"';
+    return "";
+  };
   return `
     <div class="subtabs">
-      ${subs.map(s => `<button class="pill ${UI.shopSub===s.id?'active':''}" onclick="UI.shopSub='${s.id}';renderMain()">${s.label}</button>`).join("")}
+      ${subs.map(s => `<button class="pill ${UI.shopSub===s.id?'active':''}" ${subTut(s.id)} onclick="UI.shopSub='${s.id}';onTutorialShopSubVisited('${s.id}');renderMain()">${s.label}</button>`).join("")}
     </div>
     ${body}
   `;
@@ -9053,7 +9648,7 @@ function viewLayoutTab() {
           🪵 ${flow.shelfCap} · 🎲 ${flow.bgCap} BG · 📖 ${flow.rpgCap} RPG · 💎 ${flow.singlesCap} · 🏆 ${flow.tablesCount}
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;">
-          <button class="btn xs ${UI.gridZones?'primary':''}" onclick="UI.gridZones=!UI.gridZones;renderMain()">👁️ Zones</button>
+          <button class="btn xs ${UI.gridZones?'primary':''}" ${activeTutStep(S) === 9 && !getTutState(S).step9Zones ? (getTutState(S).step9Tagged ? 'data-tut="spot"' : 'data-tut="allow"') : ""} onclick="toggleGridZones()">👁️ Zones</button>
           ${bkUnlocked ? `<button class="btn xs ${UI.movingBackDoor?'amber':''}" onclick="toggleMoveBackDoor()">${UI.movingBackDoor ? "Cancel Door" : `🚪 Move Back ($${BACK_DOOR_MOVE_COST})`}</button>` : ""}
           <button class="btn xs ${UI.gridZoom?'primary':''}" onclick="UI.gridZoom=!UI.gridZoom;renderMain()">${UI.gridZoom ? "🔍 Fit" : "🔍 Zoom"}</button>
           <button class="btn xs" onclick="stashAllShopFixtures()">📦 Stash All</button>
@@ -9097,7 +9692,7 @@ function viewLayoutTab() {
               <span style="font-size:10.5px;font-weight:800;">🏷️ Dept Tag:</span>
               <div class="price-seg">
                 ${[["all","Mixed"],["pokemon","🃏 PKM"],["mtg","🧙 MTG"],["oop","🔒 OOP"]].map(([tk,tl]) => `
-                  <button class="${(selItem.tag || 'all')===tk?'active':''}" onclick="setFixtureTag('${selItem.uid}','${tk}')">${tl}</button>
+                  <button class="${(selItem.tag || 'all')===tk?'active':''}" ${activeTutStep(S) === 9 && !getTutState(S).step9Tagged && (tk === "pokemon" || tk === "mtg") ? 'data-tut="spot"' : ""} onclick="setFixtureTag('${selItem.uid}','${tk}')">${tl}</button>
                 `).join("")}
               </div>
             </div>
@@ -9625,28 +10220,30 @@ function viewShopFloor() {
   const caseUsed = S.singles.filter(s => s.loc === "case").length;
 
   let shiftCtrl = "";
+  const tStep = activeTutStep(S);
   if (S.phase === "morning") {
     shiftCtrl = `
       <div class="btn-row">
-        <button class="btn primary" onclick="openShopDay()">▶ Open Shop (10 AM – 7 PM)</button>
+        <button class="btn primary" ${tStep === 3 ? 'data-tut="spot"' : ""} onclick="openShopDay()">▶ Open Shop (10 AM – 7 PM)</button>
         ${backCount > 0 ? `<button class="btn" style="flex:0 0 auto" onclick="autoFillShelves(false, true)">📦 Fill</button>` : ""}
       </div>
     `;
   } else if (S.phase === "open") {
     const pct = Math.min(100, ((UI.simHour - 10) / 9) * 100);
+    const s4 = tStep === 4;
     shiftCtrl = `
       <div class="clock-bar"><div class="clock-fill" style="width:${pct}%"></div></div>
       <div class="btn-row">
-        <button class="btn sm ${UI.simPaused ? 'primary' : 'amber'}" style="flex:1.4;" onclick="toggleSimPause()">${UI.simPaused ? "▶ Resume" : "⏸ Pause"}</button>
-        <button class="btn sm ${!UI.simPaused && UI.simSpeed===1?'primary':''}" onclick="setSimSpeed(1)">1x</button>
-        <button class="btn sm ${!UI.simPaused && UI.simSpeed===2?'primary':''}" onclick="setSimSpeed(2)">2x</button>
-        <button class="btn sm ${!UI.simPaused && UI.simSpeed===4?'primary':''}" onclick="setSimSpeed(4)">4x</button>
-        <button class="btn sm" onclick="skipToClose()">⏩</button>
+        <button class="btn sm ${UI.simPaused ? 'primary' : 'amber'}" style="flex:1.4;" ${s4 ? 'data-tut="allow"' : ""} onclick="toggleSimPause()">${UI.simPaused ? "▶ Resume" : "⏸ Pause"}</button>
+        <button class="btn sm ${!UI.simPaused && UI.simSpeed===1?'primary':''}" ${s4 ? 'data-tut="allow"' : ""} onclick="setSimSpeed(1)">1x</button>
+        <button class="btn sm ${!UI.simPaused && UI.simSpeed===2?'primary':''}" ${s4 ? 'data-tut="spot"' : ""} onclick="setSimSpeed(2)">2x</button>
+        <button class="btn sm ${!UI.simPaused && UI.simSpeed===4?'primary':''}" ${s4 ? 'data-tut="allow"' : ""} onclick="setSimSpeed(4)">4x</button>
+        <button class="btn sm" ${s4 ? 'data-tut="allow"' : ""} onclick="skipToClose()">⏩</button>
       </div>
       ${UI.simPaused ? `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:7px;padding:6px 9px;border-radius:10px;background:var(--accent2-light);border:1px solid var(--accent2);font-size:11.5px;font-weight:800;">
           <span>⏸ Paused — tap any shelf below to stock/refill!</span>
-          ${backCount > 0 ? `<button class="btn xs primary" onclick="autoFillShelves()">📦 Refill All</button>` : ""}
+          ${backCount > 0 ? `<button class="btn xs primary" ${s4 ? 'data-tut="allow"' : ""} onclick="autoFillShelves()">📦 Refill All</button>` : ""}
         </div>
       ` : ""}
     `;
@@ -9657,8 +10254,8 @@ function viewShopFloor() {
         🌙 After Hours — rip packs, grade slabs, or order new releases before advancing to <b>${formatPrettyDate(nextDate)}</b>!
       </div>
       <div class="btn-row">
-        <button class="btn primary" onclick="startNextDay()">🌅 Next Day (${formatPrettyDate(nextDate)})</button>
-        <button class="btn amber" style="flex:0 0 auto" onclick="switchTab('rip')">✨ Rip</button>
+        <button class="btn primary" ${tStep === 7 ? 'data-tut="spot"' : ""} onclick="startNextDay()">🌅 Next Day (${formatPrettyDate(nextDate)})</button>
+        <button class="btn amber" style="flex:0 0 auto" ${tStep === 5 ? 'data-tut="spot"' : ""} onclick="switchTab('rip')">✨ Rip</button>
       </div>
     `;
   }
@@ -9686,7 +10283,7 @@ function viewShopFloor() {
       <div class="card-hd"><div class="card-title">💬 ${esc(S.dailyPrompt.title)}</div><span class="badge amber">Walk-In</span></div>
       <div style="font-size:12.5px;margin-bottom:10px;">${esc(S.dailyPrompt.body)}</div>
       <div style="display:flex;flex-direction:column;gap:6px;">
-        ${S.dailyPrompt.opts.map((o,i) => `<button class="btn sm primary" onclick="resolveDailyPrompt(${i})">${esc(o.label)}</button>`).join("")}
+        ${S.dailyPrompt.opts.map((o,i) => `<button class="btn sm primary" ${tStep === 4 ? 'data-tut="allow"' : ""} onclick="resolveDailyPrompt(${i})">${esc(o.label)}</button>`).join("")}
       </div>
     </div>
   ` : "";
@@ -9807,9 +10404,9 @@ function viewShopFloor() {
               <div class="list-meta">Stocked: <b>${d.count}</b></div>
             </div>
             <div class="price-seg">
-              <button class="${cur===0.95?'active':''}" onclick="setDeptPrice('${d.id}',0.95)">-5%</button>
-              <button class="${cur===1.0?'active':''}" onclick="setDeptPrice('${d.id}',1.0)">Mkt</button>
-              <button class="${cur===1.15?'active':''}" onclick="setDeptPrice('${d.id}',1.15)">+15%</button>
+              <button class="${cur===0.95?'active':''}" ${tStep === 2 ? 'data-tut="spot"' : ""} onclick="setDeptPrice('${d.id}',0.95)">-5%</button>
+              <button class="${cur===1.0?'active':''}" ${tStep === 2 ? 'data-tut="spot"' : ""} onclick="setDeptPrice('${d.id}',1.0)">Mkt</button>
+              <button class="${cur===1.15?'active':''}" ${tStep === 2 ? 'data-tut="spot"' : ""} onclick="setDeptPrice('${d.id}',1.15)">+15%</button>
             </div>
           </div>
         `;
@@ -9856,7 +10453,7 @@ function viewOrder() {
              UI.orderSub === "stock" ? viewStockManager() : viewVault();
   return `
     <div class="subtabs">
-      ${subs.map(s => `<button class="pill ${UI.orderSub===s.id?'active':''}" onclick="UI.orderSub='${s.id}';renderMain()">${s.label}</button>`).join("")}
+      ${subs.map(s => `<button class="pill ${UI.orderSub===s.id?'active':''}" ${activeTutStep(S) === 8 && s.id === "dist" ? (UI.orderSub === "dist" ? 'data-tut="allow"' : 'data-tut="spot"') : ""} onclick="UI.orderSub='${s.id}';renderMain()">${s.label}</button>`).join("")}
     </div>
     ${body}
   `;
@@ -9926,8 +10523,8 @@ function viewDistributor() {
 
   const gamePills = `
     <div class="subtabs">
-      <button class="pill ${UI.distGame==='pokemon'?'active':''}" onclick="UI.distGame='pokemon';UI.distSeries='all';UI.distPage=1;renderMain()">🃏 Pokémon (${pkCnt})</button>
-      <button class="pill ${UI.distGame==='mtg'?'active':''}" onclick="UI.distGame='mtg';UI.distSeries='all';UI.distPage=1;renderMain()">🧙 Magic (${mtgCnt})</button>
+      <button class="pill ${UI.distGame==='pokemon'?'active':''}" ${activeTutStep(S) === 8 ? 'data-tut="allow"' : ""} onclick="UI.distGame='pokemon';UI.distSeries='all';UI.distPage=1;renderMain()">🃏 Pokémon (${pkCnt})</button>
+      <button class="pill ${UI.distGame==='mtg'?'active':''}" ${activeTutStep(S) === 8 ? 'data-tut="allow"' : ""} onclick="UI.distGame='mtg';UI.distSeries='all';UI.distPage=1;renderMain()">🧙 Magic (${mtgCnt})</button>
       <button class="pill ${UI.distGame==='acc'?'active':''}" onclick="UI.distGame='acc';UI.distPage=1;renderMain()">🎒 Acc (${accCnt})</button>
       <button class="pill ${UI.distGame==='bg'?'active':''}" onclick="UI.distGame='bg';UI.distGenre='all';UI.distPage=1;renderMain()">🎲 Board (${bgCnt})${hasDistLicense("bg")?"":" 🔒"}</button>
       <button class="pill ${UI.distGame==='rpg'?'active':''}" onclick="UI.distGame='rpg';UI.distGenre='all';UI.distPage=1;renderMain()">📖 RPG (${rpgCnt})${hasDistLicense("rpg")?"":" 🔒"}</button>
@@ -10144,8 +10741,8 @@ function viewDistributor() {
                   </div>
                   ${licensed ? `
                     <div style="display:flex;gap:4px;">
-                      <button class="btn xs primary" onclick="orderItem('${sku}',1)">+1</button>
-                      <button class="btn xs" onclick="orderItem('${sku}',5)">+5</button>
+                      <button class="btn xs primary" ${activeTutStep(S) === 8 ? 'data-tut="spot"' : ""} onclick="orderItem('${sku}',1)">+1</button>
+                      <button class="btn xs" ${activeTutStep(S) === 8 ? 'data-tut="spot"' : ""} onclick="orderItem('${sku}',5)">+5</button>
                     </div>
                   ` : `
                     <button class="btn xs amber" onclick="UI.orderSub='licenses';renderMain()">📜 License</button>
@@ -10254,9 +10851,10 @@ function viewRip() {
              UI.ripSub === "draft" ? viewDraftLobby() :
              UI.ripSub === "singles" ? viewSinglesAndBulk() :
              UI.ripSub === "grade" ? viewGradingLab() : viewAuctionHouse();
+  const rStep = activeTutStep(S);
   return `
     <div class="subtabs">
-      ${subs.map(s => `<button class="pill ${UI.ripSub===s.id?'active':''}" onclick="UI.ripSub='${s.id}';renderMain()">${s.label}</button>`).join("")}
+      ${subs.map(s => `<button class="pill ${UI.ripSub===s.id?'active':''}" ${rStep === 5 && s.id === "rip" ? (UI.ripSub === "rip" ? 'data-tut="allow"' : 'data-tut="spot"') : ""} onclick="UI.ripSub='${s.id}';renderMain()">${s.label}</button>`).join("")}
     </div>
     ${body}
   `;
@@ -10278,7 +10876,25 @@ function viewRipPacks() {
     .sort((a,b) => b.date.localeCompare(a.date))
     .slice(0, 6);
 
+  const tut = getTutState(S);
+  const showPromo = !!(tut && !tut.promoClaimed && (activeTutStep(S) === 5 || (!isTutorialGatedNow(S) && S.day <= 3 && !tut.skipped)));
+  const promoCardHtml = showPromo ? `
+    <div class="promo-pack-card">
+      <div class="card-hd" style="margin-bottom:5px;">
+        <div>
+          <div class="card-title">🎁 Grand Opening Free Promo Pack!</div>
+          <div class="card-sub">On the house — rip 1 free 1999 booster pack without touching your shelf inventory!</div>
+        </div>
+        <span class="badge amber">FREE</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn sm amber" data-tut="spot" onclick="claimAndRipTutorialPromo('pokemon')">🃏 Free Pokémon Base Set</button>
+        <button class="btn sm primary" data-tut="spot" onclick="claimAndRipTutorialPromo('mtg')">🧙 Free MTG Urza's Saga</button>
+      </div>
+    </div>
+  ` : "";
   return `
+    ${promoCardHtml}
     ${renderPendingPrizesBanner()}
     <div class="card">
       <div class="card-hd">
@@ -10678,9 +11294,9 @@ function viewBinder() {
 
     pageCtrlHtml = `
       <div class="card-hd">
-        <button class="btn xs" onclick="UI.binderPage=Math.max(1,UI.binderPage-1);renderMain()" ${UI.binderPage<=1?"disabled":""}>◀ Prev</button>
+        <button class="btn xs" ${activeTutStep(S) === 6 ? 'data-tut="allow"' : ""} onclick="UI.binderPage=Math.max(1,UI.binderPage-1);renderMain()" ${UI.binderPage<=1?"disabled":""}>◀ Prev</button>
         <span style="font-weight:800;font-size:12.5px;">Page ${UI.binderPage} / ${totalPages} (${filtered.length})</span>
-        <button class="btn xs" onclick="UI.binderPage=Math.min(${totalPages},UI.binderPage+1);renderMain()" ${UI.binderPage>=totalPages?"disabled":""}>Next ▶</button>
+        <button class="btn xs" ${activeTutStep(S) === 6 ? 'data-tut="allow"' : ""} onclick="UI.binderPage=Math.min(${totalPages},UI.binderPage+1);renderMain()" ${UI.binderPage>=totalPages?"disabled":""}>Next ▶</button>
       </div>
     `;
 
@@ -10696,7 +11312,7 @@ function viewBinder() {
           const foilCls = owned ? (rar.foil ? `foil-${c.rar} shimmer` : (fCnt > 0 ? "foil-REV shimmer" : "")) : "";
           const safeNumEnc = encodeURIComponent(c.num);
           return `
-            <div class="poke-card ${owned?'owned':'missing'} ${foilCls}" onclick="${owned ? `openCardInspectorEnc('${set.id}','${safeNumEnc}')` : `toastMissingCardEnc('${set.id}','${safeNumEnc}')`}">
+            <div class="poke-card ${owned?'owned':'missing'} ${foilCls}" ${owned && activeTutStep(S) === 6 && getStep6Subphase(S) === "binder" ? 'data-tut="spot"' : ""} onclick="${owned ? `openCardInspectorEnc('${set.id}','${safeNumEnc}')` : `toastMissingCardEnc('${set.id}','${safeNumEnc}')`}">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:3px;">
                 <span style="font-size:10px;font-weight:800;color:var(--muted);">#${esc(c.num)}</span>
                 <span style="display:flex;align-items:center;gap:3px;">
@@ -10731,8 +11347,8 @@ function viewBinder() {
 
   return `
     <div class="subtabs">
-      <button class="pill ${UI.binderGame==='pokemon'?'active':''}" onclick="UI.binderGame='pokemon';UI.binderSeries='all';UI.binderSet='';UI.binderPage=1;ensureBinderSetActive();renderMain()">🃏 Pokémon (${pkOwned})</button>
-      <button class="pill ${UI.binderGame==='mtg'?'active':''}" onclick="UI.binderGame='mtg';UI.binderSeries='all';UI.binderSet='';UI.binderPage=1;ensureBinderSetActive();renderMain()">🧙 Magic (${mtgOwned})</button>
+      <button class="pill ${UI.binderGame==='pokemon'?'active':''}" ${activeTutStep(S) === 6 ? 'data-tut="allow"' : ""} onclick="UI.binderGame='pokemon';UI.binderSeries='all';UI.binderSet='';UI.binderPage=1;ensureBinderSetActive();renderMain()">🃏 Pokémon (${pkOwned})</button>
+      <button class="pill ${UI.binderGame==='mtg'?'active':''}" ${activeTutStep(S) === 6 ? 'data-tut="allow"' : ""} onclick="UI.binderGame='mtg';UI.binderSeries='all';UI.binderSet='';UI.binderPage=1;ensureBinderSetActive();renderMain()">🧙 Magic (${mtgOwned})</button>
     </div>
 
     <div class="card" style="border-top:4px solid ${set ? set.accent : 'var(--accent)'};">
@@ -10756,7 +11372,7 @@ function viewBinder() {
         </div>
         <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${set.accent};"></div></div>
         <div class="subtabs" style="margin-top:9px;margin-bottom:6px;">
-          ${filterChips.map(([k,lbl]) => `<button class="pill ${UI.binderFilter===k?'active':''}" onclick="UI.binderFilter='${k}';UI.binderPage=1;renderMain()">${lbl}</button>`).join("")}
+          ${filterChips.map(([k,lbl]) => `<button class="pill ${UI.binderFilter===k?'active':''}" ${activeTutStep(S) === 6 ? 'data-tut="allow"' : ""} onclick="UI.binderFilter='${k}';UI.binderPage=1;renderMain()">${lbl}</button>`).join("")}
         </div>
         <input class="input" style="font-size:12.5px;padding:8px;" placeholder="Filter cards in ${esc(set.short)}..." value="${esc(UI.binderSearch)}" oninput="UI.binderSearch=this.value;UI.binderPage=1;renderMain()">
       ` : ""}
@@ -10925,6 +11541,7 @@ function viewManage() {
         <button class="btn sm" onclick="exportSave()">💾 Export Save</button>
         <button class="btn sm" onclick="importSavePrompt()">📥 Import</button>
       </div>
+      <button class="btn sm block" style="margin-bottom:8px;" onclick="replayTutorialFromManage()">📋 Replay Shopkeeper Checklist (Days 1–3)</button>
       <button class="btn xs danger block" onclick="confirmResetSave()">🗑️ Start Brand New Shop (1999)</button>
     </div>
   `;
@@ -10934,6 +11551,7 @@ function viewManage() {
 // MODALS (ONBOARDING, RIP, CLOSING, SLABS, AUCTION, CARD INSPECTOR)
 // =====================================================================
 function closeModal() {
+  UI._hadRipSessionBeforeClose = !!UI.ripSession;
   if (UI.auctionSession?.timer) clearInterval(UI.auctionSession.timer);
   if (UI.ripSession && UI.ripSession.mode === "single") {
     const rem = Math.max(0, (UI.ripSession.queueTotal || 1) - (UI.ripSession.queueIdx || 1));
@@ -10948,6 +11566,12 @@ function closeModal() {
   UI.auctionSession = null;
   UI.draftSession = null;
   UI.metaInspect = null;
+  const wasShelfOnly = !!UI.shelfModalUid;
+  const wasCaseModal = !!UI.caseModalUid;
+  const wasRipModal = !!UI._hadRipSessionBeforeClose;
+  const wasClosingModal = !!UI._closingModalOpen;
+  UI._hadRipSessionBeforeClose = false;
+  UI._closingModalOpen = false;
   const wasShelfModal = !!(UI.shelfModalUid || UI.bkRackModalUid || UI.caseModalUid);
   UI.shelfModalUid = null;
   UI.bkRackModalUid = null;
@@ -10959,6 +11583,22 @@ function closeModal() {
     UI.shelfModalAutoPaused = false;
   }
   document.getElementById("modal-root").innerHTML = "";
+  if (wasShelfOnly && activeTutStep(S) === 1 && getTutState(S).step1Opened) {
+    completeTutorialStep(1);
+    return;
+  }
+  if (wasClosingModal && activeTutStep(S) === 4) {
+    completeTutorialStep(4);
+    return;
+  }
+  if (wasRipModal && activeTutStep(S) === 5 && getTutState(S).promoClaimed) {
+    completeTutorialStep(5, "🎁 Promo Pack ripped! Now move a card from Binder & display it in your 💎 Glass Case!");
+    return;
+  }
+  if (wasCaseModal && activeTutStep(S) === 6 && getTutState(S).replayed && (S.singles || []).some(s => s.loc === "case")) {
+    completeTutorialStep(6);
+    return;
+  }
   if (wasShelfModal) { renderTopbar(); renderMain(); }
 }
 
@@ -10966,6 +11606,7 @@ function openOnboardingModal(editing = false) {
   let selIcon = S.shopIcon || "🐉";
   let selTheme = S.theme || "cozy";
   let selMeta = S.settings?.metaMode || "historical";
+  let selTut = true;
   let curName = S.shopName || "Mint & Mana";
   const render = () => {
     document.getElementById("modal-root").innerHTML = `
@@ -11002,6 +11643,10 @@ function openOnboardingModal(editing = false) {
                 ? "🎲 <b>Alternate History:</b> Breakout meta cards, hot market movers, and emergency B&amp;R bans (always picked from active meta cards!) are randomized so you never know what will spike or get banned next!"
                 : "🕰️ <b>Real TCG History:</b> Play through real 1999–2026 Pro Tours, Pokémon Worlds, and iconic B&amp;R bans (Combo Winter, Skullclamp, Caw-Blade, Oko, Dragapult ex)."}
             </div>
+            <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:11px;background:var(--accent2-light);border:1.5px solid var(--accent2);margin-bottom:14px;cursor:pointer;font-size:12px;font-weight:800;">
+              <input type="checkbox" ${selTut ? "checked" : ""} onchange="window._pickTut(this.checked)" style="width:16px;height:16px;accent-color:var(--accent);">
+              <span>📋 Run Guided Shopkeeper Checklist (Days 1–3 · +$60 &amp; Free Promo Pack)</span>
+            </label>
           ` : `<div style="height:4px;"></div>`}
           <div class="btn-row">
             ${editing ? `<button class="btn" onclick="closeModal()">Cancel</button>` : ""}
@@ -11016,11 +11661,17 @@ function openOnboardingModal(editing = false) {
   window._pickIcon = (ic) => { selIcon = ic; render(); };
   window._pickTheme = (th) => { selTheme = th; document.documentElement.setAttribute("data-theme", th); render(); };
   window._pickMeta = (mm) => { selMeta = mm; render(); };
+  window._pickTut = (on) => { selTut = !!on; render(); };
   window._saveShopIdentity = () => {
     const val = (document.getElementById("shop-name-in").value || "").trim() || "Mint & Mana";
     S.shopName = val; S.shopIcon = selIcon; S.theme = selTheme; S.named = true;
     if (!editing) {
       S.settings.metaMode = selMeta;
+      const tut = getTutState(S);
+      tut.enabled = !!selTut;
+      tut.active = !!selTut;
+      tut.skipped = !selTut;
+      tut.step = selTut ? 1 : 11;
       if (selMeta === "random") {
         S.randomMetaEras = [];
         S.seenBans = [];
@@ -11247,6 +11898,8 @@ function advanceRipCard() {
 function openClosingModal() {
   const s = S.dailySummary;
   if (!s) return;
+  UI._closingModalOpen = true;
+  const tutStep4 = activeTutStep(S) === 4;
   document.getElementById("modal-root").innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
       <div class="modal">
@@ -11269,8 +11922,8 @@ function openClosingModal() {
           <span style="color:var(--accent);">${fmtMoney(s.net)}</span>
         </div>
         <div class="btn-row">
-          <button class="btn amber" onclick="closeModal();switchTab('rip')">✨ Rip After Hours</button>
-          <button class="btn primary" onclick="closeModal();startNextDay()">🌅 Next Day</button>
+          <button class="btn amber" ${tutStep4 ? 'data-tut="spot"' : ""} onclick="closeModal();switchTab('rip')">✨ Rip After Hours</button>
+          ${tutStep4 ? "" : `<button class="btn primary" onclick="closeModal();startNextDay()">🌅 Next Day</button>`}
         </div>
       </div>
     </div>
@@ -11752,14 +12405,14 @@ function openCardInspector(setId, numStr) {
         </div>
         <div style="display:flex;flex-direction:column;gap:7px;margin-top:12px;">
           ${nCnt > 0 ? `
-            <button class="btn primary sm" onclick="moveBinderEnc('${setId}','${numEnc}',false)">💎 Move Normal to Singles (${fmtMoney(normVal)})</button>
+            <button class="btn primary sm" ${activeTutStep(S) === 6 && getStep6Subphase(S) === "binder" ? 'data-tut="spot"' : ""} onclick="moveBinderEnc('${setId}','${numEnc}',false)">💎 Move Normal to Singles (${fmtMoney(normVal)})</button>
             <div class="btn-row">
               <button class="btn xs" onclick="gradeBinderEnc('${setId}','${numEnc}','economy',false)">🏅 Grade $10 (3d)</button>
               <button class="btn xs amber" onclick="gradeBinderEnc('${setId}','${numEnc}','express',false)">⚡ Express $20 (1d)</button>
             </div>
           ` : ""}
           ${fCnt > 0 ? `
-            <button class="btn primary sm" style="background:#475569;" onclick="moveBinderEnc('${setId}','${numEnc}',true)">✨ Move ${fLbl} to Singles (${fmtMoney(foilVal)})</button>
+            <button class="btn primary sm" style="background:#475569;" ${activeTutStep(S) === 6 && getStep6Subphase(S) === "binder" ? 'data-tut="spot"' : ""} onclick="moveBinderEnc('${setId}','${numEnc}',true)">✨ Move ${fLbl} to Singles (${fmtMoney(foilVal)})</button>
             <div class="btn-row">
               <button class="btn xs" onclick="gradeBinderEnc('${setId}','${numEnc}','economy',true)">🏅 Grade ${fLbl} $10</button>
               <button class="btn xs amber" onclick="gradeBinderEnc('${setId}','${numEnc}','express',true)">⚡ Express $20</button>
@@ -11963,6 +12616,7 @@ function importSaveFromTitle() {
 
 function renderAll() {
   applyTheme();
+  syncTutorialBodyClass();
   renderStartScreen();
   if (!UI.onStartScreen && UI.catalogReady) {
     renderTopbar();
