@@ -1096,8 +1096,8 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v4.1";
-// v4.1: Tabletop tutorial Step 8/9 wholesale & shelf-swap fixes + Step 4 Closing Slip CTA
+const APP_VERSION = "v4.2";
+// v4.2: Layout Unstock All button (moves all shelf product to Backroom storage while keeping fixtures)
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -7559,6 +7559,51 @@ function stashAllShopFixtures() {
   showToast(`📦 Moved all fixtures to Stash — design your dream floorplan!`);
 }
 
+function unloadAllShelfProduct() {
+  const g = S.grid;
+  if (!g || !Array.isArray(g.items) || !g.items.length) return showToast("No shelves on the floor!");
+  let totalItems = 0;
+  let pinnedSlots = 0;
+  g.items.forEach(it => {
+    const def = GRID_ITEM_BY_ID[it.id];
+    if (!isDisplayShelfDef(def)) return;
+    ensureFixtureSlots(it).forEach(sl => {
+      if (sl.sku) {
+        pinnedSlots++;
+        if (sl.qty > 0) totalItems += sl.qty;
+      }
+    });
+  });
+  if (totalItems <= 0 && pinnedSlots <= 0) {
+    return showToast("All display shelves are already empty!");
+  }
+  const destLabel = hasBackroomAnnex(S) ? "Backroom Annex / Loading Dock" : "Backroom storage";
+  const promptMsg = totalItems > 0
+    ? `Move all ${totalItems} stocked product${totalItems === 1 ? "" : "s"} from your display shelves to ${destLabel} and clear shelf slot assignments? (All fixtures, tags & Glass Singles Cases stay right where they are.)`
+    : `Clear all ${pinnedSlots} empty pinned shelf slot${pinnedSlots === 1 ? "" : "s"} across your display shelves? (All fixtures stay right where they are.)`;
+  if (!confirm(promptMsg)) return;
+
+  let moved = 0;
+  g.items.forEach(it => {
+    const def = GRID_ITEM_BY_ID[it.id];
+    if (!isDisplayShelfDef(def)) return;
+    ensureFixtureSlots(it).forEach(sl => {
+      if (sl.sku && sl.qty > 0) {
+        addToBackroomStorage(sl.sku, sl.qty, S);
+        moved += sl.qty;
+      }
+      sl.sku = null;
+      sl.qty = 0;
+    });
+  });
+  syncGlobalShelfFromGrid(S);
+  saveState();
+  renderAll();
+  showToast(moved > 0
+    ? `📥 Moved ${moved} product${moved === 1 ? "" : "s"} to ${destLabel} — all fixtures kept in place!`
+    : `🧹 Cleared ${pinnedSlots} empty shelf slot${pinnedSlots === 1 ? "" : "s"} — all fixtures kept in place!`);
+}
+
 function syncGridForLocationChange(loc) {
   if (!S.grid) { S.grid = makeStarterGridForState(S); return; }
   const g = S.grid;
@@ -11231,6 +11276,7 @@ function viewLayoutTab() {
           <button class="btn xs ${UI.gridZones?'primary':''}" ${activeTutStep(S) === 9 && !getTutState(S).step9Zones ? ((getTutState(S).step9Tagged || !(S.grid?.items || []).some(it => isShelfTaggable(GRID_ITEM_BY_ID[it.id]))) ? 'data-tut="spot"' : 'data-tut="allow"') : ""} onclick="toggleGridZones()">👁️ Zones</button>
           ${bkUnlocked ? `<button class="btn xs ${UI.movingBackDoor?'amber':''}" onclick="toggleMoveBackDoor()">${UI.movingBackDoor ? "Cancel Door" : `🚪 Move Back ($${BACK_DOOR_MOVE_COST})`}</button>` : ""}
           <button class="btn xs ${UI.gridZoom?'primary':''}" onclick="UI.gridZoom=!UI.gridZoom;renderMain()">${UI.gridZoom ? "🔍 Fit" : "🔍 Zoom"}</button>
+          <button class="btn xs" onclick="unloadAllShelfProduct()">📥 Unstock All</button>
           <button class="btn xs" onclick="stashAllShopFixtures()">📦 Stash All</button>
         </div>
       </div>
