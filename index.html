@@ -975,7 +975,7 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.18";
+const APP_VERSION = "v3.19";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1079,7 +1079,7 @@ const NEWS_POOL = [
 // =====================================================================
 const SHOP_LOCATIONS = [
   {
-    id: "strip_mall", name: "Small-Town Strip Mall", short: "Strip Mall", icon: "🏘️",
+    id: "strip_mall", tier: 1, name: "Small-Town Strip Mall", short: "Strip Mall", icon: "🏘️",
     rent: 18, moveFee: 0, unlockNetWorth: 0, unlockYear: 1999, unlockDay: 1,
     startW: 8, startH: 8, maxW: 10, maxH: 9, expandCost: 220,
     bkStartW: 6, bkStartH: 5, bkMaxW: 8, bkMaxH: 6, bkExpandCost: 180,
@@ -1089,34 +1089,34 @@ const SHOP_LOCATIONS = [
     vibe: "Cozy local regulars & families (8×8 → 10×9 floor · 6×5 → 8×6 Backroom). Low rent with +15% Pokémon & in-print buzz."
   },
   {
-    id: "college_town", name: "College Town Commons", short: "College Town", icon: "🎓",
+    id: "college_town", tier: 2, name: "College Town Commons", short: "College Town", icon: "🎓",
     rent: 44, moveFee: 750, unlockNetWorth: 10000, unlockYear: 2001, unlockDay: 24,
     startW: 10, startH: 10, maxW: 13, maxH: 11, expandCost: 420,
     bkStartW: 7, bkStartH: 6, bkMaxW: 9, bkMaxH: 7, bkExpandCost: 300,
-    maxBoxesPerDay: 4, maxBgPerDay: 4, maxRpgPerDay: 4,
-    trafficMult: 1.25, singlesMult: 1.18, metaMult: 1.45, tableMult: 1.45,
-    oopMult: 1.05, markupTol: 1.00, highTicketBonus: 1.05, auctionMult: 1.05,
-    vibe: "Packed campus FLGS (10×10 → 13×11 floor · 7×6 → 9×7 Backroom)! +25% traffic, +45% active Meta Singles & Play Table seat fees."
+    maxBoxesPerDay: 4, maxBgPerDay: 3, maxRpgPerDay: 3,
+    trafficMult: 1.25, singlesMult: 1.26, metaMult: 1.45, tableMult: 1.32,
+    oopMult: 1.05, markupTol: 1.02, highTicketBonus: 1.06, auctionMult: 1.08,
+    vibe: "Packed campus FLGS (10×10 → 13×11 floor · 7×6 → 9×7 Backroom)! +25% traffic, +45% active Meta Singles & +32% Play Table fees."
   },
   {
-    id: "metro_downtown", name: "Metro Downtown Flagship", short: "Metro Flagship", icon: "🏙️",
+    id: "metro_downtown", tier: 3, name: "Metro Downtown Flagship", short: "Metro Flagship", icon: "🏙️",
     rent: 100, moveFee: 2500, unlockNetWorth: 35000, unlockYear: 2005, unlockDay: 60,
     startW: 13, startH: 11, maxW: 16, maxH: 13, expandCost: 780,
     bkStartW: 9, bkStartH: 7, bkMaxW: 11, bkMaxH: 8, bkExpandCost: 520,
-    maxBoxesPerDay: 7, maxBgPerDay: 6, maxRpgPerDay: 6,
-    trafficMult: 1.45, singlesMult: 1.40, metaMult: 1.35, tableMult: 1.25,
-    oopMult: 1.25, markupTol: 1.14, highTicketBonus: 1.20, auctionMult: 1.10,
-    vibe: "High-spending city flagship (13×11 → 16×13 floor · 9×7 → 11×8 Backroom)! +45% traffic, +40% Singles & +15% markup tolerance."
+    maxBoxesPerDay: 6, maxBgPerDay: 5, maxRpgPerDay: 5,
+    trafficMult: 1.40, singlesMult: 1.50, metaMult: 1.35, tableMult: 1.22,
+    oopMult: 1.25, markupTol: 1.14, highTicketBonus: 1.20, auctionMult: 1.16,
+    vibe: "High-spending city flagship (13×11 → 16×13 floor · 9×7 → 11×8 Backroom)! +40% traffic, +50% Singles & +14% markup tolerance."
   },
   {
-    id: "collector_district", name: "Upscale Collector District", short: "Collector Dist.", icon: "💼",
+    id: "collector_district", tier: 4, name: "Upscale Collector District", short: "Collector Dist.", icon: "💼",
     rent: 185, moveFee: 7500, unlockNetWorth: 100000, unlockYear: 2012, unlockDay: 120,
     startW: 15, startH: 13, maxW: 18, maxH: 15, expandCost: 1350,
     bkStartW: 10, bkStartH: 8, bkMaxW: 13, bkMaxH: 10, bkExpandCost: 850,
-    maxBoxesPerDay: 12, maxBgPerDay: 10, maxRpgPerDay: 10,
-    trafficMult: 1.60, singlesMult: 1.65, metaMult: 1.40, tableMult: 1.30,
-    oopMult: 1.65, markupTol: 1.20, highTicketBonus: 1.40, auctionMult: 1.20,
-    vibe: "Flagship emporium (15×13 → 18×15 floor · 10×8 → 13×10 Backroom)! +65% OOP Vintage & Gem Mint 10 demand, +20% Auction bids."
+    maxBoxesPerDay: 8, maxBgPerDay: 7, maxRpgPerDay: 7,
+    trafficMult: 1.54, singlesMult: 1.75, metaMult: 1.40, tableMult: 1.25,
+    oopMult: 1.65, markupTol: 1.20, highTicketBonus: 1.34, auctionMult: 1.25,
+    vibe: "Flagship emporium (15×13 → 18×15 floor · 10×8 → 13×10 Backroom)! +75% Singles, +65% OOP Vintage & +25% Auction bids."
   }
 ];
 const SHOP_LOC_BY_ID = {};
@@ -1491,10 +1491,10 @@ const STAFF_LIST = [
     id:"clerk", name:"Counter Clerk (Riley)", icon:"🧾", hire:320, wage:20, minRep:3,
     desc:"Boosts daily walk-in traffic, checkout markup tolerance & impulse add-ons.",
     levels: [
-      { label:"Lv.1", reqRep:3, cost:0,    wage:20, desc:"+30% walk-in traffic & smoother checkouts" },
-      { label:"Lv.2", reqRep:4, cost:360,  wage:28, desc:"+40% traffic & +4% markup tolerance" },
-      { label:"Lv.3", reqRep:6, cost:720,  wage:36, desc:"+50% traffic, +8% markup tol & +3% impulse attach" },
-      { label:"Lv.4", reqRep:8, cost:1300, wage:46, desc:"+60% traffic, +12% markup tol & +6% impulse attach" }
+      { label:"Lv.1", reqRep:3, cost:0,    wage:20, desc:"+20% traffic & faster checkouts (+0.4/hr post-cap)" },
+      { label:"Lv.2", reqRep:4, cost:360,  wage:28, desc:"+25% traffic, +0.8/hr checkouts, +5% markup tol & +3% impulse" },
+      { label:"Lv.3", reqRep:6, cost:720,  wage:36, desc:"+30% traffic, +1.25/hr checkouts, +10% markup tol & +6% impulse" },
+      { label:"Lv.4", reqRep:8, cost:1300, wage:46, desc:"+35% traffic, +1.7/hr checkouts, +15% markup tol & +10% impulse" }
     ]
   },
   {
@@ -1511,10 +1511,10 @@ const STAFF_LIST = [
     id:"singles", name:"Singles Specialist (Avery)", icon:"✨", hire:580, wage:35, minRep:3,
     desc:"Auto-fills Glass Case & Online Storefront, boosts collector browse & sell prices.",
     levels: [
-      { label:"Lv.1", reqRep:3, cost:0,    wage:35, desc:"Auto-fills Glass Case & Online slots with top hits" },
-      { label:"Lv.2", reqRep:4, cost:420,  wage:43, desc:"+10% Singles browse rate & +3% Singles sell price" },
-      { label:"Lv.3", reqRep:6, cost:820,  wage:51, desc:"+20% Singles browse, +6% price & +12% Online speed" },
-      { label:"Lv.4", reqRep:8, cost:1450, wage:62, desc:"+30% Singles browse, +10% price & +20% Online speed" }
+      { label:"Lv.1", reqRep:3, cost:0,    wage:35, desc:"Auto-fills Case/Online · +5% browse, +4% price & +5% Online" },
+      { label:"Lv.2", reqRep:4, cost:420,  wage:43, desc:"+18% browse, +9% price, +15% Online & draws Singles Collectors!" },
+      { label:"Lv.3", reqRep:6, cost:820,  wage:51, desc:"+32% browse, +14% price, +28% Online & VIP Singles Collectors" },
+      { label:"Lv.4", reqRep:8, cost:1450, wage:62, desc:"+48% browse, +18% price, +42% Online & Master Collector draw" }
     ]
   },
   {
@@ -2496,32 +2496,32 @@ function bookWeekendConvention() {
 const AD_TIERS = [
   {
     id: "grassroots", tier: 1, cost: 75, days: 4,
-    trafficMult: 1.25, singlesMult: 1.08, tableMult: 1.12, highMult: 1.00, markupTol: 1.00,
+    trafficMult: 1.20, singlesMult: 1.08, tableMult: 1.12, highMult: 1.00, markupTol: 1.00,
     minRep: 2, minNw: 999999,
     eras: [
-      { maxYear: 2004, icon: "📰", name: "Local Newspaper & Mall Flyers", desc: "Classified ad + flyers on strip-mall corkboards (+25% traffic, +12% tables for 4 shifts)." },
-      { maxYear: 2013, icon: "💻", name: "Forum Banners & Campus Flyers", desc: "Banner ads on local TCG forums & corkboards (+25% traffic, +12% tables for 4 shifts)." },
-      { maxYear: 9999, icon: "📱", name: "Local Social Posts & Group Promos", desc: "Targeted neighborhood posts & Discord alerts (+25% traffic, +12% tables for 4 shifts)." }
+      { maxYear: 2004, icon: "📰", name: "Local Newspaper & Mall Flyers", desc: "Classified ad + flyers on strip-mall corkboards (+20% traffic, +12% tables for 4 shifts)." },
+      { maxYear: 2013, icon: "💻", name: "Forum Banners & Campus Flyers", desc: "Banner ads on local TCG forums & corkboards (+20% traffic, +12% tables for 4 shifts)." },
+      { maxYear: 9999, icon: "📱", name: "Local Social Posts & Group Promos", desc: "Targeted neighborhood posts & Discord alerts (+20% traffic, +12% tables for 4 shifts)." }
     ]
   },
   {
     id: "regional", tier: 2, cost: 190, days: 4,
-    trafficMult: 1.45, singlesMult: 1.22, tableMult: 1.20, highMult: 1.10, markupTol: 1.05,
+    trafficMult: 1.36, singlesMult: 1.18, tableMult: 1.16, highMult: 1.10, markupTol: 1.05,
     minRep: 3, minNw: 999999,
     eras: [
-      { maxYear: 2004, icon: "📻", name: "Local Radio Spot & Comic Inserts", desc: "Drive-time radio shoutouts & comic shop inserts (+45% traffic, +22% Singles Case for 4 shifts)." },
-      { maxYear: 2013, icon: "🎙️", name: "Radio Ad & Regional Event Sponsor", desc: "Sponsor regional deck techs & radio spots (+45% traffic, +22% Singles Case for 4 shifts)." },
-      { maxYear: 9999, icon: "🎬", name: "Short-Form Reels & Creator Collab", desc: "Pack-cracking Reels with local TCG creators (+45% traffic, +22% Singles Case for 4 shifts)." }
+      { maxYear: 2004, icon: "📻", name: "Local Radio Spot & Comic Inserts", desc: "Drive-time radio shoutouts & comic shop inserts (+36% traffic, +18% Singles Case for 4 shifts)." },
+      { maxYear: 2013, icon: "🎙️", name: "Radio Ad & Regional Event Sponsor", desc: "Sponsor regional deck techs & radio spots (+36% traffic, +18% Singles Case for 4 shifts)." },
+      { maxYear: 9999, icon: "🎬", name: "Short-Form Reels & Creator Collab", desc: "Pack-cracking Reels with local TCG creators (+36% traffic, +18% Singles Case for 4 shifts)." }
     ]
   },
   {
     id: "blockbuster", tier: 3, cost: 420, days: 5,
-    trafficMult: 1.65, singlesMult: 1.38, tableMult: 1.30, highMult: 1.25, markupTol: 1.14,
+    trafficMult: 1.50, singlesMult: 1.30, tableMult: 1.24, highMult: 1.18, markupTol: 1.12,
     minRep: 4, minNw: 12000,
     eras: [
-      { maxYear: 2004, icon: "📺", name: "Local TV Spot & Magazine Feature", desc: "Cable TV ad + Scrye/Beckett shop spotlight (+65% traffic, +38% Singles & big boxes for 5 shifts)." },
-      { maxYear: 2013, icon: "🎥", name: "YouTube Box-Break Sponsorship", desc: "Sponsor a huge YouTube box-break channel (+65% traffic, +38% Singles & big boxes for 5 shifts)." },
-      { maxYear: 9999, icon: "📡", name: "Viral Pack-Break Livestream Push", desc: "Live rip-and-ship collab & viral clip campaign (+65% traffic, +38% Singles & Collector Boosters for 5 shifts)." }
+      { maxYear: 2004, icon: "📺", name: "Local TV Spot & Magazine Feature", desc: "Cable TV ad + Scrye/Beckett shop spotlight (+50% traffic, +30% Singles & big boxes for 5 shifts)." },
+      { maxYear: 2013, icon: "🎥", name: "YouTube Box-Break Sponsorship", desc: "Sponsor a huge YouTube box-break channel (+50% traffic, +30% Singles & big boxes for 5 shifts)." },
+      { maxYear: 9999, icon: "📡", name: "Viral Pack-Break Livestream Push", desc: "Live rip-and-ship collab & viral clip campaign (+50% traffic, +30% Singles & Collector Boosters for 5 shifts)." }
     ]
   }
 ];
@@ -2580,7 +2580,7 @@ function getCustomerDrawSummary() {
 
   const tableMult =
     (ad ? ad.tableMult : 1.0) *
-    (rp ? (isPreEvt ? 2.25 : 1.35) : 1.0) *
+    (rp ? (isPreEvt ? 1.65 : 1.35) : 1.0) *
     (loyaltyOn ? 1.20 : 1.0);
 
   const markupTol =
@@ -3086,7 +3086,7 @@ const GRID_CATALOG = [
     id: "grading_desk", minRep: 3, cat: "backroom", styleCat: "work", name: "Grading Prep Desk (2×1)", short: "Prep", icon: "🔬",
     cost: 320, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isGradingDesk: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
-    desc: "Backroom Workstation: Pre-screens cards → Economy grading drops 3d→2d & boosts Grade 9/10 odds (Max 2)!"
+    desc: "Backroom Workstation: Pre-screens cards → -$2/card grading fee, Economy 3d→2d & boosts Grade 9/10 odds (Max 2)!"
   },
   {
     id: "shipping_desk", minRep: 3, cat: "backroom", styleCat: "work", name: "Online Shipping Desk (2×1)", short: "Ship", icon: "💻",
@@ -3250,9 +3250,10 @@ function getPricingBuyProb(baseDisc, baseMkt, baseMax15, preset, tolMult = 1.0, 
   const p = Number(preset) || 1.0;
   if (p <= 0.96) return Math.min(maxCap, baseDisc);
   if (p <= 1.02) return Math.min(maxCap, baseMkt);
-  const eff15 = Math.min(baseMkt, Math.min(maxCap, baseMax15 * Math.max(0.5, tolMult)));
-  if (p <= 1.07) return +(baseMkt - (baseMkt - eff15) * 0.33).toFixed(3);
-  if (p <= 1.12) return +(baseMkt - (baseMkt - eff15) * 0.67).toFixed(3);
+  const adjTol = 1.0 + (Math.max(0.5, tolMult) - 1.0) * 0.58;
+  const eff15 = Math.min(baseMkt - 0.11, Math.min(maxCap, baseMax15 * adjTol));
+  if (p <= 1.07) return +(baseMkt - (baseMkt - eff15) * 0.24).toFixed(3);
+  if (p <= 1.12) return +(baseMkt - (baseMkt - eff15) * 0.58).toFixed(3);
   return +eff15.toFixed(3);
 }
 
@@ -4589,18 +4590,19 @@ function getStaffStats(st = S) {
   const mLv = getStaffLevel("host", st);
   const bk = evaluateBackroomAnnex(st);
 
-  const clerkTraffic = [1.0, 1.30, 1.40, 1.50, 1.60][rLv];
-  const clerkMarkup = [1.0, 1.00, 1.04, 1.08, 1.12][rLv];
-  const clerkAcc = [0, 0, 0, 0.03, 0.06][rLv];
+  const clerkTraffic = [1.0, 1.20, 1.25, 1.30, 1.35][rLv];
+  const clerkAddHr = [0, 0.40, 0.78, 1.25, 1.70][rLv];
+  const clerkMarkup = [1.0, 1.00, 1.05, 1.10, 1.15][rLv];
+  const clerkAcc = [0, 0, 0.03, 0.06, 0.10][rLv];
 
   const jordanBaseTrips = [0, 6, 9, 12, 16][jLv];
   const jordanTrips = jLv > 0 ? jordanBaseTrips + (bk.extraTrips || 0) : 0;
   const jordanThreshold = [0, 0.35, 0.45, 0.50, 0.60][jLv];
   const jordanAutoBin = jLv >= 3;
 
-  const averyBrowse = [1.0, 1.00, 1.10, 1.20, 1.30][aLv];
-  const averyPrice = [1.0, 1.00, 1.03, 1.06, 1.10][aLv];
-  const averyOnline = [1.0, 1.00, 1.05, 1.12, 1.20][aLv];
+  const averyBrowse = [1.0, 1.05, 1.18, 1.32, 1.48][aLv];
+  const averyPrice = [1.0, 1.04, 1.09, 1.14, 1.18][aLv];
+  const averyOnline = [1.0, 1.05, 1.15, 1.28, 1.42][aLv];
 
   const morganTable = [1.0, 1.50, 1.75, 2.00, 2.30][mLv];
   const morganEvent = [1.30, 1.55, 1.65, 1.75, 1.85][mLv];
@@ -4608,7 +4610,7 @@ function getStaffStats(st = S) {
 
   return {
     rLv, jLv, aLv, mLv,
-    clerkTraffic, clerkMarkup, clerkAcc,
+    clerkTraffic, clerkAddHr, clerkMarkup, clerkAcc,
     jordanBaseTrips, jordanTrips, jordanThreshold, jordanAutoBin,
     averyBrowse, averyPrice, averyOnline,
     morganTable, morganEvent, morganRep
@@ -4656,6 +4658,12 @@ function getBulkNightCost(st = S) {
 function getEconomyGradeDays(st = S) {
   const bk = evaluateBackroomAnnex(st);
   return bk.gradingDeskCount > 0 ? 2 : 3;
+}
+
+function getGradingCost(tier, st = S) {
+  const bk = evaluateBackroomAnnex(st);
+  const disc = Math.min(4, (bk.gradingDeskCount || 0) * 2);
+  return (tier === "express" ? 20 : 10) - disc;
 }
 
 function syncGlobalBackroomFromAnnex(st = S) {
@@ -6108,7 +6116,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
       trafficMult: 1.0, singlesMult: 1.0, tableMult: 1.0, markupTol: 1.0,
       pkAura: 1.0, mtgAura: 1.0, oopAura: 1.0, bgAura: 1.0, rpgAura: 1.0, spinnerBonus: 0,
       vaultBonus: 1.0, winInfo: null, winSetId: null, winGame: null, hasWindowCase: false, windowFront: false,
-      shelfCap: 80, bgCap: 0, rpgCap: 0, singlesCap: 12, tablesCount: 0,
+      shelfCap: 80, bgCap: 0, rpgCap: 0, singlesCap: 12, singlesCaseCount: 1, tablesCount: 0,
       reachableUids: new Set(), blockedCount: 0, walkableSet: new Set(), curation: evaluateTabletopCuration(null),
       frontDistMap: {}, restockDistMap: {}, floorZoneByUid: {}, frontShowcaseSkus: new Set(),
       frontZoneMax: 3, expressMax: 3, midMax: 6, backDoor: null, frontSinglesCase: false,
@@ -6157,7 +6165,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
   let coreTotal = 0, coreReach = 0, blockedCount = 0;
   let shelfCap = 0, bgCap = 0, rpgCap = 0, singlesCap = 6, tablesRaw = 0;
   let hasCounter = false, counterFront = false, counterCells = [];
-  let hasSingles = false, singlesPrime = false, spinnerNearCounter = false;
+  let hasSingles = false, singlesCaseCount = 0, singlesPrime = false, spinnerNearCounter = false;
   let tableCount = 0, comfyTables = 0, coolerNearTable = false;
   let backroomTotal = 0, backroomTucked = 0, backroomWalled = 0, hasWall = false, hasSwingDoor = false;
   let neonFront = false, windowFront = false, hasWindowCase = false;
@@ -6205,6 +6213,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     }
     if (def.isSingles) {
       hasSingles = true;
+      singlesCaseCount++;
       if (cells.some(([cx, cy]) => cx >= Math.floor(w * 0.62) && cy >= Math.floor(h * 0.45))) singlesPrime = true;
     }
     if (def.isSpinner) {
@@ -6512,7 +6521,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     pkAura, mtgAura, oopAura, bgAura, rpgAura, spinnerBonus,
     vaultBonus, neonFront, coolerNearTable,
     hasWindowCase, windowFront, winInfo, winSetId, winGame, winTrafficBoost,
-    shelfCap, bgCap, rpgCap, singlesCap, tablesCount,
+    shelfCap, bgCap, rpgCap, singlesCap, singlesCaseCount, tablesCount,
     reachableUids, blockedCount, walkableSet: visited, cellOwner,
     frontDistMap, restockDistMap, floorZoneByUid, frontShowcaseSkus,
     frontZoneMax, expressMax, midMax, backDoor, frontSinglesCase,
@@ -7046,8 +7055,14 @@ function buyDistLicense(licId) {
 }
 
 function applySoftTrafficCap(rawMult) {
-  if (rawMult <= 1.55) return rawMult;
-  return +(1.55 + (rawMult - 1.55) * 0.18).toFixed(3);
+  if (rawMult <= 1.60) return rawMult;
+  return +(1.60 + (rawMult - 1.60) * 0.20).toFixed(3);
+}
+
+function getEffectivePlayTables(tables) {
+  if (tables <= 2) return tables;
+  if (tables === 3) return 2.45;
+  return +(2.45 + (tables - 3) * 0.25).toFixed(2);
 }
 
 function getItemLivePrice(sku, applyShopPreset = true) {
@@ -7091,8 +7106,8 @@ function getItemWholesale(sku) {
   }
   const status = getSetStatus(it.set);
   if (status === "inprint") {
-    // Tiered realistic LGS wholesale: forgiving 44% on single packs, 58% on Bundles/ETBs, 72% on 36-pack Boxes
-    const whRatio = it.col ? 0.60 : (it.packs >= 24 ? 0.72 : it.packs > 1 ? 0.58 : 0.44);
+    // Tiered realistic LGS wholesale: 44% loose packs, 52% Bundles/ETBs, 74% 36-pack Boxes, 60% Collector
+    const whRatio = it.col ? 0.60 : (it.packs >= 24 ? 0.74 : it.packs > 1 ? 0.52 : 0.44);
     let c = it.baseMsrp * whRatio * premierMult;
     if (S.news.some(n => n.target === "inprint_disc")) c *= 0.90;
     return +c.toFixed(2);
@@ -8388,14 +8403,25 @@ function maybeRollDailyPrompt() {
     });
   }
   if (inSets.length) {
-    prompts.push({
-      title: "Local Draft Pod Wants Packs",
-      body: "Eight regulars show up early asking to fire an impromptu booster draft at your Play Tables!",
-      opts: [
-        { label: "Host Impromptu Draft (+$68 & +20 Rep)", cash: 68, rep: 20, msg: "The 8-player pod had a blast and left glowing reviews!" },
-        { label: "Run Casual Trade Night (+$40 & +26 Rep)", cash: 40, rep: 26, msg: "Tons of binder trading and new regulars joined!" }
-      ]
-    });
+    if (getTablesCount() >= 1) {
+      prompts.push({
+        title: "Local Draft Pod Wants Packs",
+        body: "Eight regulars show up early asking to fire an impromptu booster draft at your Play Tables!",
+        opts: [
+          { label: "Host Impromptu Draft (+$68 & +20 Rep)", cash: 68, rep: 20, msg: "The 8-player pod had a blast and left glowing reviews!" },
+          { label: "Run Casual Trade Night (+$40 & +26 Rep)", cash: 40, rep: 26, msg: "Tons of binder trading and new regulars joined!" }
+        ]
+      });
+    } else {
+      prompts.push({
+        title: "Neighborhood Birthday Pack Order",
+        body: "A local parent drops by looking for a fun grab-bag of starter packs and deckbuilding advice for their kid's birthday!",
+        opts: [
+          { label: "Assemble Gift Pack Bundle (+$22 & +14 Rep)", cash: 22, rep: 14, msg: "They loved the hand-picked gift bag and promised to come back!" },
+          { label: "Give Free Deckbuilding Tips (+18 Rep)", cash: 0, rep: 18, msg: "Word of mouth is spreading around the neighborhood!" }
+        ]
+      });
+    }
   }
   S.dailyPrompt = prompts.length ? randChoice(prompts) : null;
 }
@@ -8479,14 +8505,22 @@ function simulateOneHour() {
     S.skuSalesVel[sku] = (S.skuSalesVel[sku] || 0) + q;
   };
 
+  // Dedicated Card Shop Focus (+16% traffic & +1 Box cap in College Town+ when running pure TCG)
+  const isPureTcgShop = (flow.bgCap === 0 && flow.rpgCap === 0);
+  const pureTcgTraf = isPureTcgShop ? 1.16 : 1.0;
+  const locTier = loc.tier || 1;
   // Early-game Wed/Thu traffic boost before RPG Bookcase / Board Game Shelf is built
   const wdEarlyBoost = ((wd.name === "Wed" && flow.rpgCap === 0) || (wd.name === "Thu" && flow.bgCap === 0)) ? 1.15 : 1.0;
   const rawTraffic = stStats.clerkTraffic *
                      (S.news.some(n => n.target === "traffic") ? 1.25 : 1.0) *
                      (1 + (S.repLevel - 1) * 0.08) *
-                     loc.trafficMult * convMult * draw.trafficMult * flow.trafficMult * wdEarlyBoost;
+                     loc.trafficMult * convMult * draw.trafficMult * flow.trafficMult * wdEarlyBoost * pureTcgTraf;
   const trafficBoost = applySoftTrafficCap(rawTraffic);
-  const arrivals = Math.max(1, Math.round((1.80 + Math.random() * 1.75) * trafficBoost));
+  // Post-cap throughput: Counter Clerk Riley checkout speed + Fair-Pricing Neighborhood Goodwill (<= Mkt TCG)
+  const fairPriceAdd = ((S.pricing.pokemon || 1) <= 1.00 && (S.pricing.mtg || 1) <= 1.00) ? 0.76 : 0.0;
+  const postCapAdd = (stStats.clerkAddHr || 0) + fairPriceAdd;
+  const extraArr = Math.floor(postCapAdd) + (Math.random() < (postCapAdd - Math.floor(postCapAdd)) ? 1 : 0);
+  const arrivals = Math.max(1, Math.round((1.80 + Math.random() * 1.75) * trafficBoost)) + extraArr;
   rollLiveGridShoppers(arrivals);
 
   // Stock Manager Jordan midday auto-refill (Two-Leg Trip Budget: Storage Leg + Sales Floor Leg from Day 1!)
@@ -8571,7 +8605,7 @@ function simulateOneHour() {
     const pickSku = randChoice(preferred.length && Math.random() < 0.78 ? preferred : liveAcc);
     const it = parseSku(pickSku);
     const preset = S.pricing.acc || 1;
-    const buyP = getPricingBuyProb(0.96, 0.88, 0.72, preset, loc.markupTol * draw.markupTol * flow.markupTol, 0.98);
+    const buyP = getPricingBuyProb(0.96, 0.88, 0.52, preset, loc.markupTol * draw.markupTol * flow.markupTol, 0.98);
     if (!it || (reachStock[pickSku] || 0) <= 0 || Math.random() > buyP) return;
     const price = +(getItemLivePrice(pickSku, true) * loyaltyRebate).toFixed(2);
     if (consumeFromShopShelves(pickSku, 1, flow.reachableUids) <= 0) return;
@@ -8594,7 +8628,7 @@ function simulateOneHour() {
     // 1. Glass Singles Case Check (Location + Pro Tour Meta + Customer Draw + Convention boosted!)
     const caseItems = S.singles.filter(s => s.loc === "case");
     const baseSinglesChance = (wd.dept === "singles" || wd.dept === "auctions") ? 0.28 : 0.17;
-    const singlesChance = Math.min(0.80, baseSinglesChance * loc.singlesMult * draw.singlesMult * flow.singlesMult * stStats.averyBrowse * (S.conventionToday ? 1.45 : 1.0));
+    const singlesChance = Math.min(0.85, baseSinglesChance * loc.singlesMult * draw.singlesMult * flow.singlesMult * stStats.averyBrowse * (S.conventionToday ? 1.45 : 1.0));
     if (caseItems.length > 0 && Math.random() < singlesChance) {
       const wCase = caseItems.map(item => {
         const ms = getMetaStatusForCardName(item.name);
@@ -8608,9 +8642,10 @@ function simulateOneHour() {
       let pick = wCase[0].item;
       for (const wc of wCase) { cr -= wc.w; if (cr <= 0) { pick = wc.item; break; } }
       const pickMeta = getMetaStatusForCardName(pick.name);
-      const val = +(getCardLiveValue(pick, pick.grade, pick.foil) * (S.pricing.singles || 1) * stStats.averyPrice * loyaltyRebate).toFixed(2);
+      const slabCasePrem = pick.grade ? 1.15 : 1.0;
+      const val = +(getCardLiveValue(pick, pick.grade, pick.foil) * slabCasePrem * (S.pricing.singles || 1) * stStats.averyPrice * loyaltyRebate).toFixed(2);
       const preset = S.pricing.singles || 1;
-      const baseProb = getPricingBuyProb(0.92, 0.80, 0.64, preset, loc.markupTol * draw.markupTol * flow.markupTol * stStats.clerkMarkup, 0.98);
+      const baseProb = getPricingBuyProb(0.92, 0.80, 0.46, preset, loc.markupTol * draw.markupTol * flow.markupTol * stStats.clerkMarkup, 0.98);
       const metaBuyBoost = (pickMeta && (pickMeta.kind === "surge" || pickMeta.kind === "rumor")) ? 1.22 : (pickMeta?.kind === "banned" ? 0.65 : 1.0);
       const highCap = val > 250 ? Math.min(0.98, 0.72 * loc.highTicketBonus * draw.highTicketBonus) : 1.0;
       const buyProb = Math.min(0.98, baseProb * metaBuyBoost * highCap);
@@ -8634,8 +8669,10 @@ function simulateOneHour() {
 
     // 2. Sealed Pokémon / MTG Shelf Purchase
     if (!tcgShelfSkus.length) continue;
-    const maxBoxes = (loc.maxBoxesPerDay || 2) + (S.conventionToday ? 3 : 0);
+    const maxBoxes = (loc.maxBoxesPerDay || 2) + (isPureTcgShop && locTier >= 2 ? 1 : 0) + (S.conventionToday ? 3 : 0);
     const boxesSold = UI.shiftStats.boxesSold || 0;
+    const hasBoxesOnFloor = tcgShelfSkus.some(sk => { const x = parseSku(sk); return x && (reachStock[sk] || 0) > 0 && (x.packs >= 24 || (x.col && x.packs > 1)); });
+    const bundleWeightMult = 0.50 + (locTier - 1) * 0.25 + (hasBoxesOnFloor ? 0 : 0.95);
     const weighted = [];
     tcgShelfSkus.forEach(sku => {
       const it = parseSku(sku);
@@ -8657,8 +8694,8 @@ function simulateOneHour() {
       if (flow.winSetId && flow.winSetId === it.setId) w *= 1.28;
       else if (flow.winGame && flow.winGame === it.game) w *= 1.12;
       if (it.col) w *= loc.singlesMult * draw.highTicketBonus;
-      if (isBigBox) w *= 0.08 * Math.min(1.8, loc.highTicketBonus * draw.highTicketBonus);
-      else if (it.packs > 1) w *= 0.22;
+      if (isBigBox) w *= 0.095 * Math.min(1.8, loc.highTicketBonus * draw.highTicketBonus);
+      else if (it.packs > 1) w *= bundleWeightMult;
       const live = getItemLivePrice(sku, true);
       if (!isBigBox && live > 200) w *= Math.min(0.95, 0.45 * loc.highTicketBonus * draw.highTicketBonus);
       else if (!isBigBox && live > 80) w *= Math.min(0.98, 0.78 * loc.highTicketBonus * draw.highTicketBonus);
@@ -8670,14 +8707,21 @@ function simulateOneHour() {
     for (const item of weighted) { r -= item.w; if (r <= 0) { picked = item; break; } }
 
     const preset = S.pricing[picked.it.game] || 1;
-    let buyProb = getPricingBuyProb(0.95, 0.85, 0.70, preset, loc.markupTol * draw.markupTol * flow.markupTol * stStats.clerkMarkup, 0.98);
-    if (picked.isBigBox) buyProb *= Math.min(0.95, 0.70 * loc.highTicketBonus);
+    let buyProb = getPricingBuyProb(0.95, 0.85, 0.48, preset, loc.markupTol * draw.markupTol * flow.markupTol * stStats.clerkMarkup, 0.98);
+    if (picked.isBigBox) buyProb *= Math.min(0.95, 0.72 * loc.highTicketBonus);
     const availReach = reachStock[picked.sku] || 0;
     if (Math.random() <= buyProb && availReach > 0) {
       const unitPrice = +(getItemLivePrice(picked.sku, true) * loyaltyRebate).toFixed(2);
-      const maxPackQty = (picked.it.packs === 1 && unitPrice < 14 && availReach >= 2 && Math.random() < 0.50)
-        ? Math.min(availReach, Math.random() < 0.35 ? 3 : 2) : 1;
-      const soldQty = consumeFromShopShelves(picked.sku, maxPackQty, flow.reachableUids);
+      const isBundle = !picked.isBigBox && picked.it.packs > 1;
+      let wantQty = 1;
+      if (picked.it.packs === 1 && unitPrice < 14 && availReach >= 2) {
+        const baseQ = Math.random() < 0.50 ? (Math.random() < 0.35 ? 3 : 2) : 1;
+        const extraQ = (locTier >= 2 && Math.random() < 0.50 ? 1 : 0) + (locTier >= 3 && Math.random() < 0.50 ? 1 : 0);
+        wantQty = Math.min(availReach, baseQ + extraQ);
+      } else if (isBundle && locTier >= 2 && availReach >= 2 && Math.random() < (hasBoxesOnFloor ? 0.32 : 0.64)) {
+        wantQty = 2;
+      }
+      const soldQty = consumeFromShopShelves(picked.sku, wantQty, flow.reachableUids);
       if (soldQty <= 0) continue;
       reachStock[picked.sku] = Math.max(0, availReach - soldQty);
       recordVel(picked.sku, soldQty);
@@ -8726,7 +8770,7 @@ function simulateOneHour() {
       for (const wb of wBg) { br -= wb.w; if (br <= 0) { pickSku = wb.sk; break; } }
       const it = parseSku(pickSku);
       const preset = S.pricing.bg || 1;
-      const buyP = getPricingBuyProb(0.94, 0.86, 0.68, preset, loc.markupTol * draw.markupTol * flow.markupTol * bgCur.markupMult, 0.97);
+      const buyP = getPricingBuyProb(0.94, 0.86, 0.48, preset, loc.markupTol * draw.markupTol * flow.markupTol * bgCur.markupMult, 0.97);
       if (it && Math.random() <= buyP) {
         const cust = randChoice(CUSTOMER_NAMES);
         UI.shiftStats.customers++;
@@ -8776,7 +8820,7 @@ function simulateOneHour() {
       for (const wr of wRpg) { rr -= wr.w; if (rr <= 0) { pickSku = wr.sk; break; } }
       const it = parseSku(pickSku);
       const preset = S.pricing.rpg || 1;
-      const buyP = getPricingBuyProb(0.94, 0.86, 0.68, preset, loc.markupTol * draw.markupTol * flow.markupTol * rpgCur.markupMult, 0.97);
+      const buyP = getPricingBuyProb(0.94, 0.86, 0.48, preset, loc.markupTol * draw.markupTol * flow.markupTol * rpgCur.markupMult, 0.97);
       if (it && Math.random() <= buyP) {
         const cust = randChoice(CUSTOMER_NAMES);
         UI.shiftStats.customers++;
@@ -8798,13 +8842,47 @@ function simulateOneHour() {
     }
   }
 
-  // 3. Play Table Hourly Seat Fees (plus Prerelease Kit ticket boost!)
+  // 2C. Dedicated Singles Collector Walk-Ins (2+ Glass Cases or Avery Lv.2+ — net-new collector traffic!)
+  const extraCases = Math.max(0, (flow.singlesCaseCount || 1) - 1);
+  const dedChecks = extraCases + (stStats.aLv >= 2 ? 1 : 0);
+  if (dedChecks > 0) {
+    const dedChance = Math.min(0.92, (0.30 + 0.12 * Math.max(0, extraCases - 1) + (stStats.aLv >= 1 ? 0.15 : 0)) * loc.singlesMult * stStats.averyBrowse * draw.singlesMult);
+    const sPreset = S.pricing.singles || 1;
+    const sBaseProb = getPricingBuyProb(0.92, 0.80, 0.46, sPreset, loc.markupTol * draw.markupTol * flow.markupTol * stStats.clerkMarkup, 0.98);
+    for (let dc = 0; dc < dedChecks; dc++) {
+      const cPool = S.singles.filter(s => s.loc === "case");
+      if (!cPool.length || Math.random() >= dedChance) continue;
+      const pick = randChoice(cPool);
+      const slabPrem = pick.grade ? 1.15 : 1.0;
+      const val = +(getCardLiveValue(pick, pick.grade, pick.foil) * slabPrem * sPreset * stStats.averyPrice * loyaltyRebate).toFixed(2);
+      const highCap = val > 250 ? Math.min(0.98, 0.72 * loc.highTicketBonus * draw.highTicketBonus) : 1.0;
+      if (Math.random() < Math.min(0.98, sBaseProb * highCap)) {
+        S.singles = S.singles.filter(x => x.uid !== pick.uid);
+        S.cash = +(S.cash + val).toFixed(2);
+        UI.shiftStats.singles += val;
+        UI.shiftStats.customers++;
+        S.stats.singlesSold++;
+        S.stats.totalRev += val;
+        const cust = randChoice(CUSTOMER_NAMES);
+        const fl = pick.foil ? ` [${foilLabelForSet(pick.setId)}]` : "";
+        const gl = pick.grade ? ` [Grade ${pick.grade}]` : "";
+        S.dailyLog.unshift({
+          msg: `💎 Collector ${esc(cust)} snagged ${cardNameHtml(pick)}${fl}${gl}`,
+          isHtml: true, amt: `+${fmtMoney(val)}`, hit: val >= 20
+        });
+        addRep(val >= 50 ? 6 : 2);
+      }
+    }
+  }
+
+  // 3. Play Table Hourly Seat Fees (with diminishing returns past 2 tables + smooth Pre-Release Kit payouts!)
   const tables = getTablesCount();
   if (tables > 0) {
+    const effTables = getEffectivePlayTables(tables);
     const tableMult = stStats.morganTable * (wd.tableBoost || 1.0) * loc.tableMult * draw.tableMult * flow.tableMult;
     const isPreEvt = !!(draw.rp && draw.rp.kind === "prerelease");
-    const kitBonus = isPreEvt ? (tables * (4.2 + Math.random() * 2.0)) : 0;
-    const fee = +(tables * (1.6 + Math.random() * 1.2) * tableMult + kitBonus).toFixed(2);
+    const kitBonus = isPreEvt ? (10.0 + Math.max(0, tables - 1) * 3.0 + Math.random() * 1.5) : 0;
+    const fee = +(effTables * (1.6 + Math.random() * 1.2) * tableMult + kitBonus).toFixed(2);
     S.cash = +(S.cash + fee).toFixed(2);
     UI.shiftStats.tables += fee;
     S.stats.totalRev += fee;
@@ -8816,18 +8894,22 @@ function simulateOneHour() {
     }
   }
 
-  // 4. Online Storefront Hourly Check
+  // 4. Online Storefront Hourly Check (scales to multiple orders/hr at Online Lv.2+ & with Shipping Desks!)
   if (S.upgrades.online > 0) {
-    const onlineItems = S.singles.filter(s => s.loc === "online");
-    const onlineProb = Math.min(0.85, 0.16 * S.upgrades.online * stStats.averyOnline * (bkInfo.onlineSpeedMult || 1.0));
-    if (onlineItems.length > 0 && Math.random() < onlineProb) {
+    const onlChecks = 1 + Math.floor(S.upgrades.online / 2) + (bkInfo.shippingDeskCount || 0);
+    const onlineProb = Math.min(0.92, 0.24 * S.upgrades.online * stStats.averyOnline * (bkInfo.onlineSpeedMult || 1.0));
+    for (let oc = 0; oc < onlChecks; oc++) {
+      const onlineItems = S.singles.filter(s => s.loc === "online");
+      if (!onlineItems.length || Math.random() >= onlineProb) continue;
       const pick = randChoice(onlineItems);
-      const val = +(getCardLiveValue(pick, pick.grade, pick.foil) * 1.05 * stStats.averyPrice).toFixed(2);
+      const onlPrem = pick.grade ? 1.12 : 1.06;
+      const val = +(getCardLiveValue(pick, pick.grade, pick.foil) * onlPrem * stStats.averyPrice).toFixed(2);
       S.singles = S.singles.filter(x => x.uid !== pick.uid);
       S.cash = +(S.cash + val).toFixed(2);
       UI.shiftStats.online += val;
       S.stats.singlesSold++;
       S.stats.totalRev += val;
+      if (Math.random() < 0.50) addRep(1);
       S.dailyLog.unshift({
         msg: `🌐 Online order: ${cardNameHtml(pick)}${pick.foil ? ` [${foilLabelForSet(pick.setId)}]` : ""}${pick.grade ? ` [Grade ${pick.grade}]` : ""}`,
         isHtml: true, amt: `+${fmtMoney(val)}`, hit: val >= 25
@@ -8916,14 +8998,16 @@ function startNextDay() {
       if (g.daysLeft <= 0) {
         g.done = true;
         const set = SETS_BY_ID[g.setId];
-        const isVintage = set && set.year <= 2003;
+        const curY = isoToDecimalYear(getEffectiveDate());
+        const setAge = set ? Math.max(0, curY - isoToDecimalYear(set.date)) : 0;
+        const isVintage = setAge >= 8;
         const bkG = evaluateBackroomAnnex(S);
         const r = Math.random();
-        const c10 = (isVintage ? 0.16 : 0.34) + (bkG.grade10Bonus || 0);
-        const c9 = (isVintage ? 0.58 : 0.79) + (bkG.grade10Bonus || 0) + (bkG.grade9Bonus || 0);
+        const c10 = (isVintage ? 0.16 : 0.28) + (bkG.grade10Bonus || 0);
+        const c9 = (isVintage ? 0.58 : 0.74) + (bkG.grade10Bonus || 0) + (bkG.grade9Bonus || 0);
         g.grade = isVintage
           ? (r < c10 ? 10 : r < c9 ? 9 : r < 0.92 ? 8 : 7)
-          : (r < c10 ? 10 : r < c9 ? 9 : r < 0.96 ? 8 : 7);
+          : (r < c10 ? 10 : r < c9 ? 9 : r < 0.94 ? 8 : 7);
         g.cert = "CSS-" + Math.floor(100000 + Math.random() * 899999);
         readyCount++;
       }
@@ -8987,7 +9071,7 @@ function startNextDay() {
 // GRADING, AUCTION, INVENTORY, VAULT & BINDER ACTIONS
 // =====================================================================
 function submitForGrading(singleUid, tier) {
-  const cost = tier === "express" ? 20 : 10;
+  const cost = getGradingCost(tier, S);
   const days = tier === "express" ? 1 : getEconomyGradeDays(S);
   if (S.cash < cost) return showToast(`Need ${fmtMoney(cost)} for ${tier} grading.`);
   const idx = S.singles.findIndex(x => x.uid === singleUid);
@@ -9007,7 +9091,7 @@ function submitForGrading(singleUid, tier) {
 }
 
 function submitBinderCardForGrading(setId, numStr, tier, isFoil = false) {
-  const cost = tier === "express" ? 20 : 10;
+  const cost = getGradingCost(tier, S);
   const days = tier === "express" ? 1 : getEconomyGradeDays(S);
   if (S.cash < cost) return showToast(`Need ${fmtMoney(cost)} for grading.`);
   const map = isFoil ? S.binderFoil[setId] : S.binder[setId];
@@ -10446,7 +10530,7 @@ function viewPromoteTab() {
           </div>
           <div class="list-meta" style="margin-top:2px;">
             ${draw.rp.kind === "prerelease"
-              ? "Play Table kit fees +125% · +45% crowd · 2 Early Preview Packs delivered & Early Distributor access unlocked!"
+              ? "Play Table kit fees +65% & Kit payouts · +45% crowd · 2 Early Preview Packs delivered & Early Distributor access unlocked!"
               : "+55% crowd · 2.25× featured set demand on shelves · +35% Play Tables!"}
           </div>
         </div>
@@ -11717,8 +11801,8 @@ function viewGradingLab() {
               <div class="list-meta">${esc(set ? set.short : s.setId)} · Raw ${fmtMoney(raw)} → 10 est. <b style="color:var(--accent)">${fmtMoney(est10)}</b></div>
             </div>
             <div style="display:flex;gap:4px;">
-              <button class="btn xs" onclick="submitForGrading('${s.uid}','economy')">$10 (3d)</button>
-              <button class="btn xs primary" onclick="submitForGrading('${s.uid}','express')">$20 (1d)</button>
+              <button class="btn xs" onclick="submitForGrading('${s.uid}','economy')">$${getGradingCost('economy')} (${getEconomyGradeDays()}d)</button>
+              <button class="btn xs primary" onclick="submitForGrading('${s.uid}','express')">$${getGradingCost('express')} (1d)</button>
             </div>
           </div>
         `;
@@ -13032,8 +13116,8 @@ function openCardInspector(setId, numStr) {
                 </button>
                 <div class="btn-row">
                   ${hasCaseRoom ? `<button class="btn xs" onclick="moveBinderEnc('${setId}','${numEnc}',false,false)">📥 Tray</button>` : ""}
-                  <button class="btn xs" onclick="gradeBinderEnc('${setId}','${numEnc}','economy',false)">🏅 Grade $10 (${getEconomyGradeDays()}d)</button>
-                  <button class="btn xs amber" onclick="gradeBinderEnc('${setId}','${numEnc}','express',false)">⚡ Express $20</button>
+                  <button class="btn xs" onclick="gradeBinderEnc('${setId}','${numEnc}','economy',false)">🏅 Grade $${getGradingCost('economy')} (${getEconomyGradeDays()}d)</button>
+                  <button class="btn xs amber" onclick="gradeBinderEnc('${setId}','${numEnc}','express',false)">⚡ Express $${getGradingCost('express')}</button>
                 </div>
               ` : ""}
               ${fCnt > 0 ? `
@@ -13042,8 +13126,8 @@ function openCardInspector(setId, numStr) {
                 </button>
                 <div class="btn-row">
                   ${hasCaseRoom ? `<button class="btn xs" onclick="moveBinderEnc('${setId}','${numEnc}',true,false)">📥 Tray</button>` : ""}
-                  <button class="btn xs" onclick="gradeBinderEnc('${setId}','${numEnc}','economy',true)">🏅 Grade $10</button>
-                  <button class="btn xs amber" onclick="gradeBinderEnc('${setId}','${numEnc}','express',true)">⚡ Express $20</button>
+                  <button class="btn xs" onclick="gradeBinderEnc('${setId}','${numEnc}','economy',true)">🏅 Grade $${getGradingCost('economy')}</button>
+                  <button class="btn xs amber" onclick="gradeBinderEnc('${setId}','${numEnc}','express',true)">⚡ Express $${getGradingCost('express')}</button>
                 </div>
               ` : ""}
               <button class="btn sm" onclick="closeModal()">Keep Safe in Binder</button>
