@@ -846,9 +846,12 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
   background: linear-gradient(180deg, var(--accent2-light), var(--accent2));
   color: #fff; border-color: var(--accent2); font-weight: 900;
 }
-.g-tile.bk-hot-zone { background: rgba(22,163,74,0.08); }
+.g-tile.bk-hot-zone { background: rgba(22,163,74,0.10); }
+.g-tile.bk-dock-zone { background: rgba(2,132,199,0.11); }
+.g-tile.bk-both-zone { background: linear-gradient(135deg, rgba(22,163,74,0.13), rgba(2,132,199,0.14)); }
 .g-tile.bk-mid-zone { background: rgba(217,119,6,0.06); }
 .g-tile.bk-deep-zone { background: rgba(100,116,139,0.07); }
+.g-spd-tag.dock { background: #0284c7; color: #fff; }
 .g-spd-tag {
   position: absolute; top: 1px; right: 2px;
   font-size: 6.5px; font-weight: 900; padding: 0 2px;
@@ -1101,8 +1104,8 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v4.5";
-// v4.5: Slotted Shelf Quick-Reorder (Shelf Drawer, Stock & Shelves, Reorder Sheet Modal w/ Shelves/Backroom/Both + Mid-Shift Backroom-Only Rule)
+const APP_VERSION = "v4.6";
+// v4.6: Class-Tailored Backroom Facilities (13 Workstations, Universal Staff Break Nook, Two-Door Floor/Dock Proximity Zones & Class Highlights)
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -3829,7 +3832,7 @@ function getCustomerDrawSummary() {
   const wh = getActiveWallHype();
   const rp = getActiveReleaseParty();
   const skD = getSkillBonuses(S);
-  const maxRegs = MAX_COMMUNITY_REGS + Math.round(skD.maxRegularsBonus || 0);
+  const maxRegs = MAX_COMMUNITY_REGS + Math.round(skD.maxRegularsBonus || 0) + (evaluateBackroomAnnex(S).maxRegularsBonus || 0);
   const regs = Math.min(maxRegs, Number(S?.communityRegs) || 0);
   const bulkToday = (S?.bulkNightUsedDay === S?.day);
   const loyaltyOn = !!S?.loyaltyOn;
@@ -3878,7 +3881,7 @@ function startAdCampaign(tierId) {
     return showToast(tier.minNw < 900000 ? `Unlocks at Rep Lv.${tier.minRep} or ${fmtShort(tier.minNw)} Net Worth!` : `Unlocks at Rep Lv.${tier.minRep}!`);
   }
   const skAd = getSkillBonuses(S);
-  const adCost = Math.max(25, Math.round(tier.cost * (1 - Math.min(0.45, skAd.adCostDisc || 0))));
+  const adCost = Math.max(25, Math.round(tier.cost * (1 - Math.min(0.55, (skAd.adCostDisc || 0) + (evaluateBackroomAnnex(S).adCostDisc || 0)))));
   const adDays = tier.days + Math.round(skAd.adDurationBonus || 0);
   if (S.cash < adCost) return showToast(`Need ${fmtMoney(adCost)} cash for ${info.name}.`);
   S.cash = +(S.cash - adCost).toFixed(2);
@@ -4035,7 +4038,7 @@ function hostPrereleaseEvent(setId) {
   if (!entry) return showToast(`Pre-Releases only run within ${cal.preWin} days before a set's street date!`);
   if (entry.hosted) return showToast(`You already hosted the ${entry.set.short} Pre-Release!`);
   const skPre = getSkillBonuses(S);
-  const preFee = Math.max(35, Math.round(PRERELEASE_FEE - (skPre.eventFeeDisc || 0) - (getStaffStats(S).eventFeeDisc || 0)));
+  const preFee = Math.max(25, Math.round(PRERELEASE_FEE - (skPre.eventFeeDisc || 0) - (getStaffStats(S).eventFeeDisc || 0) - (evaluateBackroomAnnex(S).eventFeeDisc || 0)));
   if (S.cash < preFee) return showToast(`Need ${fmtMoney(preFee)} cash for Pre-Release Kits & setup.`);
   const set = entry.set;
   S.cash = +(S.cash - preFee).toFixed(2);
@@ -4048,7 +4051,7 @@ function hostPrereleaseEvent(setId) {
   };
   if (!Array.isArray(S.pendingPrizes)) S.pendingPrizes = [];
   S.pendingPrizes.push({
-    uid: uid(), setId: set.id, count: 2 + Math.round(skPre.extraPreRelPack || 0),
+    uid: uid(), setId: set.id, count: 2 + Math.round(skPre.extraPreRelPack || 0) + (evaluateBackroomAnnex(S).extraPreRelPack || 0),
     label: `🎟️ ${set.short} Pre-Release Preview Kit`
   });
   addRep(28);
@@ -4066,7 +4069,7 @@ function hostReleaseParty(setId) {
   if (!entry) return showToast("Release Events can only run within 1 month of a set's launch date!");
   if (entry.hosted) return showToast(`You already hosted the ${entry.set.short} Release Event!`);
   const skRel = getSkillBonuses(S);
-  const relFee = Math.max(35, Math.round(RELEASE_PARTY_FEE - (skRel.eventFeeDisc || 0) - (getStaffStats(S).eventFeeDisc || 0)));
+  const relFee = Math.max(25, Math.round(RELEASE_PARTY_FEE - (skRel.eventFeeDisc || 0) - (getStaffStats(S).eventFeeDisc || 0) - (evaluateBackroomAnnex(S).eventFeeDisc || 0)));
   if (S.cash < relFee) return showToast(`Need ${fmtMoney(relFee)} cash for pizza, promos & setup.`);
   const set = entry.set;
   S.cash = +(S.cash - relFee).toFixed(2);
@@ -4103,7 +4106,7 @@ function hostBulkLearnToPlayNight() {
   S.bulkCount -= needCards;
   S.bulkNightUsedDay = S.day;
   const prevRegs = Number(S.communityRegs) || 0;
-  const maxRegsNow = MAX_COMMUNITY_REGS + Math.round(getSkillBonuses(S).maxRegularsBonus || 0);
+  const maxRegsNow = MAX_COMMUNITY_REGS + Math.round(getSkillBonuses(S).maxRegularsBonus || 0) + (evaluateBackroomAnnex(S).maxRegularsBonus || 0);
   const gainedReg = prevRegs < maxRegsNow;
   if (gainedReg) S.communityRegs = prevRegs + 1;
   addRep(18);
@@ -4393,26 +4396,100 @@ const GRID_CATALOG = [
   {
     id: "hand_truck", minRep: 3, cat: "backroom", styleCat: "work", name: "Stocking Hand Truck (1×1)", short: "Cart", icon: "🛒",
     cost: 140, cells: [[0,0]], walkable: false, isBackroom: true, backroomOnly: true, isHandTruck: true,
+    proxDoor: "floor", universalWork: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
-    desc: "Backroom Gear: +3 extra hourly restock trips for Stocker (+4 if within 3 tiles of TO FLOOR door! Max 2)."
+    desc: "Universal Gear: +3 Stocker trips/hr (+4 if ≤3 steps from 🚪 FLOOR door! Max 2)."
   },
   {
-    id: "bulk_table", minRep: 3, cat: "backroom", styleCat: "work", name: "Bulk Sorting Table (2×1)", short: "Sort", icon: "🗃️",
-    cost: 240, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isBulkTable: true,
+    id: "break_nook", minRep: 3, cat: "backroom", styleCat: "work", name: "Staff Break Nook (2×1)", short: "Break", icon: "☕",
+    cost: 260, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isBreakNook: true,
+    proxDoor: "floor", universalWork: true,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
-    desc: "Backroom Workstation: +$0.04/card Bulk Box payout & -3 to -4 cards needed for Learn-to-Play Night (Max 2)!"
+    desc: "Universal Facility: -10% daily staff wages & +1 Stocker trip/hr (+2 trips/hr if ≤3 steps from 🚪 FLOOR! Max 1)."
+  },
+  {
+    id: "receiving_desk", minRep: 3, cat: "backroom", styleCat: "work", name: "Receiving & Allocation Desk (2×1)", short: "Recv", icon: "🚚",
+    cost: 320, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isReceivingDesk: true,
+    proxDoor: "dock", forClasses: ["card_shark"],
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "Card Shark Facility: -2% In-Print wholesale (-2.5% if ≤3 steps from 🚚 DOCK!) + +1 daily Box cap at 2 desks (Max 2)."
+  },
+  {
+    id: "case_bench", minRep: 3, cat: "backroom", styleCat: "work", name: "Case-Break Prep Bench (2×1)", short: "Cases", icon: "📦",
+    cost: 280, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isCaseBench: true,
+    proxDoor: "dock", forClasses: ["card_shark"],
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "Card Shark Facility: +8% Bundle/ETB & Box buy odds + auto-bins 15% (25% near 🚚 DOCK!) of dock arrivals into open racks (Max 2)."
   },
   {
     id: "grading_desk", minRep: 3, cat: "backroom", styleCat: "work", name: "Grading Prep Desk (2×1)", short: "Prep", icon: "🔬",
     cost: 320, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isGradingDesk: true,
+    forClasses: ["grail_hunter"],
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
-    desc: "Backroom Workstation: Pre-screens cards → -$2/card grading fee, Economy 3d→2d & boosts Grade 9/10 odds (Max 2)!"
+    desc: "Grail Hunter Facility: Pre-screens cards → -$2/card grading fee, Economy 3d→2d & +5%/+8% Gem Mint 10 odds (Max 2)!"
   },
   {
     id: "shipping_desk", minRep: 3, cat: "backroom", styleCat: "work", name: "Online Shipping Desk (2×1)", short: "Ship", icon: "💻",
     cost: 340, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isShippingDesk: true,
+    proxDoor: "dock", forClasses: ["grail_hunter"],
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
-    desc: "Backroom Workstation: +6 Online Storefront listing slots & +20% faster hourly online orders (Max 2)!"
+    desc: "Grail Hunter Facility: +6 Online Storefront slots & +20% online order speed (+25% if ≤3 steps from 🚚 DOCK! Max 2)."
+  },
+  {
+    id: "roastery_prep", minRep: 3, cat: "backroom", styleCat: "work", name: "Roastery & Kitchen Prep (2×1)", short: "Roast", icon: "🥐",
+    cost: 300, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isRoasteryPrep: true,
+    proxDoor: "floor", forClasses: ["bg_cafe"],
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "Board Game Café Facility: +25% Espresso/Pastry Bar revenue (+30% if ≤3 steps from 🚪 FLOOR!) & +5% Play Table fees (Max 2)."
+  },
+  {
+    id: "demo_bench", minRep: 3, cat: "backroom", styleCat: "work", name: "Demo Library & Sleeve Bench (2×1)", short: "Demos", icon: "♟️",
+    cost: 280, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isDemoBench: true,
+    forClasses: ["bg_cafe"],
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "Board Game Café Facility: +1 daily Board Game cap, +5% BG conversion & +15% Hotness/Themed Shelf draw per bench (Max 2)!"
+  },
+  {
+    id: "brew_cellar", minRep: 3, cat: "backroom", styleCat: "work", name: "Tavern Brew Cellar (2×1)", short: "Cellar", icon: "🍺",
+    cost: 300, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isBrewCellar: true,
+    proxDoor: "floor", forClasses: ["rpg_tavern"],
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "RPG Tavern Facility: +25% Tavern Tap/Bar revenue (+30% if ≤3 steps from 🚪 FLOOR!) & +5% Campaign Table fees (Max 2)."
+  },
+  {
+    id: "gm_workshop", minRep: 3, cat: "backroom", styleCat: "work", name: "GM Prep & Terrain Workshop (2×1)", short: "GM Lab", icon: "🗺️",
+    cost: 280, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isGmWorkshop: true,
+    forClasses: ["rpg_tavern"],
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "RPG Tavern Facility: +1 daily TTRPG cap, +5% RPG conversion, +6% Dice attach & +8% OOP Vintage RPG demand (Max 2)!"
+  },
+  {
+    id: "judge_office", minRep: 3, cat: "backroom", styleCat: "work", name: "Pairing & Judge Office (2×1)", short: "Judge", icon: "⚖️",
+    cost: 320, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isJudgeOffice: true,
+    proxDoor: "floor", forClasses: ["tournament_hall"],
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "Tournament Hall Facility: +18% Play Table fees (+22% if ≤3 steps from 🚪 FLOOR!), -$15 Event fees & +20% Pre-Release Kits (Max 2)."
+  },
+  {
+    id: "prize_locker", minRep: 3, cat: "backroom", styleCat: "work", name: "Prize Wall Locker (2×1)", short: "Prizes", icon: "🏆",
+    cost: 260, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isPrizeLocker: true,
+    forClasses: ["tournament_hall"],
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "Tournament Hall Facility: +15% Featured Event demand, +2 Rep/shift & +1 bonus Preview Pack on Pre-Releases at 2 lockers (Max 2)!"
+  },
+  {
+    id: "bulk_table", minRep: 3, cat: "backroom", styleCat: "work", name: "Bulk Sorting Table (2×1)", short: "Sort", icon: "🗃️",
+    cost: 240, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isBulkTable: true,
+    forClasses: ["cozy_local"],
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "Cozy Local Facility: +$0.04/card Bulk Box payout, -4/-7 cards for Learn-to-Play Night & +0.18 Fair-Pricing regulars/hr (Max 2)!"
+  },
+  {
+    id: "community_desk", minRep: 3, cat: "backroom", styleCat: "work", name: "Community & Logistics Desk (2×1)", short: "Comm.", icon: "📋",
+    cost: 280, cells: [[0,0],[1,0]], walkable: false, isBackroom: true, backroomOnly: true, isCommunityDesk: true,
+    forClasses: ["cozy_local"],
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 0,
+    desc: "Cozy Local Facility: -8% Ad costs, +2 max Permanent Regulars, -1.5% In-Print wholesale & +2 Stocker trips/hr (Max 2)!"
   },
 
   // COSMETICS, STATUES & WALKABLE RUGS
@@ -6685,7 +6762,7 @@ function getStaffDailyWage(id, st = S) {
   const def = getStaffDefForSlot(id, st);
   if (!def) return 0;
   const baseW = def.levels?.[lv - 1]?.wage || def.wage;
-  const disc = Math.min(0.45, getSkillBonuses(st).wageDisc || 0);
+  const disc = Math.min(0.50, (getSkillBonuses(st).wageDisc || 0) + (evaluateBackroomAnnex(st).wageDisc || 0));
   return Math.max(8, Math.round(baseW * (1 - disc)));
 }
 
@@ -6755,12 +6832,22 @@ function syncGlobalBackroomFromAnnex(st = S) {
 function evaluateBackroomAnnex(st = S) {
   if (!hasBackroomAnnex(st)) {
     return {
-      unlocked: false, w: 0, h: 0, cellOwner: {}, distMap: {}, rackZoneByUid: {},
+      unlocked: false, w: 0, h: 0, cellOwner: {}, distMap: {}, dockDistMap: {}, rackZoneByUid: {}, workZoneByUid: {},
       reachableUids: new Set(), blockedCount: 0,
       rackCount: 0, usedSpace: 0, maxSpace: 0, dockUnits: 0,
-      extraTrips: 0, bulkTables: 0, bulkPriceBonus: 0, bulkNightDiscount: 0,
+      extraTrips: 0, breakNookCount: 0, wageDisc: 0,
+      bulkTables: 0, bulkPriceBonus: 0, bulkNightDiscount: 0, fairPriceBonus: 0,
       gradingDeskCount: 0, grade10Bonus: 0, grade9Bonus: 0,
-      shippingDeskCount: 0, extraOnlineSlots: 0, onlineSpeedMult: 1.0,
+      shippingDeskCount: 0, extraOnlineSlots: 0, onlineSpeedMult: 1.0, shippingNearDock: 0,
+      receivingDeskCount: 0, receivingNearDock: 0, wholesaleDisc: 0, boxCapBonus: 0,
+      caseBenchCount: 0, caseNearDock: 0, bundleBoxBonus: 0, caseAutoBinPct: 0,
+      roasteryCount: 0, roasteryNearFloor: 0, brewCellarCount: 0, brewNearFloor: 0,
+      barRevBonus: 0, tableFeeBonus: 0,
+      demoBenchCount: 0, bgCapBonus: 0, bgConvBonus: 0, bgHotBonus: 0,
+      gmWorkshopCount: 0, rpgCapBonus: 0, rpgConvBonus: 0, rpgDiceBonus: 0, rpgOopBonus: 0,
+      judgeOfficeCount: 0, judgeNearFloor: 0, eventFeeDisc: 0, preRelKitBonus: 0,
+      prizeLockerCount: 0, eventDemandBonus: 0, dailyRepBonus: 0, extraPreRelPack: 0,
+      communityDeskCount: 0, adCostDisc: 0, maxRegularsBonus: 0,
       vaultAnnexBonus: 1.0
     };
   }
@@ -6781,47 +6868,68 @@ function evaluateBackroomAnnex(st = S) {
     });
   });
 
-  // BFS from TO FLOOR door to calculate exact step distance to every tile!
-  const distMap = {};
-  const startK = floorDoor.x + "," + floorDoor.y;
-  distMap[startK] = 0;
-  const q = [[floorDoor.x, floorDoor.y]];
-  const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-  let head = 0;
-  while (head < q.length) {
-    const [cx, cy] = q[head++];
-    const d0 = distMap[cx + "," + cy];
-    for (const [dx, dy] of dirs) {
-      const nx = cx + dx, ny = cy + dy;
-      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-      const nk = nx + "," + ny;
-      if (distMap[nk] !== undefined || solidSet.has(nk)) continue;
-      distMap[nk] = d0 + 1;
-      q.push([nx, ny]);
+  const runBfs = (startPos) => {
+    const map = {};
+    const sk = startPos.x + "," + startPos.y;
+    map[sk] = 0;
+    const q = [[startPos.x, startPos.y]];
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    let head = 0;
+    while (head < q.length) {
+      const [cx, cy] = q[head++];
+      const d0 = map[cx + "," + cy];
+      for (const [dx, dy] of dirs) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const nk = nx + "," + ny;
+        if (map[nk] !== undefined || solidSet.has(nk)) continue;
+        map[nk] = d0 + 1;
+        q.push([nx, ny]);
+      }
     }
-  }
+    return map;
+  };
+
+  // Two-Door BFS: exact walking steps from 🚪 TO FLOOR door AND from 🚚 LOADING DOCK door!
+  const distMap = runBfs(floorDoor);
+  const dockDistMap = runBfs(dockDoor);
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+
+  const minStepDist = (cells, walkable, map) => {
+    let best = Infinity;
+    cells.forEach(([cx, cy]) => {
+      if (walkable && map[cx + "," + cy] !== undefined) {
+        best = Math.min(best, map[cx + "," + cy]);
+      }
+      for (const [dx, dy] of dirs) {
+        const nk = (cx + dx) + "," + (cy + dy);
+        if (map[nk] !== undefined) best = Math.min(best, map[nk] + 1);
+      }
+    });
+    return best;
+  };
 
   const reachableUids = new Set();
   const rackZoneByUid = {};
+  const workZoneByUid = {};
   let blockedCount = 0, rackCount = 0, usedSpace = 0, maxSpace = 0;
-  let handTruckTrips = 0, handTruckCount = 0;
-  let bulkTables = 0, gradingDeskCount = 0, shippingDeskCount = 0, vaultCount = 0;
+  let extraTrips = 0, handTruckCount = 0, breakNookCount = 0, wageDisc = 0;
+  let bulkTables = 0, gradingDeskCount = 0, shippingDeskCount = 0, shippingNearDock = 0, onlineSpeedAdd = 0;
+  let receivingDeskCount = 0, receivingNearDock = 0, wholesaleDisc = 0, boxCapBonus = 0;
+  let caseBenchCount = 0, caseNearDock = 0, bundleBoxBonus = 0, caseAutoBinPct = 0;
+  let roasteryCount = 0, roasteryNearFloor = 0, brewCellarCount = 0, brewNearFloor = 0;
+  let barRevBonus = 0, tableFeeBonus = 0;
+  let demoBenchCount = 0, gmWorkshopCount = 0;
+  let judgeOfficeCount = 0, judgeNearFloor = 0, prizeLockerCount = 0;
+  let communityDeskCount = 0, vaultCount = 0;
 
   (bg.items || []).forEach(it => {
     const def = GRID_ITEM_BY_ID[it.id];
     if (!def) return;
     const cells = getPlacedCells(it);
-    let minD = Infinity;
-    cells.forEach(([cx, cy]) => {
-      if (def.walkable && distMap[cx + "," + cy] !== undefined) {
-        minD = Math.min(minD, distMap[cx + "," + cy]);
-      }
-      for (const [dx, dy] of dirs) {
-        const nk = (cx + dx) + "," + (cy + dy);
-        if (distMap[nk] !== undefined) minD = Math.min(minD, distMap[nk] + 1);
-      }
-    });
-    const reach = minD < Infinity;
+    const minFloorD = minStepDist(cells, !!def.walkable, distMap);
+    const minDockD = minStepDist(cells, !!def.walkable, dockDistMap);
+    const reach = minFloorD < Infinity;
     if (reach) reachableUids.add(it.uid);
     else if (!def.isWall && !def.isDoorway) blockedCount++;
 
@@ -6829,37 +6937,115 @@ function evaluateBackroomAnnex(st = S) {
       rackCount++;
       const s = getShelfFixtureStats(it);
       if (s) { usedSpace += s.usedSpace; maxSpace += s.maxSpace; }
-      const zone = !reach ? "blocked" : minD <= 3 ? "hot" : minD <= 6 ? "mid" : "deep";
+      const zone = !reach ? "blocked" : minFloorD <= 3 ? "hot" : minFloorD <= 6 ? "mid" : "deep";
       const tripCost = zone === "hot" ? 1 : zone === "mid" ? 2 : 3;
-      rackZoneByUid[it.uid] = { dist: reach ? minD : 99, zone, tripCost };
+      rackZoneByUid[it.uid] = { dist: reach ? minFloorD : 99, dockDist: minDockD < Infinity ? minDockD : 99, zone, tripCost };
+    }
+    if (def.backroomOnly) {
+      const proxHit = reach && (
+        (def.proxDoor === "floor" && minFloorD <= 3) ||
+        (def.proxDoor === "dock" && minDockD <= 3)
+      );
+      workZoneByUid[it.uid] = {
+        floorDist: reach ? minFloorD : 99,
+        dockDist: minDockD < Infinity ? minDockD : 99,
+        proxDoor: def.proxDoor || null,
+        proxHit
+      };
     }
     if (!reach) return;
 
     if (def.isHandTruck && handTruckCount < 2) {
       handTruckCount++;
-      handTruckTrips += (minD <= 3 ? 4 : 3);
+      extraTrips += (minFloorD <= 3 ? 4 : 3);
+    }
+    if (def.isBreakNook && breakNookCount < 1) {
+      breakNookCount++;
+      wageDisc += 0.10;
+      extraTrips += (minFloorD <= 3 ? 2 : 1);
+    }
+    if (def.isReceivingDesk && receivingDeskCount < 2) {
+      receivingDeskCount++;
+      const near = minDockD <= 3;
+      if (near) receivingNearDock++;
+      wholesaleDisc += near ? 0.025 : 0.02;
+    }
+    if (def.isCaseBench && caseBenchCount < 2) {
+      caseBenchCount++;
+      const near = minDockD <= 3;
+      if (near) caseNearDock++;
+      bundleBoxBonus += 0.08;
+      caseAutoBinPct += near ? 0.25 : 0.15;
     }
     if (def.isBulkTable && bulkTables < 2) bulkTables++;
     if (def.isGradingDesk && gradingDeskCount < 2) gradingDeskCount++;
-    if (def.isShippingDesk && shippingDeskCount < 2) shippingDeskCount++;
+    if (def.isShippingDesk && shippingDeskCount < 2) {
+      shippingDeskCount++;
+      const near = minDockD <= 3;
+      if (near) shippingNearDock++;
+      onlineSpeedAdd += near ? 0.25 : 0.20;
+    }
+    if (def.isRoasteryPrep && roasteryCount < 2) {
+      roasteryCount++;
+      const near = minFloorD <= 3;
+      if (near) roasteryNearFloor++;
+      barRevBonus += near ? 0.30 : 0.25;
+      tableFeeBonus += 0.05;
+    }
+    if (def.isDemoBench && demoBenchCount < 2) demoBenchCount++;
+    if (def.isBrewCellar && brewCellarCount < 2) {
+      brewCellarCount++;
+      const near = minFloorD <= 3;
+      if (near) brewNearFloor++;
+      barRevBonus += near ? 0.30 : 0.25;
+      tableFeeBonus += 0.05;
+    }
+    if (def.isGmWorkshop && gmWorkshopCount < 2) gmWorkshopCount++;
+    if (def.isJudgeOffice && judgeOfficeCount < 2) {
+      judgeOfficeCount++;
+      const near = minFloorD <= 3;
+      if (near) judgeNearFloor++;
+      tableFeeBonus += near ? 0.22 : 0.18;
+    }
+    if (def.isPrizeLocker && prizeLockerCount < 2) prizeLockerCount++;
+    if (def.isCommunityDesk && communityDeskCount < 2) {
+      communityDeskCount++;
+      wholesaleDisc += 0.015;
+      extraTrips += 2;
+    }
     if (def.isVault) vaultCount++;
   });
 
+  if (receivingDeskCount >= 2) boxCapBonus += 1;
+
   const dockUnits = Object.values(bg.dock || {}).reduce((a, b) => a + (Number(b) || 0), 0);
-  const bulkPriceBonus = +(bulkTables * 0.04).toFixed(2); // $0.20 -> $0.24 -> $0.28
-  const bulkNightDiscount = bulkTables >= 2 ? 7 : bulkTables === 1 ? 4 : 0; // 25 -> 21 -> 18
+  const bulkPriceBonus = +(bulkTables * 0.04).toFixed(2);
+  const bulkNightDiscount = bulkTables >= 2 ? 7 : bulkTables === 1 ? 4 : 0;
+  const fairPriceBonus = +(bulkTables * 0.18).toFixed(2);
   const grade10Bonus = gradingDeskCount >= 2 ? 0.08 : gradingDeskCount === 1 ? 0.05 : 0;
   const grade9Bonus = gradingDeskCount >= 2 ? 0.06 : gradingDeskCount === 1 ? 0.04 : 0;
   const extraOnlineSlots = shippingDeskCount * 6;
-  const onlineSpeedMult = +(1 + shippingDeskCount * 0.20).toFixed(2);
+  const onlineSpeedMult = +(1 + onlineSpeedAdd).toFixed(2);
   const vaultAnnexBonus = +(1 + vaultCount * 0.20).toFixed(2);
 
   return {
-    unlocked: true, w, h, floorDoor, dockDoor, cellOwner, distMap, rackZoneByUid,
+    unlocked: true, w, h, floorDoor, dockDoor, cellOwner, distMap, dockDistMap, rackZoneByUid, workZoneByUid,
     reachableUids, blockedCount, rackCount, usedSpace, maxSpace, dockUnits,
-    extraTrips: handTruckTrips, bulkTables, bulkPriceBonus, bulkNightDiscount,
+    extraTrips, breakNookCount, wageDisc: +wageDisc.toFixed(3),
+    bulkTables, bulkPriceBonus, bulkNightDiscount, fairPriceBonus,
     gradingDeskCount, grade10Bonus, grade9Bonus,
-    shippingDeskCount, extraOnlineSlots, onlineSpeedMult, vaultAnnexBonus
+    shippingDeskCount, extraOnlineSlots, onlineSpeedMult, shippingNearDock,
+    receivingDeskCount, receivingNearDock, wholesaleDisc: +wholesaleDisc.toFixed(4), boxCapBonus,
+    caseBenchCount, caseNearDock, bundleBoxBonus: +bundleBoxBonus.toFixed(3), caseAutoBinPct: +Math.min(0.65, caseAutoBinPct).toFixed(2),
+    roasteryCount, roasteryNearFloor, brewCellarCount, brewNearFloor,
+    barRevBonus: +Math.min(0.90, barRevBonus).toFixed(3),
+    tableFeeBonus: +Math.min(0.75, tableFeeBonus).toFixed(3),
+    demoBenchCount, bgCapBonus: demoBenchCount, bgConvBonus: +(demoBenchCount * 0.05).toFixed(3), bgHotBonus: +(demoBenchCount * 0.15).toFixed(3),
+    gmWorkshopCount, rpgCapBonus: gmWorkshopCount, rpgConvBonus: +(gmWorkshopCount * 0.05).toFixed(3), rpgDiceBonus: +(gmWorkshopCount * 0.06).toFixed(3), rpgOopBonus: +(gmWorkshopCount * 0.08).toFixed(3),
+    judgeOfficeCount, judgeNearFloor, eventFeeDisc: judgeOfficeCount * 15, preRelKitBonus: +(judgeOfficeCount * 0.20).toFixed(2),
+    prizeLockerCount, eventDemandBonus: +(prizeLockerCount * 0.15).toFixed(2), dailyRepBonus: prizeLockerCount * 2, extraPreRelPack: prizeLockerCount >= 2 ? 1 : 0,
+    communityDeskCount, adCostDisc: +(communityDeskCount * 0.08).toFixed(2), maxRegularsBonus: communityDeskCount * 2,
+    vaultAnnexBonus
   };
 }
 
@@ -6885,6 +7071,22 @@ function addToBackroomStorage(sku, qty, st = S) {
       if (sl.sku === sku && sl.qty < maxQ) {
         const add = Math.min(rem, maxQ - sl.qty);
         sl.qty += add; rem -= add; binned += add;
+      }
+    }
+  }
+  // Case-Break Prep Bench: automatically bins a share of unpinned arrivals into open Backroom rack bins!
+  if (rem > 0 && (bk.caseAutoBinPct || 0) > 0) {
+    let autoBudget = Math.max(1, Math.round(rem * bk.caseAutoBinPct));
+    for (const it of racks) {
+      if (rem <= 0 || autoBudget <= 0) break;
+      const def = GRID_ITEM_BY_ID[it.id];
+      const maxQ = getSlotMaxQtyForSku(def, sku);
+      for (const sl of ensureFixtureSlots(it)) {
+        if (rem <= 0 || autoBudget <= 0) break;
+        if (!sl.sku) {
+          const add = Math.min(rem, autoBudget, maxQ);
+          if (add > 0) { sl.sku = sku; sl.qty = add; rem -= add; autoBudget -= add; binned += add; }
+        }
       }
     }
   }
@@ -7487,13 +7689,16 @@ function renderBackroomBoardHtml() {
       const isSelected = it && UI.gridSelectedUid === it.uid;
       const isBlocked = it && def && !def.isWall && !def.isDoorway && !bk.reachableUids.has(it.uid);
       const dVal = bk.distMap[k];
+      const dockD = bk.dockDistMap ? bk.dockDistMap[k] : undefined;
 
       let cls = "g-tile";
       if (isFloorDoor) cls += " door-tile";
       else if (isDockDoor) cls += " dock-tile";
       else if (it && def) cls += ` occ cat-${def.styleCat}`;
       else if (dVal !== undefined) {
-        cls += dVal <= 3 ? " bk-hot-zone" : dVal <= 6 ? " bk-mid-zone" : " bk-deep-zone";
+        const nearF = dVal <= 3;
+        const nearD = dockD !== undefined && dockD <= 3;
+        cls += (nearF && nearD) ? " bk-both-zone" : nearF ? " bk-hot-zone" : nearD ? " bk-dock-zone" : dVal <= 6 ? " bk-mid-zone" : " bk-deep-zone";
       } else cls += " unwalked";
       if (isSelected) cls += " selected";
       if (isBlocked) cls += " blocked";
@@ -7521,7 +7726,11 @@ function renderBackroomBoardHtml() {
           const barCls = pct >= 50 ? "hi" : pct >= 18 ? "mid" : "lo";
           inner += `<div class="g-stock-bar"><div class="g-stock-fill ${barCls}" style="width:${st.usedUnits > 0 ? Math.max(6, pct) : 0}%;"></div></div>`;
         } else {
-          inner = `<span>${def.icon}</span>${isAnchor ? `<span class="g-tile-sub">${esc(def.short)}</span>` : ""}`;
+          const wz = bk.workZoneByUid?.[it.uid];
+          const proxTag = (isAnchor && wz?.proxHit)
+            ? `<span class="g-spd-tag ${wz.proxDoor === "dock" ? "dock" : "hot"}">${wz.proxDoor === "dock" ? "🔥🚚" : "🔥🚪"}</span>`
+            : "";
+          inner = `<span>${def.icon}</span>${isAnchor ? `<span class="g-tile-sub">${esc(def.short)}</span>` : ""}${proxTag}`;
         }
       }
       tilesHtml += `<div class="${cls}" onclick="tapBackroomTile(${x},${y})">${inner}</div>`;
@@ -7596,7 +7805,18 @@ function viewBackroomLayoutTab() {
             ${renderMiniShapeHtml(selItem.id, selItem.rot || 0, !!selItem.flip)}
             <div>
               <b>${selDef.icon} ${esc(selDef.name)}</b>
-              <div style="font-size:10px;font-weight:600;color:var(--muted);">${!selDef.isWall && !selDef.isDoorway && !bk.reachableUids.has(selItem.uid) ? "⛔ Blocked from 🚪 FLOOR door!" : esc(selDef.desc)}</div>
+              ${(() => {
+                const wz = bk.workZoneByUid?.[selItem.uid];
+                if (!selDef.isWall && !selDef.isDoorway && !bk.reachableUids.has(selItem.uid)) {
+                  return `<div style="font-size:10px;font-weight:700;color:var(--danger);">⛔ Blocked from 🚪 FLOOR door!</div>`;
+                }
+                const proxTxt = (wz && wz.proxDoor)
+                  ? (wz.proxHit
+                    ? `<span class="badge ${wz.proxDoor === "dock" ? "amber" : "green"}" style="margin-top:2px;">🔥 ${wz.proxDoor === "dock" ? `Near 🚚 DOCK (${wz.dockDist} steps) — Bonus ACTIVE!` : `Near 🚪 FLOOR (${wz.floorDist} steps) — Bonus ACTIVE!`}</span>`
+                    : `<span class="badge" style="margin-top:2px;">Move ≤3 steps from ${wz.proxDoor === "dock" ? `🚚 DOCK (now ${wz.dockDist})` : `🚪 FLOOR (now ${wz.floorDist})`} for bonus!</span>`)
+                  : "";
+                return `<div style="font-size:10px;font-weight:600;color:var(--muted);">${esc(selDef.desc)}</div>${proxTxt}`;
+              })()}
             </div>
           </div>
           ${isStorageRackDef(selDef) ? (() => {
@@ -7613,7 +7833,7 @@ function viewBackroomLayoutTab() {
             <button class="btn xs danger" onclick="sellPlacedFixture('${selItem.uid}')">💵 $${Math.round(selDef.cost * 0.7)}</button>
           </div>
         </div>
-      ` : `<div class="list-meta" style="margin-bottom:4px;">🔥 Green = 1-trip Hot Zone · 🚶 Amber = 2-trip Mid · 🐢 Gray = 3-trip Deep Storage</div>`}
+      ` : `<div class="list-meta" style="margin-bottom:4px;">🔥 Green = ≤3 steps to 🚪 FLOOR (Hot Racks/Prep) · 🚚 Blue = ≤3 steps to DOCK (Recv/Ship) · 🐢 Gray = Deep</div>`}
 
       ${renderBackroomBoardHtml()}
 
@@ -7629,17 +7849,31 @@ function viewBackroomLayoutTab() {
         </div>
       </div>
 
-      ${(bk.bulkTables || bk.gradingDeskCount || bk.shippingDeskCount || bk.extraTrips || bk.vaultAnnexBonus > 1) ? `
-        <div class="divider"></div>
-        <div style="font-size:11px;font-weight:800;margin-bottom:4px;">⚡ Active Backroom Workstation Buffs</div>
-        <div class="promo-pill-row" style="margin-top:0;">
-          ${bk.extraTrips ? `<span class="badge green">🛒 +${bk.extraTrips} Stocker Trips/hr</span>` : ""}
-          ${bk.bulkTables ? `<span class="badge green">🗃️ Bulk ${fmtMoney(getBulkCardPrice())}/ea · Learn ${getBulkNightCost()}</span>` : ""}
-          ${bk.gradingDeskCount ? `<span class="badge amber">🔬 Econ 2d · +${Math.round(bk.grade10Bonus*100)}% Gem10</span>` : ""}
-          ${bk.shippingDeskCount ? `<span class="badge green">💻 +${bk.extraOnlineSlots} Online · +${Math.round((bk.onlineSpeedMult-1)*100)}% Speed</span>` : ""}
-          ${bk.vaultAnnexBonus > 1 ? `<span class="badge amber">🔐 +${Math.round((bk.vaultAnnexBonus-1)*100)}% Vault Growth</span>` : ""}
-        </div>
-      ` : ""}
+      ${(() => {
+        const pills = [];
+        if (bk.extraTrips) pills.push(`<span class="badge green">🛒 +${bk.extraTrips} Stocker Trips/hr</span>`);
+        if (bk.wageDisc) pills.push(`<span class="badge green">☕ -${Math.round(bk.wageDisc * 100)}% Staff Wages</span>`);
+        if (bk.wholesaleDisc) pills.push(`<span class="badge green">🚚 -${+(bk.wholesaleDisc * 100).toFixed(1)}% Wholesale${bk.receivingNearDock ? " (🔥Dock!)" : ""}</span>`);
+        if (bk.boxCapBonus) pills.push(`<span class="badge amber">🗃️ +${bk.boxCapBonus} Daily Box Cap</span>`);
+        if (bk.bundleBoxBonus) pills.push(`<span class="badge green">📦 +${Math.round(bk.bundleBoxBonus * 100)}% Bundle/Box · ${Math.round(bk.caseAutoBinPct * 100)}% Auto-Bin${bk.caseNearDock ? " (🔥Dock!)" : ""}</span>`);
+        if (bk.barRevBonus) pills.push(`<span class="badge amber">☕ +${Math.round(bk.barRevBonus * 100)}% Bar Revenue${(bk.roasteryNearFloor || bk.brewNearFloor) ? " (🔥Door!)" : ""}</span>`);
+        if (bk.tableFeeBonus) pills.push(`<span class="badge green">🏆 +${Math.round(bk.tableFeeBonus * 100)}% Table Fees${bk.judgeNearFloor ? " (🔥Door!)" : ""}</span>`);
+        if (bk.bgCapBonus) pills.push(`<span class="badge amber">♟️ +${bk.bgCapBonus} BG Cap · +${Math.round(bk.bgConvBonus * 100)}% BG · +${Math.round(bk.bgHotBonus * 100)}% Hotness</span>`);
+        if (bk.rpgCapBonus) pills.push(`<span class="badge amber">🗺️ +${bk.rpgCapBonus} RPG Cap · +${Math.round(bk.rpgConvBonus * 100)}% RPG · +${Math.round(bk.rpgDiceBonus * 100)}% Dice</span>`);
+        if (bk.eventFeeDisc) pills.push(`<span class="badge green">⚖️ -$${bk.eventFeeDisc} Event Fees · +${Math.round(bk.preRelKitBonus * 100)}% Pre-Rel Kits</span>`);
+        if (bk.prizeLockerCount) pills.push(`<span class="badge amber">🏆 +${Math.round(bk.eventDemandBonus * 100)}% Events · +${bk.dailyRepBonus} Rep/d${bk.extraPreRelPack ? " · +1 Preview Pk" : ""}</span>`);
+        if (bk.bulkTables) pills.push(`<span class="badge green">🗃️ Bulk ${fmtMoney(getBulkCardPrice())}/ea · Learn ${getBulkNightCost()} · +${bk.fairPriceBonus} Goodwill</span>`);
+        if (bk.communityDeskCount) pills.push(`<span class="badge green">📋 -${Math.round(bk.adCostDisc * 100)}% Ads · +${bk.maxRegularsBonus} Regulars</span>`);
+        if (bk.gradingDeskCount) pills.push(`<span class="badge amber">🔬 Econ 2d · -$${bk.gradingDeskCount * 2} Fee · +${Math.round(bk.grade10Bonus * 100)}% Gem10</span>`);
+        if (bk.shippingDeskCount) pills.push(`<span class="badge green">💻 +${bk.extraOnlineSlots} Online · +${Math.round((bk.onlineSpeedMult - 1) * 100)}% Speed${bk.shippingNearDock ? " (🔥Dock!)" : ""}</span>`);
+        if (bk.vaultAnnexBonus > 1) pills.push(`<span class="badge amber">🔐 +${Math.round((bk.vaultAnnexBonus - 1) * 100)}% Vault Growth</span>`);
+        if (!pills.length) return "";
+        return `
+          <div class="divider"></div>
+          <div style="font-size:11px;font-weight:800;margin-bottom:4px;">⚡ Active Backroom Facility Buffs</div>
+          <div class="promo-pill-row" style="margin-top:0;">${pills.join("")}</div>
+        `;
+      })()}
     </div>
 
     ${dockList.length ? `
@@ -7697,26 +7931,63 @@ function viewBackroomLayoutTab() {
 
     <div class="card">
       <div class="card-hd" style="margin-bottom:6px;">
-        <div class="card-title">🛠️ Buy Storage Racks &amp; Workstations</div>
+        <div>
+          <div class="card-title">🛠️ Buy Storage Racks &amp; Class Facilities</div>
+          <div class="card-sub">All 14 facilities are open to every shop — ${getShopClassObj(S).icon} ${esc(getShopClassObj(S).name)} picks are highlighted first!</div>
+        </div>
         ${UI.gridBrush ? `<div style="display:flex;gap:4px;"><button class="btn xs primary" onclick="rotateGridBrush()">🔄 Rot</button><button class="btn xs" onclick="flipGridBrush()">⇄ Flip</button></div>` : ""}
       </div>
-      ${bkItems.map(d => {
-        const lockWhy = getGridItemLockReason(d);
-        const unlocked = !lockWhy;
-        const active = unlocked && UI.gridBrush && UI.gridBrush.id === d.id && !UI.gridBrush.fromStash && !UI.gridBrush.moveUid;
-        return `
-          <div class="fixture-card ${active ? "active" : ""} ${unlocked ? "" : "locked"}" onclick="selectGridBrush('${d.id}',false)">
-            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-              ${renderMiniShapeHtml(d.id, active ? UI.gridBrush.rot : 0, active ? !!UI.gridBrush.flip : false)}
-              <div style="min-width:0;">
-                <div style="font-weight:800;font-size:12.5px;">${d.icon} ${esc(d.name)} ${!unlocked ? `<span class="badge">🔒 ${lockWhy}</span>` : ""}</div>
-                <div class="list-meta">${esc(d.desc)}</div>
+      ${(() => {
+        const curCls = S.shopClass || "cozy_local";
+        const clsObj = getShopClassObj(S);
+        const placedCounts = {};
+        (bg.items || []).forEach(it => { placedCounts[it.id] = (placedCounts[it.id] || 0) + 1; });
+
+        const classPicks = bkItems.filter(d => d.backroomOnly && (d.universalWork || (d.forClasses && d.forClasses.includes(curCls))));
+        const storageAndWalls = bkItems.filter(d => !d.backroomOnly);
+        const otherClassWorks = bkItems.filter(d => d.backroomOnly && !d.universalWork && !(d.forClasses && d.forClasses.includes(curCls)));
+
+        const renderBkCard = (d, highlightCls = false) => {
+          const lockWhy = getGridItemLockReason(d);
+          const unlocked = !lockWhy;
+          const active = unlocked && UI.gridBrush && UI.gridBrush.id === d.id && !UI.gridBrush.fromStash && !UI.gridBrush.moveUid;
+          const isForMe = !!(d.forClasses && d.forClasses.includes(curCls));
+          const placedN = placedCounts[d.id] || 0;
+          const proxChip = d.proxDoor === "floor"
+            ? `<span class="badge green" style="font-size:9px;">🔥 Near 🚪 FLOOR</span>`
+            : d.proxDoor === "dock"
+            ? `<span class="badge" style="font-size:9px;background:rgba(2,132,199,0.14);color:#0284c7;border-color:transparent;">🔥 Near 🚚 DOCK</span>`
+            : "";
+          return `
+            <div class="fixture-card ${active ? "active" : ""} ${unlocked ? "" : "locked"}" style="${highlightCls && isForMe && !active ? `border-color:${clsObj.color};` : ""}" onclick="selectGridBrush('${d.id}',false)">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                ${renderMiniShapeHtml(d.id, active ? UI.gridBrush.rot : 0, active ? !!UI.gridBrush.flip : false)}
+                <div style="min-width:0;">
+                  <div style="font-weight:800;font-size:12.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                    <span>${d.icon} ${esc(d.name)}</span>
+                    ${isForMe ? `<span class="badge amber" style="font-size:9px;">⭐ For Your Class</span>` : ""}
+                    ${d.universalWork ? `<span class="badge" style="font-size:9px;">Universal</span>` : ""}
+                    ${proxChip}
+                    ${placedN > 0 && d.backroomOnly ? `<span class="badge green" style="font-size:9px;">Built: ${placedN}</span>` : ""}
+                    ${!unlocked ? `<span class="badge">🔒 ${lockWhy}</span>` : ""}
+                  </div>
+                  <div class="list-meta" style="margin-top:2px;">${esc(d.desc)}</div>
+                </div>
               </div>
+              <span class="badge ${unlocked && S.cash >= d.cost ? "green" : ""}" style="flex-shrink:0;">${unlocked ? fmtMoney(d.cost) : `🔒 ${lockWhy}`}</span>
             </div>
-            <span class="badge ${unlocked && S.cash >= d.cost ? "green" : ""}" style="flex-shrink:0;">${unlocked ? fmtMoney(d.cost) : `🔒 ${lockWhy}`}</span>
-          </div>
+          `;
+        };
+
+        return `
+          <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.4px;color:var(--accent2);margin:4px 0 5px;">⭐ Recommended for ${clsObj.icon} ${esc(clsObj.name)}</div>
+          ${classPicks.map(d => renderBkCard(d, true)).join("")}
+          <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.4px;color:var(--accent);margin:10px 0 5px;">📦 Storage Racks, Vault &amp; Walls</div>
+          ${storageAndWalls.map(d => renderBkCard(d, false)).join("")}
+          <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.4px;color:var(--muted);margin:10px 0 5px;">🔀 Other Class Facilities (Open for Hybrid Shops)</div>
+          ${otherClassWorks.map(d => renderBkCard(d, false)).join("")}
         `;
-      }).join("")}
+      })()}
     </div>
   `;
 }
@@ -9276,8 +9547,9 @@ function getItemWholesale(sku) {
   const sk = getSkillBonuses(S);
   const stW = getStaffStats(S);
   const wdW = weekdayInfo();
-  const inPrintExtraDisc = (stW.wholesaleDisc || 0) + (wdW?.wholesaleDisc || 0);
-  const premierMult = (hasDistLicense("premier") ? 0.95 : 1.0) * (1 - Math.min(0.26, (sk.wholesaleDisc || 0) + inPrintExtraDisc));
+  const bkW = evaluateBackroomAnnex(S);
+  const inPrintExtraDisc = (stW.wholesaleDisc || 0) + (wdW?.wholesaleDisc || 0) + (bkW.wholesaleDisc || 0);
+  const premierMult = (hasDistLicense("premier") ? 0.95 : 1.0) * (1 - Math.min(0.30, (sk.wholesaleDisc || 0) + inPrintExtraDisc));
   const saleMult = S.news.some(n => n.target === "inprint_disc") ? (0.90 - Math.min(0.08, sk.inPrintSaleExtra || 0)) : 1.0;
   if (it.isFlgs) {
     const st = getFlgsItemStatus(it.flgs);
@@ -10791,7 +11063,7 @@ function simulateOneHour() {
   const trafficBoost = applySoftTrafficCap(rawTraffic);
   const ttFairOk = isDedicatedTabletop && ((dedTtPre.bgQty === 0 || (S.pricing.bg || 1) <= 1.00) && (dedTtPre.rpgQty === 0 || (S.pricing.rpg || 1) <= 1.00));
   const tcgFairOk = !isDedicatedTabletop && ((S.pricing.pokemon || 1) <= 1.00 && (S.pricing.mtg || 1) <= 1.00);
-  const fairPriceAdd = (ttFairOk || tcgFairOk) ? (0.42 + (skB.fairPriceBonus || 0)) : 0.0;
+  const fairPriceAdd = (ttFairOk || tcgFairOk) ? (0.42 + (skB.fairPriceBonus || 0) + (bkInfo.fairPriceBonus || 0)) : 0.0;
   const earlyAdd = (S.day || 1) <= 14 ? (skB.earlyBuzzAdd || 0) : 0.0;
   const postCapAdd = (stStats.clerkAddHr || 0) + fairPriceAdd + earlyAdd + (skB.postCapAdd || 0);
   const extraArr = Math.floor(postCapAdd) + (Math.random() < (postCapAdd - Math.floor(postCapAdd)) ? 1 : 0);
@@ -10863,7 +11135,7 @@ function simulateOneHour() {
   const tryImpulseAccessory = (custName, buyerKind = "card") => {
     const liveAcc = accShelfSkus.filter(k => (S.shelf[k] || 0) > 0);
     if (!liveAcc.length) return;
-    let attachP = 0.20 + (flow.spinnerBonus || 0) + stStats.clerkAcc + (skB.accAttachBonus || 0) + (buyerKind === "rpg" ? (stStats.rpgDiceBonus || 0) : 0);
+    let attachP = 0.20 + (flow.spinnerBonus || 0) + stStats.clerkAcc + (skB.accAttachBonus || 0) + (buyerKind === "rpg" ? ((stStats.rpgDiceBonus || 0) + (bkInfo.rpgDiceBonus || 0)) : 0);
     if (buyerKind === "rpg") attachP *= 1.80;
     if (buyerKind === "bg" && flow.curation?.bg?.accBonus) attachP += flow.curation.bg.accBonus;
     if (buyerKind === "rpg" && flow.curation?.rpg?.accBonus) attachP += flow.curation.rpg.accBonus;
@@ -10953,7 +11225,7 @@ function simulateOneHour() {
         bgCurW.path === "variety" ? (bgCurW.extraDailyCap || 0) : bgCurW.path === "specialist" ? 1 : 0,
         rpgCurW.path === "variety" ? (rpgCurW.extraDailyCap || 0) : rpgCurW.path === "specialist" ? 1 : 0
       );
-      const staffTtCap = Math.max(stStats.bgCapBonus || 0, stStats.rpgCapBonus || 0);
+      const staffTtCap = Math.max(stStats.bgCapBonus || 0, stStats.rpgCapBonus || 0) + Math.max(bkInfo.bgCapBonus || 0, bkInfo.rpgCapBonus || 0);
       const dedDailyCap = dedBaseCap + curBonusCap + staffTtCap + Math.round(skB.ttCapBonus || 0) + (S.conventionToday ? 4 : 0);
       const dedSoldNow = (UI.shiftStats.bgSold || 0) + (UI.shiftStats.rpgSold || 0);
       if (dedSoldNow >= dedDailyCap) continue;
@@ -10967,9 +11239,9 @@ function simulateOneHour() {
       const poolSkus = pickBg ? liveBgSkus : liveRpgSkus;
       const dCur = pickBg ? bgCurW : rpgCurW;
       const dWdMult = wd.dept === deptKey ? wd.mult : wd.dept === "sat_all" ? 1.20 : wd.dept === "oop" ? 1.22 : 1.0;
-      const dEvMult = ev.game === deptKey ? Math.max(1.35, stStats.morganEvent) * (1 + (skB.eventDemandBonus || 0)) : 1.0;
+      const dEvMult = ev.game === deptKey ? Math.max(1.35, stStats.morganEvent) * (1 + (skB.eventDemandBonus || 0) + (bkInfo.eventDemandBonus || 0)) : 1.0;
       const dAura = pickBg ? (flow.bgAura || 1) : (flow.rpgAura || 1);
-      const baseConv = pickBg ? (0.34 + (skB.bgConv || 0) + (stStats.bgConvBonus || 0)) : (0.42 + (skB.rpgConv || 0) + (stStats.rpgConvBonus || 0));
+      const baseConv = pickBg ? (0.34 + (skB.bgConv || 0) + (stStats.bgConvBonus || 0) + (bkInfo.bgConvBonus || 0)) : (0.42 + (skB.rpgConv || 0) + (stStats.rpgConvBonus || 0) + (bkInfo.rpgConvBonus || 0));
       const convChance = Math.min(0.88, baseConv * (S.deptMults[deptKey] || 1) * (1 + (dWdMult - 1) * 0.45) * (1 + (dEvMult - 1) * 0.35) * dAura * (dCur.demandMult || 1));
       if (Math.random() >= convChance) continue;
 
@@ -10983,10 +11255,10 @@ function simulateOneHour() {
           if (flow.frontShowcaseSkus && flow.frontShowcaseSkus.has(sk)) w *= (1.15 + (skB.frontShowcaseBonus || 0));
           if (x.genre && dCur.themeDemandBoosts[x.genre]) w *= (1 + dCur.themeDemandBoosts[x.genre]);
           if (x.msrp >= 70 && skB.ttBigBoxBonus) w *= (1 + skB.ttBigBoxBonus);
-          if (getFlgsItemStatus(x) === "oop") w *= (0.90 * loc.oopMult * (flow.oopAura || 1.0) * (1 + (skB.ttOopBonus || 0)) * (wd.dept === "oop" ? wd.mult : 1.0));
+          if (getFlgsItemStatus(x) === "oop") w *= (0.90 * loc.oopMult * (flow.oopAura || 1.0) * (1 + (skB.ttOopBonus || 0) + (!pickBg ? (bkInfo.rpgOopBonus || 0) : 0)) * (wd.dept === "oop" ? wd.mult : 1.0));
           else if (monthsBetween(x.date, getEffectiveDate()) <= 12) w *= (1.35 + (skB.ttLaunchHype || 0));
           const ttHot = getFlgsHotnessInfo(x);
-          if (ttHot.isTrending) w *= ttHot.weightMult * (1 + (pickBg ? (stStats.bgHotBonus || 0) : 0)) * (wd.hotnessBoost || 1.0);
+          if (ttHot.isTrending) w *= ttHot.weightMult * (1 + (pickBg ? ((stStats.bgHotBonus || 0) + (bkInfo.bgHotBonus || 0)) : 0)) * (wd.hotnessBoost || 1.0);
           else if (wd.hotnessBoost && x.rank && x.rank <= (pickBg ? 150 : 40)) w *= wd.hotnessBoost;
         }
         return { sk, w };
@@ -11028,10 +11300,10 @@ function simulateOneHour() {
       }
       continue;
     }
-    const maxBoxes = (loc.maxBoxesPerDay || 2) + (isPureTcgShop && locTier >= 2 ? 1 : 0) + Math.round(skB.boxCapBonus || 0) + (stStats.boxCapBonus || 0) + (wd.boxCapBonus || 0) + (S.conventionToday ? 3 : 0);
+    const maxBoxes = (loc.maxBoxesPerDay || 2) + (isPureTcgShop && locTier >= 2 ? 1 : 0) + Math.round(skB.boxCapBonus || 0) + (stStats.boxCapBonus || 0) + (bkInfo.boxCapBonus || 0) + (wd.boxCapBonus || 0) + (S.conventionToday ? 3 : 0);
     const boxesSold = UI.shiftStats.boxesSold || 0;
     const hasBoxesOnFloor = tcgShelfSkus.some(sk => { const x = parseSku(sk); return x && (reachStock[sk] || 0) > 0 && (x.packs >= 24 || (x.col && x.packs > 1)); });
-    const bundleWeightMult = (0.50 + (locTier - 1) * 0.25 + (hasBoxesOnFloor ? 0 : 0.95)) * (1 + (skB.bundleDemand || 0));
+    const bundleWeightMult = (0.50 + (locTier - 1) * 0.25 + (hasBoxesOnFloor ? 0 : 0.95)) * (1 + (skB.bundleDemand || 0) + (bkInfo.bundleBoxBonus || 0));
     const weighted = [];
     tcgShelfSkus.forEach(sku => {
       const it = parseSku(sku);
@@ -11042,7 +11314,7 @@ function simulateOneHour() {
       if (wd.dept === it.game || wd.dept === "sat_all" || wd.dept === "sat_tcg") w *= wd.mult;
       if (wd.dept === "event" && (ev.game === it.game || ev.game === "both")) w *= wd.mult;
       if (wd.dept === "boxes" && (isBigBox || it.packs > 1)) w *= wd.mult;
-      if (ev.game === it.game || ev.game === "both") w *= stStats.morganEvent;
+      if (ev.game === it.game || ev.game === "both") w *= stStats.morganEvent * (1 + (bkInfo.eventDemandBonus || 0));
       if (loc.id === "strip_mall" && it.game === "pokemon" && getSetStatus(it.set) === "inprint") w *= 1.15;
       if (getSetMetaBoost(it.setId)) w *= 1.45 * loc.metaMult * (1 + (skB.metaSetBonus || 0) + (stStats.metaBonus || 0)) * (wd.dept === "meta" ? wd.mult : 1.0);
       if (draw.wh && draw.wh.setId === it.setId) w *= 1.40;
@@ -11069,7 +11341,7 @@ function simulateOneHour() {
 
     const preset = S.pricing[picked.it.game] || 1;
     let buyProb = getPricingBuyProb(0.95, 0.85, 0.48, preset, loc.markupTol * draw.markupTol * flow.markupTol * stStats.clerkMarkup * skMarkupTol, 0.98);
-    if (picked.isBigBox) buyProb *= Math.min(0.96, 0.72 * loc.highTicketBonus * (1 + (skB.boxBuyOdds || 0) + (skB.highTicketBonus || 0) * 0.5));
+    if (picked.isBigBox) buyProb *= Math.min(0.96, 0.72 * loc.highTicketBonus * (1 + (skB.boxBuyOdds || 0) + (bkInfo.bundleBoxBonus || 0) + (skB.highTicketBonus || 0) * 0.5));
     const availReach = reachStock[picked.sku] || 0;
     if (Math.random() <= buyProb && availReach > 0) {
       const unitPrice = +(getItemLivePrice(picked.sku, true) * loyaltyRebate).toFixed(2);
@@ -11104,13 +11376,13 @@ function simulateOneHour() {
 
   // 2B. Independent Designer Board Game & TTRPG Walk-In Hobbyists (Net-New Customers + Specialist/Variety Paths!)
   const bgCur = flow.curation?.bg || { demandMult: 1, markupMult: 1, extraDailyCap: 0, repBonus: 0, themeDemandBoosts: {}, themedShelfCount: 0 };
-  const maxBg = (loc.maxBgPerDay || 2) + (S.conventionToday ? 2 : 0) + (bgCur.extraDailyCap || 0) + (stStats.bgCapBonus || 0) + Math.round(skB.ttCapBonus || 0);
+  const maxBg = (loc.maxBgPerDay || 2) + (S.conventionToday ? 2 : 0) + (bgCur.extraDailyCap || 0) + (stStats.bgCapBonus || 0) + (bkInfo.bgCapBonus || 0) + Math.round(skB.ttCapBonus || 0);
   if (!isDedicatedTabletop && flow.bgCap > 0 && (UI.shiftStats.bgSold || 0) < maxBg) {
     const bgSkus = allShelfSkus.filter(k => (reachStock[k] || 0) > 0 && parseSku(k)?.game === "bg");
     const bgWdMult = wd.dept === "bg" ? wd.mult : wd.dept === "sat_all" ? 1.20 : 1.0;
-    const bgEvMult = ev.game === "bg" ? Math.max(1.35, stStats.morganEvent) : 1.0;
-    const bgSecBoost = 1 + Math.min(0.24, (bgCur.themedShelfCount || 0) * 0.08);
-    const bgChance = Math.min(0.90, (0.24 + (stStats.bgConvBonus || 0)) * (S.deptMults.bg || 1) * bgWdMult * bgEvMult * (flow.bgAura || 1) * bgCur.demandMult * bgSecBoost * Math.min(1.4, trafficBoost / 1.15));
+    const bgEvMult = ev.game === "bg" ? Math.max(1.35, stStats.morganEvent) * (1 + (bkInfo.eventDemandBonus || 0)) : 1.0;
+    const bgSecBoost = 1 + Math.min(0.24, (bgCur.themedShelfCount || 0) * 0.08) + (bkInfo.bgHotBonus || 0);
+    const bgChance = Math.min(0.90, (0.24 + (stStats.bgConvBonus || 0) + (bkInfo.bgConvBonus || 0)) * (S.deptMults.bg || 1) * bgWdMult * bgEvMult * (flow.bgAura || 1) * bgCur.demandMult * bgSecBoost * Math.min(1.4, trafficBoost / 1.15));
     if (bgSkus.length && Math.random() < bgChance) {
       const wBg = bgSkus.map(sk => {
         const x = FLGS_BY_SKU[sk];
@@ -11157,13 +11429,13 @@ function simulateOneHour() {
   }
 
   const rpgCur = flow.curation?.rpg || { demandMult: 1, markupMult: 1, extraDailyCap: 0, repBonus: 0, themeDemandBoosts: {}, themedShelfCount: 0 };
-  const maxRpg = (loc.maxRpgPerDay || 2) + (S.conventionToday ? 2 : 0) + (rpgCur.extraDailyCap || 0) + (stStats.rpgCapBonus || 0) + Math.round(skB.ttCapBonus || 0);
+  const maxRpg = (loc.maxRpgPerDay || 2) + (S.conventionToday ? 2 : 0) + (rpgCur.extraDailyCap || 0) + (stStats.rpgCapBonus || 0) + (bkInfo.rpgCapBonus || 0) + Math.round(skB.ttCapBonus || 0);
   if (!isDedicatedTabletop && flow.rpgCap > 0 && (UI.shiftStats.rpgSold || 0) < maxRpg) {
     const rpgSkus = allShelfSkus.filter(k => (reachStock[k] || 0) > 0 && parseSku(k)?.game === "rpg");
     const rpgWdMult = wd.dept === "rpg" ? wd.mult : wd.dept === "sat_all" ? 1.20 : 1.0;
-    const rpgEvMult = ev.game === "rpg" ? Math.max(1.35, stStats.morganEvent) : 1.0;
+    const rpgEvMult = ev.game === "rpg" ? Math.max(1.35, stStats.morganEvent) * (1 + (bkInfo.eventDemandBonus || 0)) : 1.0;
     const rpgSecBoost = 1 + Math.min(0.24, (rpgCur.themedShelfCount || 0) * 0.08);
-    const rpgChance = Math.min(0.90, (0.24 + (stStats.rpgConvBonus || 0)) * (S.deptMults.rpg || 1) * rpgWdMult * rpgEvMult * (flow.rpgAura || 1) * rpgCur.demandMult * rpgSecBoost * Math.min(1.4, trafficBoost / 1.15));
+    const rpgChance = Math.min(0.90, (0.24 + (stStats.rpgConvBonus || 0) + (bkInfo.rpgConvBonus || 0)) * (S.deptMults.rpg || 1) * rpgWdMult * rpgEvMult * (flow.rpgAura || 1) * rpgCur.demandMult * rpgSecBoost * Math.min(1.4, trafficBoost / 1.15));
     if (rpgSkus.length && Math.random() < rpgChance) {
       const wRpg = rpgSkus.map(sk => {
         const x = FLGS_BY_SKU[sk];
@@ -11248,9 +11520,9 @@ function simulateOneHour() {
     const rawEffT = getEffectivePlayTables(tables);
     const effTables = rawEffT + (tables - rawEffT) * Math.min(1, skB.noTableDR || 0);
     const cafeBonus = (isDedicatedTabletop && (ev.game === "bg" || ev.game === "rpg")) ? 1.50 : 1.0;
-    const tableMult = stStats.morganTable * (wd.tableBoost || 1.0) * loc.tableMult * draw.tableMult * flow.tableMult * cafeBonus * (1 + (skB.tableMult || 0));
+    const tableMult = stStats.morganTable * (wd.tableBoost || 1.0) * loc.tableMult * draw.tableMult * flow.tableMult * cafeBonus * (1 + (skB.tableMult || 0) + (bkInfo.tableFeeBonus || 0));
     const isPreEvt = !!(draw.rp && draw.rp.kind === "prerelease");
-    const kitBonus = isPreEvt ? ((10.0 + Math.max(0, tables - 1) * 3.0 + Math.random() * 1.5) * (1 + (skB.preRelKitBonus || 0) + (stStats.preRelKitBonus || 0))) : 0;
+    const kitBonus = isPreEvt ? ((10.0 + Math.max(0, tables - 1) * 3.0 + Math.random() * 1.5) * (1 + (skB.preRelKitBonus || 0) + (stStats.preRelKitBonus || 0) + (bkInfo.preRelKitBonus || 0))) : 0;
     const fee = +(effTables * (1.6 + Math.random() * 1.2) * tableMult + kitBonus).toFixed(2);
     S.cash = +(S.cash + fee).toFixed(2);
     UI.shiftStats.tables += fee;
@@ -11269,7 +11541,7 @@ function simulateOneHour() {
   if ((flow.barPower || 0) > 0 && (hourCustNow > 0 || tables > 0)) {
     const crowdFactor = Math.min(2.2, 0.72 + (loc.trafficMult - 1) * 0.85 + Math.min(0.65, (hourCustNow + tables * 1.2) * 0.08));
     const nearMult = flow.barNearTable ? 1.15 : 1.0;
-    const barRev = +(flow.barPower * (0.85 + Math.random() * 0.35) * crowdFactor * nearMult * (stStats.barMult || 1.0) * (wd.barBoost || 1.0)).toFixed(2);
+    const barRev = +(flow.barPower * (0.85 + Math.random() * 0.35) * crowdFactor * nearMult * (stStats.barMult || 1.0) * (wd.barBoost || 1.0) * (1 + (bkInfo.barRevBonus || 0))).toFixed(2);
     if (barRev > 0) {
       S.cash = +(S.cash + barRev).toFixed(2);
       UI.shiftStats.bar = (UI.shiftStats.bar || 0) + barRev;
@@ -11325,7 +11597,7 @@ function closeShopDay() {
   const utilities = Object.values(S.upgrades).reduce((a,b) => a + b, 0) * 3;
   let wages = 0;
   STAFF_SLOTS.forEach(id => { if (S.staff[id]) wages += getStaffDailyWage(id, S); });
-  const morganRep = getStaffStats(S).morganRep;
+  const morganRep = (getStaffStats(S).morganRep || 0) + (evaluateBackroomAnnex(S).dailyRepBonus || 0);
   if (morganRep > 0) addRep(morganRep);
   const totalOverhead = rent + utilities + wages;
   const paid = Math.min(S.cash, totalOverhead);
@@ -14888,7 +15160,7 @@ function viewManage() {
       <div class="list-row">
         <div class="list-left">
           <div class="list-name">🚪 Separate Backroom Annex <span class="badge ${hasBackroomAnnex(S)?'green':''}">${hasBackroomAnnex(S) ? `${S.backroomGrid.w}×${S.backroomGrid.h} Active` : "Locked"}</span></div>
-          <div class="list-meta">Dedicated storage grid with 🔥 Door-Distance Zones, Loading Dock &amp; 5 Workstations!</div>
+          <div class="list-meta">Dedicated storage grid with Two-Door 🚪/🚚 Zones, Loading Dock &amp; 14 Class Facilities!</div>
         </div>
         ${hasBackroomAnnex(S) ? `<button class="btn xs primary" onclick="UI.shopSub='layout';UI.layoutFloor='backroom';switchTab('shop')">Open</button>` : (() => {
           const lck = !S.settings.sandboxAll && (S.repLevel || 1) < BACKROOM_ANNEX_REP;
