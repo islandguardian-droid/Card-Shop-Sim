@@ -962,6 +962,127 @@ body.tut-gated .main [data-tut="allow"] * {
   opacity: 1 !important;
 }
 
+
+/* v4.0 Diablo-Style Skill Trees, Class Cards & Mobile Cluster Canvas */
+.class-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 10px; }
+.class-card {
+  text-align: left; padding: 9px 10px; border-radius: 13px;
+  background: var(--card2); border: 2px solid var(--border); color: var(--ink);
+  cursor: pointer; transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.class-card.active {
+  border-color: var(--accent); background: var(--accent-light);
+  box-shadow: 0 3px 12px rgba(31,111,84,0.18);
+}
+.sk-jumpbar {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+  margin-bottom: 9px; position: sticky; top: 64px; z-index: 25;
+  background: var(--bg); padding: 4px 0;
+}
+.sk-jbtn {
+  padding: 6px 2px; border-radius: 10px; font-size: 10px; font-weight: 800;
+  background: var(--card); border: 1.5px solid var(--border); color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.1;
+}
+.sk-jbtn.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+.sk-jbtn.unlocked { color: var(--ink); }
+.sk-jbtn.locked { opacity: 0.52; }
+.sk-canvas-wrap {
+  position: relative; background: radial-gradient(circle at 50% 15%, var(--card2), var(--bg2));
+  border: 1.5px solid var(--border); border-radius: 16px;
+  padding: 12px 8px 14px; margin-bottom: 10px; overflow: hidden;
+}
+.sk-svg-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0;
+}
+.sk-cluster-hd {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  margin-bottom: 10px; position: relative; z-index: 2; padding: 0 4px;
+}
+.sk-row {
+  display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: center; gap: 6px;
+  margin-bottom: 12px; position: relative; z-index: 2;
+}
+.sk-row:last-child { margin-bottom: 0; }
+.sk-node {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 7px 5px; text-align: center; cursor: pointer;
+  background: var(--card); border: 2px solid var(--border); color: var(--ink);
+  transition: transform 0.08s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  user-select: none; min-height: 66px;
+}
+.sk-node:active { transform: scale(0.95); }
+.sk-node.prim { border-radius: 13px; }
+.sk-node.sub { border-radius: 999px; min-height: 62px; padding: 6px 8px; }
+.sk-node.fork { border-radius: 14px; border-style: dashed; }
+.sk-node.cap {
+  border-radius: 16px; min-height: 82px;
+  background: linear-gradient(135deg, var(--card), rgba(234,179,8,0.12));
+  border-color: #ca8a04;
+}
+.sk-node.invested {
+  border-color: var(--accent); background: var(--accent-light);
+  box-shadow: 0 0 12px rgba(16,185,129,0.28);
+}
+.sk-node.maxed {
+  border-color: var(--gold); background: linear-gradient(135deg, var(--accent-light), rgba(234,179,8,0.22));
+  box-shadow: 0 0 14px rgba(234,179,8,0.38);
+}
+.sk-node.locked { opacity: 0.45; }
+.sk-node.blocked-fork { opacity: 0.34; border-style: dotted; }
+.sk-node.selected {
+  box-shadow: 0 0 0 3px var(--accent2), 0 4px 14px rgba(217,119,6,0.35) !important;
+  z-index: 4;
+}
+.sk-ico { font-size: 19px; line-height: 1.1; }
+.sk-lbl { font-size: 10px; font-weight: 800; line-height: 1.15; margin-top: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.sk-rk {
+  position: absolute; top: -7px; right: -4px;
+  padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 900;
+  background: var(--ink); color: var(--card); border: 1.5px solid var(--card);
+}
+.sk-node.invested .sk-rk { background: var(--accent); color: #fff; }
+.sk-node.maxed .sk-rk { background: #ca8a04; color: #fff; }
+.sk-fork-tag {
+  position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%);
+  padding: 0 5px; border-radius: 999px; font-size: 8px; font-weight: 900;
+  background: var(--accent2); color: #fff; letter-spacing: 0.3px; white-space: nowrap;
+}
+.sk-cap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; position: relative; z-index: 2; }
+.sk-map-scroll {
+  max-height: 410px; overflow-y: auto; padding: 8px 6px;
+  background: radial-gradient(circle at 50% 10%, var(--card2), var(--bg2));
+  border: 1.5px solid var(--border); border-radius: 16px; margin-bottom: 10px;
+}
+.sk-map-band {
+  position: relative; padding: 8px 6px 10px; margin-bottom: 8px;
+  border-radius: 13px; background: rgba(128,128,128,0.06); border: 1px solid var(--border);
+}
+.sk-map-band.locked { opacity: 0.5; }
+.sk-mini-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 6px; }
+.sk-mini-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sk-mini-subs { display: flex; gap: 4px; justify-content: center; }
+.sk-dot {
+  width: 34px; height: 34px; border-radius: 9px; font-size: 14px;
+  display: inline-flex; align-items: center; justify-content: center; position: relative;
+  background: var(--card); border: 2px solid var(--border); cursor: pointer;
+}
+.sk-dot.sub { width: 26px; height: 26px; border-radius: 999px; font-size: 11px; }
+.sk-dot.cap { width: 42px; height: 42px; border-radius: 12px; font-size: 18px; border-color: #ca8a04; }
+.sk-dot.invested { border-color: var(--accent); background: var(--accent-light); }
+.sk-dot.maxed { border-color: var(--gold); background: var(--accent2-light); }
+.sk-dot.selected { box-shadow: 0 0 0 2.5px var(--accent2); }
+.sk-dot-rk {
+  position: absolute; bottom: -5px; right: -4px; font-size: 8px; font-weight: 900;
+  padding: 0 3px; border-radius: 999px; background: var(--ink); color: var(--card);
+}
+.sk-drawer {
+  position: sticky; bottom: 74px; z-index: 30;
+  background: var(--card); border: 2px solid var(--accent);
+  border-radius: 16px; padding: 11px 12px; box-shadow: 0 -4px 20px rgba(0,0,0,0.18);
+  margin-top: 8px;
+}
+
 </style>
 </head>
 <body class="on-start">
@@ -975,7 +1096,7 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v3.20";
+const APP_VERSION = "v4.0";
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1533,19 +1654,585 @@ const BACKROOM_ANNEX_REP = 3;
 const BACK_DOOR_MOVE_COST = 95;
 
 const DIST_LICENSES = [
-  { id:"bundles", name:"Bundles & ETB License", icon:"📦", minRep:2, cost:140, repReward:20,
+  { id:"tcg_packs", name:"TCG Booster Pack Account", icon:"🃏", minRep:2, cost:160, repReward:20,
+    desc:"Unlocks Pokémon & MTG Loose Booster Packs and opens the TCG Sealed license chain (Bundles → Boxes → Premier)!" },
+  { id:"bundles", name:"Bundles & ETB License", icon:"📦", minRep:2, cost:140, repReward:20, reqLic:"tcg_packs",
     desc:"Unlocks 6-Pack Bundles, Fat Packs & Elite Trainer Boxes in Distributor!" },
   { id:"bg", name:"Board Game Distributor", icon:"🎲", minRep:2, cost:160, repReward:20,
     desc:"Unlocks Historical Designer Board Games (1995–2026) — place a Board Game Shelf in Layout to stock!" },
   { id:"rpg", name:"TTRPG Publisher Account", icon:"📖", minRep:2, cost:160, repReward:20,
     desc:"Unlocks Historical D&D & Indie RPG Rulebooks (1998–2026) — place an RPG Bookcase in Layout to stock!" },
-  { id:"boxes", name:"Authorized Box Dealer", icon:"🗃️", minRep:4, cost:450, repReward:30,
+  { id:"boxes", name:"Authorized Box Dealer", icon:"🗃️", minRep:4, cost:450, repReward:30, reqLic:"tcg_packs",
     desc:"Unlocks full 36-Pack Booster Boxes for retail sales & box-breaks!" },
   { id:"oop", name:"Vintage OOP Broker", icon:"🏺", minRep:5, cost:650, repReward:35,
     desc:"Unlocks Out-of-Print Vintage TCG Sealed, Pre-1999 Grail Board Games & Retired RPG Editions!" },
-  { id:"premier", name:"Premier Allocation", icon:"🌟", minRep:7, cost:1200, repReward:50,
+  { id:"premier", name:"Premier Allocation", icon:"🌟", minRep:7, cost:1200, repReward:50, reqLic:"tcg_packs",
     desc:"Unlocks MTG Collector Boosters/Boxes + permanent 5% Wholesale Rebate on all orders!" }
 ];
+
+
+// =====================================================================
+// SHOP ORIGIN CLASSES & 288-NODE DIABLO-STYLE SKILL TREE ENGINE (v4.0)
+// =====================================================================
+const SHOP_CLASSES = [{"id": "card_shark", "name": "Card Shark", "icon": "🃏", "color": "#2563eb", "tag": "Sealed TCG & Market Timing", "licenseLayout": "normal", "starterLic": ["tcg_packs"], "defaultEvent": "pk_league", "starterDesc": "+8% loose pack & bundle demand · Standard TCG License ladder (Packs & Accessories Day 1).", "starterFx": {"packDemand": 0.08, "bundleDemand": 0.08}, "clusters": [{"idx": 1, "name": "Foundations", "short": "1·Base", "reqPts": 0, "nodes": [{"id": "cs_pack_vel", "icon": "🃏", "name": "Pack Velocity", "max": 3, "fx": {"packDemand": 0.04}, "desc": "Loose TCG pack demand +4%/rk.", "subs": [{"id": "cs_multi_pack", "icon": "⚡", "name": "Multi-Pack Impulse", "max": 2, "fx": {"multiPackBonus": 0.06}, "desc": "Shoppers grab 2–3 packs +6%/rk more often."}, {"id": "cs_counter_stk", "icon": "🧾", "name": "Counter Stack", "max": 1, "fx": {"slotSpaceBonus": 2}, "desc": "Display shelf slots hold +2 extra pack-space."}]}, {"id": "cs_sharp_mgn", "icon": "💰", "name": "Sharp Margins", "max": 3, "fx": {"wholesaleDisc": 0.015}, "desc": "In-print wholesale cost -1.5%/rk.", "subs": [{"id": "cs_rebate_hunt", "icon": "🏷️", "name": "Rebate Hunter", "max": 1, "fx": {"inPrintSaleExtra": 0.04}, "desc": "Distributor 10% sales become 14% off."}, {"id": "cs_lic_broker", "icon": "📜", "name": "License Broker", "max": 1, "fx": {"licenseDisc": 0.15}, "desc": "All Distributor Licenses cost 15% less."}]}, {"id": "cs_word_mouth", "icon": "⭐", "name": "Word of Mouth", "max": 3, "fx": {"repMult": 0.07}, "desc": "Earn +7%/rk more Shop Reputation.", "subs": [{"id": "cs_early_buzz", "icon": "📣", "name": "Grand Opening Buzz", "max": 1, "fx": {"earlyBuzzAdd": 0.6}, "desc": "+0.6 walk-ins/hr during Days 1–14."}, {"id": "cs_friendly_face", "icon": "😊", "name": "Friendly Counter", "max": 2, "fx": {"markupTol": 0.04}, "desc": "+4%/rk markup tolerance on all sales."}]}]}, {"idx": 2, "name": "Floor & Display", "short": "2·Floor", "reqPts": 3, "nodes": [{"id": "cs_endcaps", "icon": "🌟", "name": "Eye-Level Endcaps", "max": 3, "fx": {"frontShowcaseBonus": 0.05}, "desc": "Front Showcase shelves +5%/rk demand.", "subs": [{"id": "cs_win_glow", "icon": "🪟", "name": "Window Magnet", "max": 1, "fx": {"windowDrawBonus": 0.12}, "desc": "Front Window Showcase +12% draw power.", "fork": "cs_f2a"}, {"id": "cs_signage_pro", "icon": "🏷️", "name": "Signage Pro", "max": 1, "fx": {"signageBonus": 0.1}, "desc": "PKM & MTG tagged shelves +10% extra demand.", "fork": "cs_f2a"}]}, {"id": "cs_bun_push", "icon": "📦", "name": "Bundle & ETB Push", "max": 3, "fx": {"bundleDemand": 0.07}, "desc": "Bundles & ETBs +7%/rk demand.", "subs": [{"id": "cs_gift_wrap", "icon": "🎁", "name": "Gift-Ready Bundles", "max": 2, "fx": {"multiBundleBonus": 0.08}, "desc": "+8%/rk chance shoppers buy 2 Bundles."}, {"id": "cs_slv_att", "icon": "🎒", "name": "Sleeve Upsell", "max": 2, "fx": {"accAttachBonus": 0.05}, "desc": "+5%/rk impulse sleeve/accessory attach."}]}, {"id": "cs_price_disc", "icon": "⚖️", "name": "Price Discipline", "max": 3, "fx": {"markupTol": 0.04}, "desc": "All departments +4%/rk markup tolerance.", "subs": [{"id": "cs_fair_local", "icon": "🤝", "name": "Fair Local Pricing", "max": 1, "fx": {"fairPriceBonus": 0.45}, "desc": "Pricing TCG ≤ Mkt adds +0.45 regulars/hr.", "fork": "cs_f2c"}, {"id": "cs_boutique", "icon": "💎", "name": "Boutique Pricing", "max": 1, "fx": {"markupTol": 0.1}, "desc": "+10% markup tolerance for +5%/+10% pricing.", "fork": "cs_f2c"}]}]}, {"idx": 3, "name": "TCG Specialty", "short": "3·Spec", "reqPts": 7, "nodes": [{"id": "cs_box_alloc", "icon": "🗃️", "name": "Box Allocation", "max": 3, "fx": {"boxBuyOdds": 0.05}, "desc": "Booster Box buy odds +5%/rk.", "subs": [{"id": "cs_extra_pallet", "icon": "📦", "name": "Extra Pallet", "max": 1, "fx": {"boxCapBonus": 1}, "desc": "+1 daily Booster Box cap.", "fork": "cs_f3a"}, {"id": "cs_box_hype", "icon": "🔥", "name": "Box-Break Hype", "max": 1, "fx": {"boxBreakFever": 0.08}, "desc": "Each Box sold boosts crowd +8% for the shift.", "fork": "cs_f3a"}]}, {"id": "cs_meta_watch", "icon": "🏆", "name": "Meta Watchdog", "max": 3, "fx": {"metaSetBonus": 0.1}, "desc": "Surging Pro-Meta sets +10%/rk demand.", "subs": [{"id": "cs_grinder_vip", "icon": "💼", "name": "Grinder Hotline", "max": 1, "fx": {"grinderOfferBonus": 0.15}, "desc": "Meta Grinder requests pay +15% more.", "fork": "cs_f3b"}, {"id": "cs_deck_spike", "icon": "📈", "name": "Decklist Spike", "max": 1, "fx": {"metaSingleBonus": 0.18}, "desc": "Active Meta singles +18% Glass Case draw.", "fork": "cs_f3b"}]}, {"id": "cs_vint_scout", "icon": "🏺", "name": "Vintage Scout", "max": 3, "fx": {"oopDemandBonus": 0.1}, "desc": "Out-of-Print TCG demand +10%/rk.", "subs": [{"id": "cs_estate_mag", "icon": "🧭", "name": "Estate Magnet", "max": 1, "fx": {"estateChanceBonus": 0.15}, "desc": "+15% walk-in estate pack encounters."}, {"id": "cs_clim_seal", "icon": "🔐", "name": "Climate Seal", "max": 2, "fx": {"vaultGrowthMult": 0.18}, "desc": "OOP Vault appreciates +18%/rk faster."}]}]}, {"idx": 4, "name": "Events & Ops", "short": "4·Ops", "reqPts": 12, "nodes": [{"id": "cs_launch_hype", "icon": "🎉", "name": "Launch Day Hype", "max": 3, "fx": {"eventDemandBonus": 0.1}, "desc": "Pre-Release & Release demand +10%/rk.", "subs": [{"id": "cs_early_alloc", "icon": "🎟️", "name": "Early Allocation", "max": 1, "fx": {"extraPreRelPack": 1}, "desc": "+1 extra free Preview Pack per Pre-Release."}, {"id": "cs_party_disc", "icon": "💸", "name": "Sponsor Co-Op", "max": 1, "fx": {"eventFeeDisc": 25}, "desc": "Pre-Release & Release fees -$25."}]}, {"id": "cs_ad_eff", "icon": "📣", "name": "Ad Efficiency", "max": 3, "fx": {"adCostDisc": 0.08}, "desc": "Ad campaigns cost -8%/rk less.", "subs": [{"id": "cs_viral_clips", "icon": "📸", "name": "Viral Pack Clips", "max": 1, "fx": {"wallHypeDays": 1}, "desc": "Wall of Hits Pack Fever lasts +1 shift."}, {"id": "cs_loy_boost", "icon": "🎟️", "name": "Punch Card Pro", "max": 1, "fx": {"loyaltyRebateSave": 0.02}, "desc": "Loyalty Club rebate shrinks 4% → 2%."}]}, {"id": "cs_fast_restk", "icon": "🏃", "name": "Fast Restock", "max": 3, "fx": {"jordanTripsBonus": 2}, "desc": "Jordan gets +2 restock trips/hr per rk.", "subs": [{"id": "cs_exp_aisle", "icon": "⚡", "name": "Express Aisles", "max": 1, "fx": {"midZoneExpress": 1}, "desc": "Mid-zone shelves restock at Express speed."}, {"id": "cs_dock_run", "icon": "🚚", "name": "Dock Runner", "max": 1, "fx": {"earlyAutoBin": 1}, "desc": "Jordan Auto-Bins Loading Dock from Lv.2."}]}]}, {"idx": 5, "name": "Masterwork", "short": "5·Mst", "reqPts": 17, "nodes": [{"id": "cs_whale_mag", "icon": "🐋", "name": "Whale Magnet", "max": 3, "fx": {"highTicketBonus": 0.08}, "desc": "High-ticket ($80+) buy odds +8%/rk.", "subs": [{"id": "cs_col_pro", "icon": "🌟", "name": "Collector Booster Pro", "max": 2, "fx": {"colBoxBonus": 0.15}, "desc": "Collector Boosters & Boxes +15%/rk demand."}, {"id": "cs_vip_chk", "icon": "💳", "name": "VIP Checkout", "max": 1, "fx": {"tcgPriceBonus": 0.04}, "desc": "All sealed TCG sales earn +4% margin."}]}, {"id": "cs_cycle_time", "icon": "⏳", "name": "Cycle Timing", "max": 3, "fx": {"trafficMult": 0.04}, "desc": "Walk-in traffic +4%/rk.", "subs": [{"id": "cs_post_cap", "icon": "🚪", "name": "Packed Aisles", "max": 2, "fx": {"postCapAdd": 0.35}, "desc": "+0.35 post-cap shoppers/hr per rk."}, {"id": "cs_reprint_rad", "icon": "📡", "name": "Reprint Radar", "max": 1, "fx": {"wholesaleDisc": 0.03}, "desc": "Extra -3% wholesale on all sealed orders."}]}, {"id": "cs_mstr_merch", "icon": "🏅", "name": "Master Merchant", "max": 3, "fx": {"tcgPriceBonus": 0.025}, "desc": "All sealed TCG prices +2.5%/rk.", "subs": [{"id": "cs_staff_ment", "icon": "🤝", "name": "Staff Mentor", "max": 1, "fx": {"wageDisc": 0.14}, "desc": "Daily staff wages -14%."}, {"id": "cs_flag_aura", "icon": "✨", "name": "Flagship Aura", "max": 1, "fx": {"flowScoreBonus": 5}, "desc": "+5 permanent Shop Flow Score."}]}]}, {"idx": 6, "name": "Capstones", "short": "👑Cap", "reqPts": 22, "capstones": [{"id": "cs_cap_box", "icon": "👑", "name": "Case Breaker", "max": 1, "fx": {"boxCapBonus": 2, "boxBuyOdds": 0.12, "boxBreakFever": 0.1}, "desc": "+2 daily Booster Box cap, +12% Box buy odds & every Box sale fires a crowd boost!"}, {"id": "cs_cap_meta", "icon": "👑", "name": "Market Oracle", "max": 1, "fx": {"metaSetBonus": 0.3, "metaSingleBonus": 0.25, "grinderOfferBonus": 0.25, "tcgPriceBonus": 0.05}, "desc": "Surging Meta sets +30%, Meta singles +25%, Grinder offers +25% & +5% all TCG prices!"}, {"id": "cs_cap_vault", "icon": "👑", "name": "Vault Baron", "max": 1, "fx": {"vaultGrowthMult": 0.6, "oopDemandBonus": 0.35, "wholesaleDisc": 0.05}, "desc": "OOP Vault grows +60% faster, Vintage OOP demand +35% & -5% wholesale on all orders!"}]}]}, {"id": "grail_hunter", "name": "Grail Hunter", "icon": "💎", "color": "#7c3aed", "tag": "Rip & Grade, Glass Case & Auctions", "licenseLayout": "normal", "starterLic": ["tcg_packs"], "defaultEvent": "mtg_cmd", "starterDesc": "+4% base Gem Mint 10 odds & +15% Glass Case draw · Standard TCG License ladder (Packs & Accessories Day 1).", "starterFx": {"grade10Bonus": 0.04, "singlesBrowse": 0.15}, "clusters": [{"idx": 1, "name": "Foundations", "short": "1·Base", "reqPts": 0, "nodes": [{"id": "gh_rip_eye", "icon": "✨", "name": "Ripper's Eye", "max": 3, "fx": {"packHitLuck": 0.05}, "desc": "Pack holo/chase pull rate +5%/rk.", "subs": [{"id": "gh_bulk_srt", "icon": "🗃️", "name": "Bulk Sorter", "max": 2, "fx": {"bulkPriceBonus": 0.03}, "desc": "Bulk Box pays +$0.03/card per rk."}, {"id": "gh_pack_disc", "icon": "📦", "name": "Breaker Wholesale", "max": 1, "fx": {"wholesaleDisc": 0.03}, "desc": "-3% wholesale on packs to rip or sell."}]}, {"id": "gh_glass_glr", "icon": "💎", "name": "Glass Glare", "max": 3, "fx": {"singlesBrowse": 0.07}, "desc": "Glass Singles Case browse rate +7%/rk.", "subs": [{"id": "gh_case_val", "icon": "💰", "name": "Curated Pricing", "max": 2, "fx": {"singlesPrice": 0.03}, "desc": "All Singles & Slabs sell for +3%/rk more."}, {"id": "gh_rep_hits", "icon": "⭐", "name": "Chase Reputation", "max": 1, "fx": {"repMult": 0.1}, "desc": "+10% Shop Reputation earned."}]}, {"id": "gh_steady_flr", "icon": "🃏", "name": "Steady Counter", "max": 3, "fx": {"packDemand": 0.05}, "desc": "Loose pack demand +5%/rk while hunting.", "subs": [{"id": "gh_early_buzz", "icon": "📣", "name": "Collector Rumors", "max": 1, "fx": {"earlyBuzzAdd": 0.55}, "desc": "+0.55 walk-ins/hr Days 1–14."}, {"id": "gh_slv_arm", "icon": "🛡️", "name": "Toploader Upsell", "max": 2, "fx": {"accAttachBonus": 0.06}, "desc": "+6%/rk sleeve & toploader attach."}]}]}, {"idx": 2, "name": "Grading & Case", "short": "2·Grade", "reqPts": 3, "nodes": [{"id": "gh_slab_scr", "icon": "🔬", "name": "Slab Screener", "max": 3, "fx": {"grade10Bonus": 0.03}, "desc": "Gem Mint 10 odds +3%/rk.", "subs": [{"id": "gh_bulk_sub", "icon": "💸", "name": "Bulk Submission", "max": 1, "fx": {"gradeFeeDisc": 2}, "desc": "-$2 grading fee on Economy & Express.", "fork": "gh_f2a"}, {"id": "gh_mint_eye", "icon": "🏅", "name": "Centering Loupe", "max": 1, "fx": {"grade9Bonus": 0.08}, "desc": "+8% Mint 9+ grade odds.", "fork": "gh_f2a"}]}, {"id": "gh_case_gal", "icon": "🖼️", "name": "Gallery Sightlines", "max": 3, "fx": {"extraDedSinglesChecks": 0.35}, "desc": "Draws extra dedicated Singles Collectors.", "subs": [{"id": "gh_win_grail", "icon": "🪟", "name": "Window Grail", "max": 1, "fx": {"windowDrawBonus": 0.18}, "desc": "Front Window Showcase +18% collector draw."}, {"id": "gh_slab_shn", "icon": "🌟", "name": "Slab Showcase", "max": 2, "fx": {"slabPremium": 0.05}, "desc": "Graded Slabs sell for +5%/rk extra."}]}, {"id": "gh_fair_trd", "icon": "⚖️", "name": "Collector Trust", "max": 3, "fx": {"markupTol": 0.05}, "desc": "Markup tolerance +5%/rk.", "subs": [{"id": "gh_fair_gw", "icon": "🤝", "name": "Fair Trade Desk", "max": 1, "fx": {"fairPriceBonus": 0.45}, "desc": "Pricing TCG ≤ Mkt adds +0.45 regulars/hr.", "fork": "gh_f2c"}, {"id": "gh_high_tkt", "icon": "💼", "name": "High-Roller Eye", "max": 1, "fx": {"highTicketBonus": 0.14}, "desc": "+14% buy odds on $250+ grails.", "fork": "gh_f2c"}]}]}, {"idx": 3, "name": "Online & Auctions", "short": "3·Auct", "reqPts": 7, "nodes": [{"id": "gh_onl_ship", "icon": "🌐", "name": "Online Shipping", "max": 3, "fx": {"onlineSpeedBonus": 0.12}, "desc": "Online Storefront sells +12%/rk faster.", "subs": [{"id": "gh_multi_ord", "icon": "📬", "name": "Batch Fulfillment", "max": 1, "fx": {"onlineChecksBonus": 1}, "desc": "+1 extra Online order check/hr.", "fork": "gh_f3a"}, {"id": "gh_intl_buy", "icon": "✈️", "name": "Global Buyers", "max": 1, "fx": {"singlesPrice": 0.05}, "desc": "+5% sell price on Online & Case singles.", "fork": "gh_f3a"}]}, {"id": "gh_sun_auc", "icon": "🔨", "name": "Sunday Auctioneer", "max": 3, "fx": {"auctionBonus": 0.07}, "desc": "Sunday Auction bids +7%/rk.", "subs": [{"id": "gh_bid_war", "icon": "🔥", "name": "Bidding Wars", "max": 1, "fx": {"auctionBonus": 0.1}, "desc": "Extra +10% peak bids on Slabs & OOP."}, {"id": "gh_wall_hype", "icon": "📸", "name": "Viral Slab Post", "max": 1, "fx": {"wallHypeDays": 1}, "desc": "Wall of Hits Pack Fever lasts +1 shift."}]}, {"id": "gh_meta_snipe", "icon": "🏆", "name": "Meta Speculator", "max": 3, "fx": {"metaSingleBonus": 0.12}, "desc": "Surging Meta singles +12%/rk demand.", "subs": [{"id": "gh_grinder_pay", "icon": "💵", "name": "Tournament Bounty", "max": 1, "fx": {"grinderOfferBonus": 0.2}, "desc": "Grinder Meta offers pay +20% extra."}, {"id": "gh_oop_hunt", "icon": "🏺", "name": "Vintage Hunter", "max": 2, "fx": {"oopDemandBonus": 0.1}, "desc": "OOP Vintage demand +10%/rk."}]}]}, {"idx": 4, "name": "Events & Ops", "short": "4·Ops", "reqPts": 12, "nodes": [{"id": "gh_avery_tr", "icon": "✨", "name": "Avery's Studio", "max": 3, "fx": {"singlesPrice": 0.025, "singlesBrowse": 0.05}, "desc": "Singles price +2.5%/rk & browse +5%/rk.", "subs": [{"id": "gh_prep_pro", "icon": "🔬", "name": "Prep Station Pro", "max": 1, "fx": {"gradeFeeDisc": 2}, "desc": "Additional -$2 grading fee discount."}, {"id": "gh_wage_cut", "icon": "🤝", "name": "Commission Split", "max": 1, "fx": {"wageDisc": 0.15}, "desc": "Staff daily wages -15%."}]}, {"id": "gh_rip_party", "icon": "🎉", "name": "Box-Break Nights", "max": 3, "fx": {"eventDemandBonus": 0.1}, "desc": "Pre-Release & Release demand +10%/rk.", "subs": [{"id": "gh_extra_pre", "icon": "🎟️", "name": "Preview Ripper", "max": 1, "fx": {"extraPreRelPack": 1}, "desc": "+1 free Preview Pack per Pre-Release."}, {"id": "gh_bun_flip", "icon": "📦", "name": "Bundle Margins", "max": 2, "fx": {"bundleDemand": 0.08}, "desc": "Bundles & ETBs +8%/rk demand."}]}, {"id": "gh_col_flow", "icon": "🗺️", "name": "Gallery Flow", "max": 3, "fx": {"flowScoreBonus": 3}, "desc": "+3 Flow Score per rk.", "subs": [{"id": "gh_post_cap", "icon": "🚪", "name": "VIP Walk-Ins", "max": 2, "fx": {"postCapAdd": 0.35}, "desc": "+0.35 post-cap shoppers/hr per rk."}, {"id": "gh_loy_vip", "icon": "🎟️", "name": "Collector Club", "max": 1, "fx": {"loyaltyRebateSave": 0.02}, "desc": "Loyalty Club rebate 4% → 2%."}]}]}, {"idx": 5, "name": "Masterwork", "short": "5·Mst", "reqPts": 17, "nodes": [{"id": "gh_gem_aura", "icon": "🏆", "name": "Gem Mint Aura", "max": 3, "fx": {"slabPremium": 0.04, "grade10Bonus": 0.02}, "desc": "Slabs +4%/rk price & +2%/rk Gem 10.", "subs": [{"id": "gh_vault_slb", "icon": "🔐", "name": "Climate Archive", "max": 2, "fx": {"vaultGrowthMult": 0.2}, "desc": "OOP Vault grows +20%/rk faster."}, {"id": "gh_col_box", "icon": "🌟", "name": "Collector Cracker", "max": 1, "fx": {"colBoxBonus": 0.2}, "desc": "+20% Collector Booster demand."}]}, {"id": "gh_bulk_emp", "icon": "🗃️", "name": "Bulk Empire", "max": 3, "fx": {"bulkPriceBonus": 0.03}, "desc": "Bulk Box +$0.03/card per rk.", "subs": [{"id": "gh_pack_luck2", "icon": "🍀", "name": "Hot Box Sense", "max": 2, "fx": {"packHitLuck": 0.06}, "desc": "Additional +6%/rk chase pull luck."}, {"id": "gh_whls_cut", "icon": "💰", "name": "Case Discount", "max": 1, "fx": {"wholesaleDisc": 0.03}, "desc": "-3% wholesale on all sealed packs."}]}, {"id": "gh_vip_gal", "icon": "💎", "name": "Prestige Gallery", "max": 3, "fx": {"extraDedSinglesChecks": 0.35, "singlesPrice": 0.025}, "desc": "Extra Collector walk-ins & +2.5%/rk singles price.", "subs": [{"id": "gh_onl_max", "icon": "🌐", "name": "24/7 Storefront", "max": 1, "fx": {"onlineChecksBonus": 1}, "desc": "+1 extra Online order check/hr."}, {"id": "gh_box_cap", "icon": "🗃️", "name": "Showcase Boxes", "max": 1, "fx": {"boxCapBonus": 1}, "desc": "+1 daily Booster Box cap."}]}]}, {"idx": 6, "name": "Capstones", "short": "👑Cap", "reqPts": 22, "capstones": [{"id": "gh_cap_slab", "icon": "👑", "name": "Slab Tycoon", "max": 1, "fx": {"slabPremium": 0.14, "grade10Bonus": 0.07, "extraDedSinglesChecks": 1}, "desc": "Slabs earn +14% extra, +7% Gem 10 odds & +1 guaranteed Singles Collector check/hr!"}, {"id": "gh_cap_alch", "icon": "👑", "name": "Pack Alchemist", "max": 1, "fx": {"packHitLuck": 0.16, "bulkPriceBonus": 0.08, "wholesaleDisc": 0.05}, "desc": "Pack hit luck +16%, Bulk Box +$0.08/card & -5% wholesale on packs!"}, {"id": "gh_cap_auc", "icon": "👑", "name": "Auction Hammer", "max": 1, "fx": {"auctionBonus": 0.28, "singlesPrice": 0.1, "onlineChecksBonus": 1}, "desc": "Sunday Auctions pay +28%, all Singles +10% & +1 extra Online order/hr!"}]}]}, {"id": "bg_cafe", "name": "Board Game Café", "icon": "🎲", "color": "#d97706", "tag": "Board Games Day 1 · Dedicated Café", "licenseLayout": "bg_start", "starterLic": ["bg"], "defaultEvent": "bg_demo", "starterDesc": "Starts with Board Game Distributor & Cubbies Day 1! Dedicated Board Game walk-ins active immediately; buy TCG Pack Account at Rep Lv.2 if desired.", "starterFx": {"bgConv": 0.06, "tableMult": 0.12}, "clusters": [{"idx": 1, "name": "Foundations", "short": "1·Base", "reqPts": 0, "nodes": [{"id": "bg_box_mvr", "icon": "🎲", "name": "Box Mover", "max": 3, "fx": {"bgConv": 0.04}, "desc": "Board Game walk-in conversion +4%/rk.", "subs": [{"id": "bg_early_bz", "icon": "📣", "name": "Game Night Buzz", "max": 1, "fx": {"earlyBuzzAdd": 0.6}, "desc": "+0.6 walk-ins/hr Days 1–14."}, {"id": "bg_slot_sp", "icon": "🪵", "name": "Deep Cubbies", "max": 1, "fx": {"slotSpaceBonus": 3}, "desc": "Shelves hold +3 extra unit-space per slot."}]}, {"id": "bg_pub_dir", "icon": "💰", "name": "Publisher Direct", "max": 3, "fx": {"wholesaleDisc": 0.02}, "desc": "Wholesale cost -2%/rk on in-print stock.", "subs": [{"id": "bg_sale_hnt", "icon": "🏷️", "name": "Distributor Rebate", "max": 1, "fx": {"inPrintSaleExtra": 0.04}, "desc": "Distributor 10% sales become 14% off."}, {"id": "bg_lic_sav", "icon": "📜", "name": "Trade Show Pass", "max": 1, "fx": {"licenseDisc": 0.2}, "desc": "Future Licenses (RPG/TCG/OOP) -20%."}]}, {"id": "bg_tt_buzz", "icon": "⭐", "name": "Tabletop Buzz", "max": 3, "fx": {"repMult": 0.09}, "desc": "Shop Reputation earned +9%/rk.", "subs": [{"id": "bg_slv_ups", "icon": "🎒", "name": "Card-Sleeve Attach", "max": 2, "fx": {"accAttachBonus": 0.06}, "desc": "+6%/rk sleeve upsell on every game."}, {"id": "bg_rent_trm", "icon": "🏘️", "name": "Cozy Lease", "max": 1, "fx": {"rentDisc": 0.15}, "desc": "Daily storefront rent -15%."}]}]}, {"idx": 2, "name": "Floor & Display", "short": "2·Floor", "reqPts": 3, "nodes": [{"id": "bg_cubby_ar", "icon": "♟️", "name": "Cubby Architecture", "max": 3, "fx": {"frontShowcaseBonus": 0.06}, "desc": "Front Showcase Board Games +6%/rk pick weight.", "subs": [{"id": "bg_theme_sh", "icon": "✨", "name": "Themed Shelf Pro", "max": 2, "fx": {"themedShelfMult": 0.25}, "desc": "Themed Shelf Sections +25%/rk stronger.", "fork": "bg_f2a"}, {"id": "bg_win_disp", "icon": "🪟", "name": "Street Display", "max": 1, "fx": {"windowDrawBonus": 0.15}, "desc": "Front Window Showcase +15% draw.", "fork": "bg_f2a"}]}, {"id": "bg_fair_caf", "icon": "⚖️", "name": "Café Pricing", "max": 3, "fx": {"markupTol": 0.05}, "desc": "Markup tolerance +5%/rk.", "subs": [{"id": "bg_fair_gw", "icon": "🤝", "name": "Neighborhood Café", "max": 1, "fx": {"fairPriceBonus": 0.5}, "desc": "Pricing BG ≤ Mkt adds +0.5 regulars/hr.", "fork": "bg_f2b"}, {"id": "bg_bout_bg", "icon": "💎", "name": "Boutique Imports", "max": 1, "fx": {"bgPriceBonus": 0.04}, "desc": "All Board Game retail prices +4%.", "fork": "bg_f2b"}]}, {"id": "bg_tbl_loy", "icon": "☕", "name": "Demo Hospitality", "max": 3, "fx": {"tableMult": 0.08}, "desc": "Play Table seat fees +8%/rk.", "subs": [{"id": "bg_loy_crd", "icon": "🎟️", "name": "Café Pass", "max": 1, "fx": {"loyaltyRebateSave": 0.02}, "desc": "Loyalty Club rebate 4% → 2%."}, {"id": "bg_flow_bg", "icon": "🗺️", "name": "Open Aisles", "max": 1, "fx": {"flowScoreBonus": 5}, "desc": "+5 permanent Flow Score."}]}]}, {"idx": 3, "name": "Tabletop Specialty", "short": "3·Spec", "reqPts": 7, "nodes": [{"id": "bg_gn_bun", "icon": "🎁", "name": "Game Night Bundles", "max": 3, "fx": {"bgMultiP": 0.06}, "desc": "Chance shoppers grab 2 games +6%/rk.", "subs": [{"id": "bg_party_add", "icon": "🎉", "name": "Party Game Add-On", "max": 2, "fx": {"bgMultiP": 0.06}, "desc": "Extra +6%/rk 2-game pickup rate."}, {"id": "bg_cap_lift", "icon": "📦", "name": "Busy Game Wall", "max": 1, "fx": {"ttCapBonus": 2}, "desc": "+2 daily Board Game sales cap."}]}, {"id": "bg_cur_eye", "icon": "🎭", "name": "Curator's Eye", "max": 3, "fx": {"bgConv": 0.03, "markupTol": 0.03}, "desc": "BG conversion +3%/rk & markup tol +3%/rk.", "subs": [{"id": "bg_spec_pro", "icon": "🎯", "name": "Specialist Master", "max": 1, "fx": {"bgPriceBonus": 0.06, "markupTol": 0.1}, "desc": "Specialist focus: +6% BG prices & +10% markup tol.", "fork": "bg_f3b"}, {"id": "bg_var_pro", "icon": "🌈", "name": "Variety Master", "max": 1, "fx": {"ttCapBonus": 3, "trafficMult": 0.08}, "desc": "Variety focus: +3 daily cap & +8% crowd.", "fork": "bg_f3b"}]}, {"id": "bg_hotness", "icon": "🔥", "name": "Spiel Hotness", "max": 3, "fx": {"ttLaunchHype": 0.12}, "desc": "New releases & award winners +12%/rk demand.", "subs": [{"id": "bg_oop_grail", "icon": "🏺", "name": "Vintage Board Grail", "max": 2, "fx": {"ttOopBonus": 0.15}, "desc": "OOP Grail Board Games +15%/rk demand."}, {"id": "bg_rpg_crs", "icon": "📖", "name": "RPG Crossover", "max": 1, "fx": {"rpgConv": 0.08}, "desc": "If you add RPG shelves, +8% RPG conversion."}]}]}, {"idx": 4, "name": "Events & Ops", "short": "4·Ops", "reqPts": 12, "nodes": [{"id": "bg_demo_lib", "icon": "🏆", "name": "Demo Library", "max": 3, "fx": {"tableMult": 0.1}, "desc": "Play Table seat fees +10%/rk.", "subs": [{"id": "bg_no_dr", "icon": "🪑", "name": "Full Café Seating", "max": 1, "fx": {"noTableDR": 0.5}, "desc": "Halves diminishing returns on 3–4 Play Tables."}, {"id": "bg_thu_srg", "icon": "📅", "name": "Thursday Demo Night", "max": 2, "fx": {"eventDemandBonus": 0.1}, "desc": "Board Game Demo events +10%/rk stronger."}]}, {"id": "bg_ad_caf", "icon": "📣", "name": "Local Flyers & Ads", "max": 3, "fx": {"adCostDisc": 0.1}, "desc": "Ad campaigns cost -10%/rk.", "subs": [{"id": "bg_ad_dur", "icon": "⏳", "name": "Extended Run", "max": 1, "fx": {"adDurationBonus": 1}, "desc": "Ad campaigns last +1 extra shift."}, {"id": "bg_reg_grow", "icon": "👥", "name": "Game Night Regulars", "max": 1, "fx": {"maxRegularsBonus": 5}, "desc": "+5 max Permanent Regulars."}]}, {"id": "bg_hvy_log", "icon": "🚚", "name": "Heavy-Box Logistics", "max": 3, "fx": {"jordanTripsBonus": 2}, "desc": "Jordan gets +2 restock trips/hr per rk.", "subs": [{"id": "bg_exp_ais", "icon": "⚡", "name": "Express Restock", "max": 1, "fx": {"midZoneExpress": 1}, "desc": "Mid-zone shelves count as Express."}, {"id": "bg_wage_sv", "icon": "🤝", "name": "Café Crew", "max": 1, "fx": {"wageDisc": 0.15}, "desc": "Staff daily wages -15%."}]}]}, {"idx": 5, "name": "Masterwork", "short": "5·Mst", "reqPts": 17, "nodes": [{"id": "bg_big_box", "icon": "🐉", "name": "Big-Box Whale", "max": 3, "fx": {"ttBigBoxBonus": 0.1}, "desc": "Heavy campaign boxes ($70+) +10%/rk demand.", "subs": [{"id": "bg_bg_mgn", "icon": "💰", "name": "Premium Editions", "max": 2, "fx": {"bgPriceBonus": 0.03}, "desc": "All Board Game prices +3%/rk."}, {"id": "bg_vault_bg", "icon": "🔐", "name": "Collector Vault", "max": 1, "fx": {"vaultGrowthMult": 0.25}, "desc": "Vaulted OOP games grow +25% faster."}]}, {"id": "bg_crowds", "icon": "🚪", "name": "Bustling Café", "max": 3, "fx": {"postCapAdd": 0.35}, "desc": "+0.35 post-cap shoppers/hr per rk.", "subs": [{"id": "bg_traf_m", "icon": "📈", "name": "City Destination", "max": 2, "fx": {"trafficMult": 0.05}, "desc": "Walk-in traffic +5%/rk."}, {"id": "bg_acc_pro", "icon": "🎒", "name": "Deluxe Sleeves", "max": 1, "fx": {"accAttachBonus": 0.1}, "desc": "+10% accessory attach rate."}]}, {"id": "bg_cap_exp", "icon": "🗃️", "name": "Warehouse Wall", "max": 3, "fx": {"ttCapBonus": 1, "wholesaleDisc": 0.015}, "desc": "+1 daily BG cap & -1.5%/rk wholesale.", "subs": [{"id": "bg_conv_vip", "icon": "🎪", "name": "Convention Star", "max": 1, "fx": {"eventDemandBonus": 0.15}, "desc": "+15% Convention & weekend surges."}, {"id": "bg_tcg_hyb", "icon": "🃏", "name": "All-Hobby Bridge", "max": 1, "fx": {"hybridFlgsBonus": 0.1}, "desc": "+10% traffic if you also stock TCGs."}]}]}, {"idx": 6, "name": "Capstones", "short": "👑Cap", "reqPts": 22, "capstones": [{"id": "bg_cap_cafe", "icon": "👑", "name": "Café Flagship", "max": 1, "fx": {"tableMult": 0.35, "noTableDR": 1.0, "ttCapBonus": 4, "bgConv": 0.08}, "desc": "Removes Play Table DR, +35% Café table fees, +4 daily BG cap & +8% conversion!"}, {"id": "bg_cap_cur", "icon": "👑", "name": "Spiel Curator", "max": 1, "fx": {"curationTier3": 1, "themedShelfMult": 0.75, "bgPriceBonus": 0.08, "markupTol": 0.12}, "desc": "Boosts Specialist/Variety & Themed Shelves dramatically + +8% all Board Game prices!"}, {"id": "bg_cap_emp", "icon": "👑", "name": "Game Night Empire", "max": 1, "fx": {"bgMultiP": 0.22, "ttCapBonus": 5, "postCapAdd": 0.75}, "desc": "Huge 2-game group pickups (+22%), +5 daily BG cap & +0.75 post-cap shoppers/hr!"}]}]}, {"id": "rpg_tavern", "name": "RPG Tavern", "icon": "📖", "color": "#9333ea", "tag": "TTRPGs Day 1 · Campaign Tavern", "licenseLayout": "rpg_start", "starterLic": ["rpg"], "defaultEvent": "rpg_campaign", "starterDesc": "Starts with TTRPG Publisher Account & Oak Bookcases Day 1! Dedicated RPG walk-ins & Dice upsells active immediately; buy TCG Pack Account at Rep Lv.2 if desired.", "starterFx": {"rpgConv": 0.07, "accAttachBonus": 0.08}, "clusters": [{"idx": 1, "name": "Foundations", "short": "1·Base", "reqPts": 0, "nodes": [{"id": "rp_core_flw", "icon": "📖", "name": "Core Rulebook Flow", "max": 3, "fx": {"rpgConv": 0.04}, "desc": "TTRPG walk-in conversion +4%/rk.", "subs": [{"id": "rp_early_bz", "icon": "📣", "name": "Tavern Rumors", "max": 1, "fx": {"earlyBuzzAdd": 0.6}, "desc": "+0.6 walk-ins/hr Days 1–14."}, {"id": "rp_deep_sh", "icon": "🪵", "name": "Tall Bookcases", "max": 1, "fx": {"slotSpaceBonus": 2}, "desc": "Shelves hold +2 extra unit-space per slot."}]}, {"id": "rp_pub_prt", "icon": "💰", "name": "Publisher Printing", "max": 3, "fx": {"wholesaleDisc": 0.02}, "desc": "Wholesale cost -2%/rk on in-print stock.", "subs": [{"id": "rp_sale_hnt", "icon": "🏷️", "name": "Print-Run Rebate", "max": 1, "fx": {"inPrintSaleExtra": 0.04}, "desc": "Distributor 10% sales become 14% off."}, {"id": "rp_lic_sav", "icon": "📜", "name": "Guild Charter", "max": 1, "fx": {"licenseDisc": 0.2}, "desc": "Future Licenses (BG/TCG/OOP) -20%."}]}, {"id": "rp_tav_reg", "icon": "⭐", "name": "Tavern Regulars", "max": 3, "fx": {"repMult": 0.09}, "desc": "Shop Reputation earned +9%/rk.", "subs": [{"id": "rp_dice_gob", "icon": "🎲", "name": "Dice Goblin Counter", "max": 2, "fx": {"accAttachBonus": 0.08}, "desc": "+8%/rk polyhedral dice & accessory attach."}, {"id": "rp_rent_trm", "icon": "🏘️", "name": "Tavern Lease", "max": 1, "fx": {"rentDisc": 0.15}, "desc": "Daily storefront rent -15%."}]}]}, {"idx": 2, "name": "Floor & Display", "short": "2·Floor", "reqPts": 3, "nodes": [{"id": "rp_alcove", "icon": "🕯️", "name": "Bookcase Alcove", "max": 3, "fx": {"frontShowcaseBonus": 0.06}, "desc": "Front Showcase RPG books +6%/rk pick weight.", "subs": [{"id": "rp_theme_sh", "icon": "✨", "name": "Genre Lore Sections", "max": 2, "fx": {"themedShelfMult": 0.25}, "desc": "Themed RPG Shelves +25%/rk stronger.", "fork": "rp_f2a"}, {"id": "rp_win_disp", "icon": "🪟", "name": "Grimoire Window", "max": 1, "fx": {"windowDrawBonus": 0.15}, "desc": "Front Window Showcase +15% draw.", "fork": "rp_f2a"}]}, {"id": "rp_fair_bk", "icon": "⚖️", "name": "Bookshop Pricing", "max": 3, "fx": {"markupTol": 0.05}, "desc": "Markup tolerance +5%/rk.", "subs": [{"id": "rp_fair_gw", "icon": "🤝", "name": "Friendly Bookshop", "max": 1, "fx": {"fairPriceBonus": 0.5}, "desc": "Pricing RPG ≤ Mkt adds +0.5 regulars/hr.", "fork": "rp_f2b"}, {"id": "rp_deluxe", "icon": "💎", "name": "Collector Hardcovers", "max": 1, "fx": {"rpgPriceBonus": 0.05}, "desc": "All TTRPG book prices +5%.", "fork": "rp_f2b"}]}, {"id": "rp_tbl_hos", "icon": "🐲", "name": "Campaign Tables", "max": 3, "fx": {"tableMult": 0.09}, "desc": "Play Table seat fees +9%/rk.", "subs": [{"id": "rp_loy_crd", "icon": "🎟️", "name": "Adventurer Pass", "max": 1, "fx": {"loyaltyRebateSave": 0.02}, "desc": "Loyalty Club rebate 4% → 2%."}, {"id": "rp_flow_rp", "icon": "🗺️", "name": "Cozy Reading Nooks", "max": 1, "fx": {"flowScoreBonus": 5}, "desc": "+5 permanent Flow Score."}]}]}, {"idx": 3, "name": "TTRPG Specialty", "short": "3·Spec", "reqPts": 7, "nodes": [{"id": "rp_pty_bun", "icon": "📚", "name": "Party Book Bundles", "max": 3, "fx": {"rpgMultiP": 0.07}, "desc": "Chance shoppers buy 2+ rulebooks +7%/rk.", "subs": [{"id": "rp_core_set", "icon": "🎁", "name": "PHB + DMG Trio", "max": 2, "fx": {"rpgMultiP": 0.07}, "desc": "Extra +7%/rk multi-book pickup rate."}, {"id": "rp_cap_lift", "icon": "📦", "name": "Busy Library", "max": 1, "fx": {"ttCapBonus": 2}, "desc": "+2 daily TTRPG book sales cap."}]}, {"id": "rp_gen_lor", "icon": "🎭", "name": "Genre Lore Master", "max": 3, "fx": {"rpgConv": 0.03, "markupTol": 0.03}, "desc": "RPG conversion +3%/rk & markup tol +3%/rk.", "subs": [{"id": "rp_spec_pro", "icon": "🎯", "name": "Specialist Keeper", "max": 1, "fx": {"rpgPriceBonus": 0.06, "markupTol": 0.1}, "desc": "Specialist focus: +6% RPG prices & +10% markup tol.", "fork": "rp_f3b"}, {"id": "rp_var_pro", "icon": "🌈", "name": "Indie & Variety", "max": 1, "fx": {"ttCapBonus": 3, "trafficMult": 0.08}, "desc": "Variety focus: +3 daily cap & +8% crowd.", "fork": "rp_f3b"}]}, {"id": "rp_indie_sp", "icon": "🗝️", "name": "ENNIE & OSR Spotlight", "max": 3, "fx": {"ttLaunchHype": 0.14}, "desc": "New & award-winning RPGs +14%/rk demand.", "subs": [{"id": "rp_oop_ed", "icon": "🏺", "name": "First-Edition Vault", "max": 2, "fx": {"ttOopBonus": 0.18}, "desc": "OOP Vintage RPGs (OD&D/1e/Planescape) +18%/rk."}, {"id": "rp_bg_crs", "icon": "🎲", "name": "Board Game Crossover", "max": 1, "fx": {"bgConv": 0.08}, "desc": "If you add BG shelves, +8% BG conversion."}]}]}, {"idx": 4, "name": "Events & Ops", "short": "4·Ops", "reqPts": 12, "nodes": [{"id": "rp_camp_bth", "icon": "🏆", "name": "Campaign Booths", "max": 3, "fx": {"tableMult": 0.1}, "desc": "Play Table seat fees +10%/rk.", "subs": [{"id": "rp_no_dr", "icon": "🪑", "name": "Full Tavern Hall", "max": 1, "fx": {"noTableDR": 0.5}, "desc": "Halves diminishing returns on 3–4 Play Tables."}, {"id": "rp_wed_srg", "icon": "📅", "name": "Wednesday Campaigns", "max": 2, "fx": {"eventDemandBonus": 0.1}, "desc": "RPG Campaign Nights +10%/rk stronger."}]}, {"id": "rp_ad_tav", "icon": "📣", "name": "Tavern Noticeboard", "max": 3, "fx": {"adCostDisc": 0.1}, "desc": "Ad campaigns cost -10%/rk.", "subs": [{"id": "rp_ad_dur", "icon": "⏳", "name": "Long Campaigns", "max": 1, "fx": {"adDurationBonus": 1}, "desc": "Ad campaigns last +1 extra shift."}, {"id": "rp_reg_grow", "icon": "👥", "name": "Party Regulars", "max": 1, "fx": {"maxRegularsBonus": 5}, "desc": "+5 max Permanent Regulars."}]}, {"id": "rp_lib_log", "icon": "🚚", "name": "Librarian Logistics", "max": 3, "fx": {"jordanTripsBonus": 2}, "desc": "Jordan gets +2 restock trips/hr per rk.", "subs": [{"id": "rp_exp_ais", "icon": "⚡", "name": "Express Stacks", "max": 1, "fx": {"midZoneExpress": 1}, "desc": "Mid-zone shelves count as Express."}, {"id": "rp_wage_sv", "icon": "🤝", "name": "Guild Staff", "max": 1, "fx": {"wageDisc": 0.15}, "desc": "Staff daily wages -15%."}]}]}, {"idx": 5, "name": "Masterwork", "short": "5·Mst", "reqPts": 17, "nodes": [{"id": "rp_ed_col", "icon": "📜", "name": "Edition Collector", "max": 3, "fx": {"ttOopBonus": 0.12, "rpgPriceBonus": 0.03}, "desc": "OOP RPGs +12%/rk & all RPG prices +3%/rk.", "subs": [{"id": "rp_vault_rp", "icon": "🔐", "name": "Archival Vault", "max": 2, "fx": {"vaultGrowthMult": 0.22}, "desc": "Vaulted OOP books grow +22%/rk faster."}, {"id": "rp_dice_dbl", "icon": "🎲", "name": "Polyhedral Frenzy", "max": 1, "fx": {"diceDoubleRoll": 1}, "desc": "RPG buyers roll twice for Dice/Accessories!"}]}, {"id": "rp_crowds", "icon": "🚪", "name": "Packed Tavern", "max": 3, "fx": {"postCapAdd": 0.35}, "desc": "+0.35 post-cap shoppers/hr per rk.", "subs": [{"id": "rp_traf_m", "icon": "📈", "name": "Regional Guildhall", "max": 2, "fx": {"trafficMult": 0.05}, "desc": "Walk-in traffic +5%/rk."}, {"id": "rp_hc_mgn", "icon": "💰", "name": "Deluxe Printings", "max": 1, "fx": {"rpgPriceBonus": 0.04}, "desc": "All TTRPG retail prices +4%."}]}, {"id": "rp_cap_exp", "icon": "🗃️", "name": "Grand Library", "max": 3, "fx": {"ttCapBonus": 1, "wholesaleDisc": 0.015}, "desc": "+1 daily RPG cap & -1.5%/rk wholesale.", "subs": [{"id": "rp_conv_vip", "icon": "🎪", "name": "GenCon Buzz", "max": 1, "fx": {"eventDemandBonus": 0.15}, "desc": "+15% Convention & weekend surges."}, {"id": "rp_tcg_hyb", "icon": "🃏", "name": "All-Hobby Bridge", "max": 1, "fx": {"hybridFlgsBonus": 0.1}, "desc": "+10% traffic if you also stock TCGs."}]}]}, {"idx": 6, "name": "Capstones", "short": "👑Cap", "reqPts": 22, "capstones": [{"id": "rp_cap_dmg", "icon": "👑", "name": "Dungeon Master's Guild", "max": 1, "fx": {"tableMult": 0.38, "noTableDR": 1.0, "rpgMultiP": 0.2, "ttCapBonus": 4}, "desc": "Removes Table DR, +38% Campaign Table fees, +20% multi-book grabs & +4 daily RPG cap!"}, {"id": "rp_cap_arc", "icon": "👑", "name": "Lore Archivist", "max": 1, "fx": {"curationTier3": 1, "themedShelfMult": 0.75, "ttOopBonus": 0.4, "rpgPriceBonus": 0.09}, "desc": "Supercharges Specialist/Variety & Themed Shelves, +40% OOP Vintage RPGs & +9% RPG prices!"}, {"id": "rp_cap_crit", "icon": "👑", "name": "Critical Roll Hall", "max": 1, "fx": {"diceDoubleRoll": 1, "accAttachBonus": 0.18, "postCapAdd": 0.8, "ttCapBonus": 4}, "desc": "Double Dice/Accessory rolls, +0.80 post-cap regulars/hr & +4 daily RPG cap!"}]}]}, {"id": "tournament_hall", "name": "Tournament Hall", "icon": "🏆", "color": "#0d9488", "tag": "Play Tables, Pre-Releases & Cube", "licenseLayout": "normal", "starterLic": ["tcg_packs"], "defaultEvent": "mtg_fnm", "starterDesc": "Starts with 1 FREE Commander Pod Table on Day 1 & +12% Table fees / Rep! Standard All-Format License ladder.", "starterFx": {"tableMult": 0.12, "repMult": 0.12}, "clusters": [{"idx": 1, "name": "Foundations", "short": "1·Base", "reqPts": 0, "nodes": [{"id": "th_seat_fee", "icon": "🪑", "name": "Packed Pods", "max": 3, "fx": {"tableMult": 0.07}, "desc": "Play Table hourly seat fees +7%/rk.", "subs": [{"id": "th_early_bz", "icon": "📣", "name": "FNM Flyers", "max": 1, "fx": {"earlyBuzzAdd": 0.55}, "desc": "+0.55 walk-ins/hr Days 1–14."}, {"id": "th_cooler_b", "icon": "🥤", "name": "Snack Bar Margin", "max": 2, "fx": {"tableMult": 0.06}, "desc": "Extra +6%/rk Play Table seat fees."}]}, {"id": "th_evt_rep", "icon": "⭐", "name": "Sanctioned Rep", "max": 3, "fx": {"repMult": 0.08}, "desc": "Shop Reputation earned +8%/rk.", "subs": [{"id": "th_bulk_reg", "icon": "🧒", "name": "Youth League", "max": 1, "fx": {"maxRegularsBonus": 5}, "desc": "+5 max Permanent Regulars."}, {"id": "th_lic_sav", "icon": "📜", "name": "WPN Support", "max": 1, "fx": {"licenseDisc": 0.15}, "desc": "All Distributor Licenses cost 15% less."}]}, {"id": "th_pack_pod", "icon": "🃏", "name": "Prize Support Packs", "max": 3, "fx": {"packDemand": 0.04, "bundleDemand": 0.05}, "desc": "Pack +4%/rk & Bundle +5%/rk demand.", "subs": [{"id": "th_whls_pod", "icon": "💰", "name": "Event Allocation", "max": 1, "fx": {"wholesaleDisc": 0.025}, "desc": "-2.5% wholesale on in-print stock."}, {"id": "th_slv_pod", "icon": "🎒", "name": "Draft Sleeves", "max": 2, "fx": {"accAttachBonus": 0.06}, "desc": "+6%/rk sleeve & deckbox attach."}]}]}, {"idx": 2, "name": "Floor & Arena", "short": "2·Arena", "reqPts": 3, "nodes": [{"id": "th_arena_fl", "icon": "🗺️", "name": "Arena Floorplan", "max": 3, "fx": {"flowScoreBonus": 3, "tableMult": 0.05}, "desc": "+3 Flow Score & +5%/rk Table fees.", "subs": [{"id": "th_no_dr_half", "icon": "🏆", "name": "Expanded Hall", "max": 1, "fx": {"noTableDR": 0.5}, "desc": "Halves diminishing returns on 3–4 Play Tables.", "fork": "th_f2a"}, {"id": "th_front_st", "icon": "🌟", "name": "Spotlight Pods", "max": 1, "fx": {"frontShowcaseBonus": 0.08}, "desc": "Front Showcase shelves +8% visibility.", "fork": "th_f2a"}]}, {"id": "th_meta_tbl", "icon": "📈", "name": "Pro Tour Tables", "max": 3, "fx": {"metaSetBonus": 0.08, "metaSingleBonus": 0.08}, "desc": "Active Meta sets & singles +8%/rk.", "subs": [{"id": "th_grinder_f", "icon": "💼", "name": "PTQ Grinders", "max": 1, "fx": {"grinderOfferBonus": 0.2}, "desc": "Grinder Meta offers pay +20% more."}, {"id": "th_sing_brw", "icon": "💎", "name": "Between-Round Browse", "max": 2, "fx": {"singlesBrowse": 0.06}, "desc": "+6%/rk Glass Singles Case draw."}]}, {"id": "th_loy_hall", "icon": "🎟️", "name": "League Punch Cards", "max": 3, "fx": {"markupTol": 0.04}, "desc": "Markup tolerance +4%/rk.", "subs": [{"id": "th_loy_sav", "icon": "💳", "name": "Zero-Fee League", "max": 1, "fx": {"loyaltyRebateSave": 0.02}, "desc": "Loyalty Club rebate 4% → 2%.", "fork": "th_f2c"}, {"id": "th_fair_gw", "icon": "🤝", "name": "Fair Entry", "max": 1, "fx": {"fairPriceBonus": 0.45}, "desc": "Pricing TCG ≤ Mkt adds +0.45 regulars/hr.", "fork": "th_f2c"}]}]}, {"idx": 3, "name": "Pre-Releases", "short": "3·Evts", "reqPts": 7, "nodes": [{"id": "th_prerel_k", "icon": "🎟️", "name": "Pre-Release Kits", "max": 3, "fx": {"preRelKitBonus": 0.15}, "desc": "Pre-Release Kit hourly payouts +15%/rk.", "subs": [{"id": "th_pre_pack", "icon": "🎁", "name": "Judge Promo Packs", "max": 1, "fx": {"extraPreRelPack": 2}, "desc": "+2 extra free Preview Packs per Pre-Release.", "fork": "th_f3a"}, {"id": "th_evt_disc", "icon": "💸", "name": "Sponsored Kits", "max": 1, "fx": {"eventFeeDisc": 35}, "desc": "Pre-Release & Release fees -$35.", "fork": "th_f3a"}]}, {"id": "th_wknd_hype", "icon": "🎉", "name": "Weekend Showdowns", "max": 3, "fx": {"eventDemandBonus": 0.1}, "desc": "Featured Event & Release demand +10%/rk.", "subs": [{"id": "th_cube_fr", "icon": "🎲", "name": "Free Weekly Cube", "max": 1, "fx": {"freeCubeEntry": 1}, "desc": "301 Powered Classic Cube entry is FREE!"}, {"id": "th_box_priz", "icon": "🗃️", "name": "Case Prize Wall", "max": 1, "fx": {"boxCapBonus": 1}, "desc": "+1 daily Booster Box cap."}]}, {"id": "th_all_fmt", "icon": "🎲", "name": "Multi-Format Hall", "max": 3, "fx": {"bgConv": 0.05, "rpgConv": 0.05}, "desc": "If stocking BG/RPG, +5%/rk conversion.", "subs": [{"id": "th_morg_tr", "icon": "🏅", "name": "Morgan's Mentorship", "max": 1, "fx": {"wageDisc": 0.15}, "desc": "Staff daily wages -15%."}, {"id": "th_ad_spon", "icon": "📣", "name": "Event Posters", "max": 2, "fx": {"adCostDisc": 0.1}, "desc": "Ad campaigns cost -10%/rk."}]}]}, {"idx": 4, "name": "Operations", "short": "4·Ops", "reqPts": 12, "nodes": [{"id": "th_crowd_ct", "icon": "🚪", "name": "Crowd Control", "max": 3, "fx": {"postCapAdd": 0.35}, "desc": "+0.35 post-cap shoppers/hr per rk.", "subs": [{"id": "th_traf_b", "icon": "📈", "name": "Regional Draw", "max": 2, "fx": {"trafficMult": 0.05}, "desc": "Walk-in traffic +5%/rk."}, {"id": "th_ad_ext", "icon": "⏳", "name": "Season Passes", "max": 1, "fx": {"adDurationBonus": 1}, "desc": "Ad campaigns last +1 extra shift."}]}, {"id": "th_box_brk", "icon": "📦", "name": "Draft Box Sales", "max": 3, "fx": {"boxBuyOdds": 0.06, "bundleDemand": 0.06}, "desc": "Box odds +6%/rk & Bundle demand +6%/rk.", "subs": [{"id": "th_whls_ev", "icon": "💰", "name": "Bulk Draft Cases", "max": 1, "fx": {"wholesaleDisc": 0.03}, "desc": "-3% wholesale on in-print stock."}, {"id": "th_wall_tr", "icon": "📸", "name": "Top-8 Photo Wall", "max": 1, "fx": {"wallHypeDays": 1}, "desc": "Wall of Hits Pack Fever lasts +1 shift."}]}, {"id": "th_fast_st", "icon": "🏃", "name": "Between-Round Restock", "max": 3, "fx": {"jordanTripsBonus": 2}, "desc": "Jordan gets +2 restock trips/hr per rk.", "subs": [{"id": "th_exp_ais", "icon": "⚡", "name": "Express Aisles", "max": 1, "fx": {"midZoneExpress": 1}, "desc": "Mid-zone shelves count as Express."}, {"id": "th_rent_sv", "icon": "🏘️", "name": "City Grant", "max": 1, "fx": {"rentDisc": 0.14}, "desc": "Daily rent -14%."}]}]}, {"idx": 5, "name": "Masterwork", "short": "5·Mst", "reqPts": 17, "nodes": [{"id": "th_gp_seat", "icon": "🏆", "name": "Grand Prix Seating", "max": 3, "fx": {"tableMult": 0.1}, "desc": "Play Table seat fees +10%/rk.", "subs": [{"id": "th_pre_mega", "icon": "🎟️", "name": "Midnight Flights", "max": 2, "fx": {"preRelKitBonus": 0.15}, "desc": "Pre-Release Kit payouts +15%/rk."}, {"id": "th_reg_max", "icon": "👥", "name": "Packed Community", "max": 1, "fx": {"maxRegularsBonus": 10}, "desc": "+10 max Permanent Regulars."}]}, {"id": "th_pro_mkt", "icon": "💎", "name": "Pro Market", "max": 3, "fx": {"tcgPriceBonus": 0.025, "singlesPrice": 0.03}, "desc": "TCG prices +2.5%/rk & Singles +3%/rk.", "subs": [{"id": "th_hi_tkt", "icon": "🐋", "name": "Collector Pods", "max": 1, "fx": {"highTicketBonus": 0.15}, "desc": "+15% high-ticket buy odds."}, {"id": "th_col_bx", "icon": "🌟", "name": "VIP Prize Boxes", "max": 1, "fx": {"colBoxBonus": 0.18}, "desc": "+18% Collector Booster demand."}]}, {"id": "th_hall_lgd", "icon": "🌟", "name": "Hall Legend", "max": 3, "fx": {"repMult": 0.08, "trafficMult": 0.04}, "desc": "Rep +8%/rk & walk-in traffic +4%/rk.", "subs": [{"id": "th_box_cp2", "icon": "🗃️", "name": "Championship Cases", "max": 1, "fx": {"boxCapBonus": 1}, "desc": "+1 daily Booster Box cap."}, {"id": "th_conv_k", "icon": "🎪", "name": "Convention King", "max": 1, "fx": {"eventDemandBonus": 0.15}, "desc": "+15% Convention & weekend demand."}]}]}, {"idx": 6, "name": "Capstones", "short": "👑Cap", "reqPts": 22, "capstones": [{"id": "th_cap_gp", "icon": "👑", "name": "Grand Prix Venue", "max": 1, "fx": {"noTableDR": 1.0, "tableMult": 0.35, "preRelKitBonus": 0.4, "boxCapBonus": 1}, "desc": "Removes Play Table DR, +35% Table fees, +40% Pre-Release Kits & +1 Box cap!"}, {"id": "th_cap_com", "icon": "👑", "name": "Community Legend", "max": 1, "fx": {"maxRegularsBonus": 15, "freeCubeEntry": 1, "postCapAdd": 0.8, "loyaltyRebateSave": 0.04}, "desc": "Regulars cap +15, Free Cube Drafts, +0.80 post-cap shoppers/hr & 0% Loyalty rebate!"}, {"id": "th_cap_pro", "icon": "👑", "name": "Pro Sponsor", "max": 1, "fx": {"metaSetBonus": 0.25, "metaSingleBonus": 0.25, "eventDemandBonus": 0.3, "tcgPriceBonus": 0.05}, "desc": "Meta sets & singles +25%, all Events +30% & +5% all TCG prices!"}]}]}, {"id": "cozy_local", "name": "Cozy Local", "icon": "🏘️", "color": "#1f6f54", "tag": "Neighborhood FLGS & Smart Logistics", "licenseLayout": "normal", "starterLic": ["tcg_packs"], "defaultEvent": "dual_throw", "starterDesc": "Fair-Pricing Goodwill (+0.40 regulars/hr at ≤ Mkt) & -15% daily overhead! Standard All-Format License ladder.", "starterFx": {"fairPriceBonus": 0.4, "rentDisc": 0.15, "wageDisc": 0.15}, "clusters": [{"idx": 1, "name": "Foundations", "short": "1·Base", "reqPts": 0, "nodes": [{"id": "cl_goodwill", "icon": "🤝", "name": "Neighborhood Goodwill", "max": 3, "fx": {"fairPriceBonus": 0.2}, "desc": "+0.20/rk extra regulars/hr when priced ≤ Mkt.", "subs": [{"id": "cl_early_bz", "icon": "📣", "name": "Warm Welcome", "max": 1, "fx": {"earlyBuzzAdd": 0.6}, "desc": "+0.6 walk-ins/hr Days 1–14."}, {"id": "cl_rep_grw", "icon": "⭐", "name": "Local Favorite", "max": 2, "fx": {"repMult": 0.08}, "desc": "Shop Reputation earned +8%/rk."}]}, {"id": "cl_frugal", "icon": "💰", "name": "Frugal Shopkeeper", "max": 3, "fx": {"rentDisc": 0.06, "wholesaleDisc": 0.015}, "desc": "Rent -6%/rk & wholesale -1.5%/rk.", "subs": [{"id": "cl_lic_disc", "icon": "📜", "name": "Small-Biz Grant", "max": 1, "fx": {"licenseDisc": 0.2}, "desc": "All Distributor Licenses cost 20% less."}, {"id": "cl_sale_hnt", "icon": "🏷️", "name": "Smart Buyer", "max": 1, "fx": {"inPrintSaleExtra": 0.04}, "desc": "Distributor 10% sales become 14% off."}]}, {"id": "cl_gift_shp", "icon": "🎁", "name": "Gift Shop Staples", "max": 3, "fx": {"bundleDemand": 0.07, "accAttachBonus": 0.04}, "desc": "Bundles +7%/rk & Accessories +4%/rk.", "subs": [{"id": "cl_multi_pk", "icon": "🃏", "name": "Grab-Bag Packs", "max": 2, "fx": {"multiPackBonus": 0.07}, "desc": "+7%/rk multi-pack pickups."}, {"id": "cl_slot_sp", "icon": "🪵", "name": "Tidy Shelving", "max": 1, "fx": {"slotSpaceBonus": 2}, "desc": "Display slots hold +2 extra unit-space."}]}]}, {"idx": 2, "name": "Floor & Comfort", "short": "2·Floor", "reqPts": 3, "nodes": [{"id": "cl_cozy_flw", "icon": "🗺️", "name": "Cozy Flow", "max": 3, "fx": {"flowScoreBonus": 3, "markupTol": 0.03}, "desc": "+3 Flow Score & +3%/rk markup tol.", "subs": [{"id": "cl_front_sh", "icon": "🌟", "name": "Welcoming Front", "max": 1, "fx": {"frontShowcaseBonus": 0.1}, "desc": "Front Showcase shelves +10% demand.", "fork": "cl_f2a"}, {"id": "cl_win_cozy", "icon": "🪟", "name": "Warm Window", "max": 1, "fx": {"windowDrawBonus": 0.15}, "desc": "Front Window Showcase +15% draw.", "fork": "cl_f2a"}]}, {"id": "cl_bun_emp", "icon": "📦", "name": "Bundle & Gift Counter", "max": 3, "fx": {"multiBundleBonus": 0.08, "bundleDemand": 0.05}, "desc": "Multi-bundle +8%/rk & Bundle demand +5%/rk.", "subs": [{"id": "cl_loy_free", "icon": "🎟️", "name": "Beloved Punch Card", "max": 1, "fx": {"loyaltyRebateSave": 0.02}, "desc": "Loyalty Club rebate 4% → 2%."}, {"id": "cl_slv_att", "icon": "🎒", "name": "Impulse Counter", "max": 2, "fx": {"accAttachBonus": 0.06}, "desc": "+6%/rk accessory attach rate."}]}, {"id": "cl_all_dept", "icon": "🌈", "name": "True FLGS Spirit", "max": 3, "fx": {"bgConv": 0.05, "rpgConv": 0.05, "packDemand": 0.03}, "desc": "Boosts Packs +3%/rk, BG & RPG +5%/rk.", "subs": [{"id": "cl_case_coz", "icon": "💎", "name": "Friendly Glass Case", "max": 1, "fx": {"singlesBrowse": 0.12, "singlesPrice": 0.04}, "desc": "+12% Case browse & +4% singles price.", "fork": "cl_f2c"}, {"id": "cl_tbl_coz", "icon": "☕", "name": "Community Tables", "max": 1, "fx": {"tableMult": 0.14}, "desc": "+14% Play Table seat fees.", "fork": "cl_f2c"}]}]}, {"idx": 3, "name": "Logistics & Staff", "short": "3·Ops", "reqPts": 7, "nodes": [{"id": "cl_jordan", "icon": "📦", "name": "Jordan's Express", "max": 3, "fx": {"jordanTripsBonus": 3}, "desc": "Jordan gets +3 restock trips/hr per rk.", "subs": [{"id": "cl_mid_exp", "icon": "⚡", "name": "Smart Aisles", "max": 1, "fx": {"midZoneExpress": 1}, "desc": "Mid-zone shelves restock at Express speed.", "fork": "cl_f3a"}, {"id": "cl_auto_bn", "icon": "🚚", "name": "Early Auto-Bin", "max": 1, "fx": {"earlyAutoBin": 1}, "desc": "Jordan Auto-Bins Loading Dock from Lv.2.", "fork": "cl_f3a"}]}, {"id": "cl_dream_tm", "icon": "🤝", "name": "Happy Team", "max": 3, "fx": {"wageDisc": 0.08}, "desc": "Staff daily wages -8%/rk.", "subs": [{"id": "cl_riley_sp", "icon": "🧾", "name": "Swift Checkout", "max": 2, "fx": {"postCapAdd": 0.35}, "desc": "+0.35 post-cap shoppers/hr per rk."}, {"id": "cl_bulk_pr", "icon": "🗃️", "name": "Backroom Sorter", "max": 1, "fx": {"bulkPriceBonus": 0.04}, "desc": "Bulk Box pays +$0.04/card extra."}]}, {"id": "cl_hyb_flgs", "icon": "🎲", "name": "Hybrid Synergy", "max": 3, "fx": {"hybridFlgsBonus": 0.05, "ttCapBonus": 1}, "desc": "Hybrid FLGS traffic +5%/rk & +1 tabletop cap.", "subs": [{"id": "cl_theme_b", "icon": "✨", "name": "Cozy Corners", "max": 2, "fx": {"themedShelfMult": 0.2}, "desc": "Themed Tabletop Shelves +20%/rk."}, {"id": "cl_box_coz", "icon": "🗃️", "name": "Local Box Club", "max": 1, "fx": {"boxCapBonus": 1}, "desc": "+1 daily Booster Box cap."}]}]}, {"idx": 4, "name": "Community & Evts", "short": "4·Comm", "reqPts": 12, "nodes": [{"id": "cl_reg_club", "icon": "👥", "name": "Regulars Club", "max": 3, "fx": {"maxRegularsBonus": 3, "trafficMult": 0.04}, "desc": "+3 max Regulars & +4%/rk traffic.", "subs": [{"id": "cl_bulk_nt", "icon": "🧒", "name": "Starter Night Pro", "max": 1, "fx": {"repMult": 0.12}, "desc": "+12% Reputation earned."}, {"id": "cl_loy_zero", "icon": "🎟️", "name": "Zero-Cost Loyalty", "max": 1, "fx": {"loyaltyRebateSave": 0.02}, "desc": "Extra -2% Loyalty rebate cost."}]}, {"id": "cl_loc_evt", "icon": "🎉", "name": "Neighborhood Events", "max": 3, "fx": {"eventDemandBonus": 0.08, "eventFeeDisc": 10}, "desc": "Event demand +8%/rk & -$10/rk fee.", "subs": [{"id": "cl_pre_gift", "icon": "🎟️", "name": "Cozy Pre-Releases", "max": 1, "fx": {"extraPreRelPack": 1}, "desc": "+1 free Preview Pack per Pre-Release."}, {"id": "cl_ad_word", "icon": "📣", "name": "Grassroots Ads", "max": 2, "fx": {"adCostDisc": 0.1}, "desc": "Ad campaigns cost -10%/rk."}]}, {"id": "cl_oop_attic", "icon": "🏺", "name": "Attic Treasures", "max": 3, "fx": {"oopDemandBonus": 0.08, "vaultGrowthMult": 0.12}, "desc": "OOP demand +8%/rk & Vault +12%/rk.", "subs": [{"id": "cl_est_fnd", "icon": "🧭", "name": "Friendly Appraisals", "max": 1, "fx": {"estateChanceBonus": 0.15}, "desc": "+15% estate box walk-ins."}, {"id": "cl_grd_fr", "icon": "🏅", "name": "Trusted Grader", "max": 1, "fx": {"gradeFeeDisc": 2}, "desc": "-$2 grading fee on Economy & Express."}]}]}, {"idx": 5, "name": "Masterwork", "short": "5·Mst", "reqPts": 17, "nodes": [{"id": "cl_main_st", "icon": "🏪", "name": "Main Street Legend", "max": 3, "fx": {"postCapAdd": 0.35, "fairPriceBonus": 0.15}, "desc": "+0.35/rk post-cap shoppers & +0.15/rk Mkt goodwill.", "subs": [{"id": "cl_all_mgn", "icon": "💰", "name": "Balanced Margin", "max": 2, "fx": {"tcgPriceBonus": 0.025, "bgPriceBonus": 0.025, "rpgPriceBonus": 0.025}, "desc": "+2.5%/rk retail price across all depts."}, {"id": "cl_rent_z", "icon": "🏘️", "name": "Own The Building", "max": 1, "fx": {"rentDisc": 0.25}, "desc": "Daily storefront rent -25%."}]}, {"id": "cl_log_mstr", "icon": "🚚", "name": "Master Logistics", "max": 3, "fx": {"wholesaleDisc": 0.02, "jordanTripsBonus": 2}, "desc": "Wholesale -2%/rk & +2/rk Jordan trips.", "subs": [{"id": "cl_flw_max", "icon": "✨", "name": "Feng Shui Master", "max": 1, "fx": {"flowScoreBonus": 8}, "desc": "+8 permanent Shop Flow Score."}, {"id": "cl_onl_coz", "icon": "🌐", "name": "Local Webstore", "max": 1, "fx": {"onlineChecksBonus": 1}, "desc": "+1 extra Online order check/hr."}]}, {"id": "cl_flgs_all", "icon": "🌈", "name": "All-In-One Haven", "max": 3, "fx": {"tableMult": 0.08, "boxBuyOdds": 0.05, "singlesPrice": 0.03}, "desc": "Tables +8%/rk, Boxes +5%/rk & Singles +3%/rk.", "subs": [{"id": "cl_tt_cap2", "icon": "🎲", "name": "Tabletop Wing", "max": 1, "fx": {"ttCapBonus": 2}, "desc": "+2 daily Board Game & RPG cap."}, {"id": "cl_box_cp2", "icon": "🗃️", "name": "Card Wing", "max": 1, "fx": {"boxCapBonus": 1}, "desc": "+1 daily Booster Box cap."}]}]}, {"idx": 6, "name": "Capstones", "short": "👑Cap", "reqPts": 22, "capstones": [{"id": "cl_cap_main", "icon": "👑", "name": "Main Street Staple", "max": 1, "fx": {"loyaltyRebateSave": 0.04, "fairPriceBonus": 0.6, "multiBundleBonus": 0.2, "accAttachBonus": 0.15}, "desc": "0% Loyalty rebate cost, huge Mkt goodwill (+0.60/hr), +20% 2× Bundles & +15% Accessories!"}, {"id": "cl_cap_log", "icon": "👑", "name": "Logistics Master", "max": 1, "fx": {"wholesaleDisc": 0.06, "rentDisc": 0.3, "wageDisc": 0.25, "jordanTripsBonus": 6, "flowScoreBonus": 6}, "desc": "-6% wholesale, -30% rent, -25% wages, +6 Jordan trips/hr & +6 Flow Score!"}, {"id": "cl_cap_flgs", "icon": "👑", "name": "Full-Spectrum FLGS", "max": 1, "fx": {"hybridFlgsBonus": 0.18, "boxCapBonus": 2, "ttCapBonus": 3, "tableMult": 0.2, "singlesPrice": 0.08}, "desc": "Massive hybrid buff: +18% traffic, +2 Box cap, +3 Tabletop cap, +20% Tables & +8% Singles!"}]}]}];
+const SHOP_CLASS_BY_ID = {};
+const SKILL_NODE_INDEX = {};
+SHOP_CLASSES.forEach(cls => {
+  SHOP_CLASS_BY_ID[cls.id] = cls;
+  cls.clusters.forEach(cl => {
+    if (cl.nodes) {
+      cl.nodes.forEach(pr => {
+        SKILL_NODE_INDEX[pr.id] = { ...pr, classId: cls.id, clusterIdx: cl.idx, reqPts: cl.reqPts, kind: "prim", parentId: null };
+        (pr.subs || []).forEach(sb => {
+          SKILL_NODE_INDEX[sb.id] = { ...sb, classId: cls.id, clusterIdx: cl.idx, reqPts: cl.reqPts, kind: sb.fork ? "fork" : "sub", parentId: pr.id };
+        });
+      });
+    }
+    if (cl.capstones) {
+      cl.capstones.forEach(kp => {
+        SKILL_NODE_INDEX[kp.id] = { ...kp, classId: cls.id, clusterIdx: cl.idx, reqPts: cl.reqPts, kind: "cap", parentId: null, fork: cls.id + "_cap" };
+      });
+    }
+  });
+});
+
+const SKILL_MILESTONES = [
+  { id:"first_shift",  icon:"🎉", name:"First Shift Complete",     check: s => (s.stats?.daysWorked || 0) >= 1 },
+  { id:"loc_college",  icon:"🎓", name:"Reach College Town",       check: s => (s.unlockedLocations || []).includes("college_town") },
+  { id:"loc_metro",    icon:"🏙️", name:"Reach Metro Flagship",     check: s => (s.unlockedLocations || []).includes("metro_downtown") },
+  { id:"loc_collect",  icon:"💼", name:"Reach Collector District", check: s => (s.unlockedLocations || []).includes("collector_district") },
+  { id:"flow_s",       icon:"🗺️", name:"Grade S Floorplan (88+)",  check: s => evaluateShopFloorplan(s).score >= 88 },
+  { id:"annex",        icon:"🚪", name:"Unlock Backroom Annex",    check: s => hasBackroomAnnex(s) },
+  { id:"gem10",        icon:"🏆", name:"First Gem Mint 10 Slab",   check: s => (s.stats?.gem10s || 0) >= 1 },
+  { id:"cube_trophy",  icon:"🥇", name:"Cube Draft Champion",      check: s => (s.stats?.draftTrophies || 0) >= 1 },
+  { id:"tt_curation",  icon:"🎭", name:"Tabletop Specialist/Var.", check: s => { const c = evaluateTabletopCuration(s); return c.bg.path !== "none" || c.rpg.path !== "none"; } },
+  { id:"tt_25",        icon:"🎲", name:"25 Tabletop Games Sold",   check: s => (s.stats?.tabletopSold || 0) >= 25 },
+  { id:"tt_75",        icon:"📖", name:"75 Tabletop Games Sold",   check: s => (s.stats?.tabletopSold || 0) >= 75 },
+  { id:"staff_lv4",    icon:"⭐", name:"Train Staff to Master Lv.4", check: s => ["clerk","stocker","singles","host"].some(id => getStaffLevel(id, s) >= 4) }
+];
+
+const REBRAND_COST = 500;
+const REBRAND_COOLDOWN = 14;
+
+function getShopClassObj(st = S) {
+  return SHOP_CLASS_BY_ID[st?.shopClass] || SHOP_CLASS_BY_ID.cozy_local;
+}
+
+function isTabletopOriginClass(st = S) {
+  const c = st?.shopClass;
+  return c === "bg_cafe" || c === "rpg_tavern";
+}
+
+function getTotalSkillPointsEarned(st = S) {
+  if (!st) return 1;
+  const repPts = Math.max(0, (st.repLevel || 1) - 1);
+  const msPts = Array.isArray(st.skillMilestones) ? st.skillMilestones.length : 0;
+  return 1 + repPts + msPts;
+}
+
+function getSkillPointsSpent(st = S) {
+  const sk = st?.skills || {};
+  return Object.values(sk).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
+}
+
+function getSkillPointsAvailable(st = S) {
+  return Math.max(0, getTotalSkillPointsEarned(st) - getSkillPointsSpent(st));
+}
+
+function checkSkillMilestones(st = S, silent = false) {
+  if (!st || !st.named) return 0;
+  if (!Array.isArray(st.skillMilestones)) st.skillMilestones = [];
+  let gained = 0;
+  SKILL_MILESTONES.forEach(m => {
+    if (st.skillMilestones.includes(m.id)) return;
+    try {
+      if (m.check(st)) {
+        st.skillMilestones.push(m.id);
+        gained++;
+        if (!silent) showToast(`🌳 Milestone "${m.name}" -> +1 Skill Point!`);
+      }
+    } catch (e) {}
+  });
+  return gained;
+}
+
+function getSkillBonuses(st = S) {
+  const out = {
+    packDemand: 0, bundleDemand: 0, multiPackBonus: 0, multiBundleBonus: 0, slotSpaceBonus: 0,
+    wholesaleDisc: 0, inPrintSaleExtra: 0, licenseDisc: 0, repMult: 0, earlyBuzzAdd: 0,
+    markupTol: 0, frontShowcaseBonus: 0, windowDrawBonus: 0, signageBonus: 0, accAttachBonus: 0,
+    fairPriceBonus: 0, boxBuyOdds: 0, boxCapBonus: 0, boxBreakFever: 0, metaSetBonus: 0,
+    metaSingleBonus: 0, grinderOfferBonus: 0, oopDemandBonus: 0, estateChanceBonus: 0,
+    vaultGrowthMult: 0, eventDemandBonus: 0, extraPreRelPack: 0, eventFeeDisc: 0, adCostDisc: 0,
+    adDurationBonus: 0, wallHypeDays: 0, loyaltyRebateSave: 0, jordanTripsBonus: 0, midZoneExpress: 0,
+    earlyAutoBin: 0, highTicketBonus: 0, colBoxBonus: 0, tcgPriceBonus: 0, bgPriceBonus: 0,
+    rpgPriceBonus: 0, trafficMult: 0, postCapAdd: 0, wageDisc: 0, rentDisc: 0, flowScoreBonus: 0,
+    packHitLuck: 0, bulkPriceBonus: 0, singlesBrowse: 0, singlesPrice: 0, grade10Bonus: 0,
+    grade9Bonus: 0, gradeFeeDisc: 0, extraDedSinglesChecks: 0, slabPremium: 0, onlineSpeedBonus: 0,
+    onlineChecksBonus: 0, auctionBonus: 0, tableMult: 0, noTableDR: 0, maxRegularsBonus: 0,
+    preRelKitBonus: 0, freeCubeEntry: 0, bgConv: 0, rpgConv: 0, bgMultiP: 0, rpgMultiP: 0,
+    ttCapBonus: 0, themedShelfMult: 0, curationTier3: 0, ttLaunchHype: 0, ttOopBonus: 0,
+    ttBigBoxBonus: 0, diceDoubleRoll: 0, hybridFlgsBonus: 0
+  };
+  if (!st || !st.shopClass) return out;
+  const cls = SHOP_CLASS_BY_ID[st.shopClass];
+  if (!cls) return out;
+  const addFx = (fxObj, mult) => {
+    if (!fxObj) return;
+    Object.entries(fxObj).forEach(([k, v]) => {
+      if (out[k] !== undefined) out[k] = +(out[k] + v * mult).toFixed(4);
+    });
+  };
+  addFx(cls.starterFx, 1);
+  Object.entries(st.skills || {}).forEach(([nid, rk]) => {
+    const r = Math.max(0, Number(rk) || 0);
+    if (r <= 0) return;
+    const node = SKILL_NODE_INDEX[nid];
+    if (!node || node.classId !== cls.id) return;
+    addFx(node.fx, Math.min(node.max, r));
+  });
+  return out;
+}
+
+function isForkBlocked(nodeId, st = S) {
+  const node = SKILL_NODE_INDEX[nodeId];
+  if (!node || !node.fork) return null;
+  for (const [otherId, rk] of Object.entries(st?.skills || {})) {
+    if (otherId === nodeId || (Number(rk) || 0) <= 0) continue;
+    const o = SKILL_NODE_INDEX[otherId];
+    if (o && o.classId === node.classId && o.fork === node.fork) return o;
+  }
+  return null;
+}
+
+function canInvestSkillNode(nodeId, st = S) {
+  const node = SKILL_NODE_INDEX[nodeId];
+  if (!node || node.classId !== st?.shopClass) return { ok: false, reason: "Wrong shop class." };
+  const cur = Number(st.skills?.[nodeId]) || 0;
+  if (cur >= node.max) return { ok: false, reason: "Already at Max Rank!" };
+  if (getSkillPointsAvailable(st) <= 0) return { ok: false, reason: "No Skill Points available — earn Rep or Milestones!" };
+  const spentTotal = getSkillPointsSpent(st);
+  if (spentTotal < node.reqPts) return { ok: false, reason: `Requires ${node.reqPts} pts spent in tree (have ${spentTotal}).` };
+  if (node.parentId && (Number(st.skills?.[node.parentId]) || 0) < 1) {
+    const par = SKILL_NODE_INDEX[node.parentId];
+    return { ok: false, reason: `Invest 1 pt in ${par ? par.name : "parent skill"} first.` };
+  }
+  const blockedBy = isForkBlocked(nodeId, st);
+  if (blockedBy) return { ok: false, reason: `Exclusive choice: already chose ${blockedBy.name}.` };
+  return { ok: true };
+}
+
+function canRefundSkillNode(nodeId, st = S) {
+  const node = SKILL_NODE_INDEX[nodeId];
+  if (!node || node.classId !== st?.shopClass) return { ok: false, reason: "Invalid node." };
+  const cur = Number(st.skills?.[nodeId]) || 0;
+  if (cur <= 0) return { ok: false, reason: "Not invested yet." };
+  if (cur === 1 && node.kind === "prim") {
+    for (const [oid, rk] of Object.entries(st.skills || {})) {
+      if ((Number(rk) || 0) > 0 && SKILL_NODE_INDEX[oid]?.parentId === nodeId) {
+        return { ok: false, reason: `Refund ${SKILL_NODE_INDEX[oid].name} first.` };
+      }
+    }
+  }
+  const simSkills = { ...(st.skills || {}), [nodeId]: cur - 1 };
+  const cls = SHOP_CLASS_BY_ID[st.shopClass];
+  for (const cl of cls.clusters) {
+    if (cl.idx <= node.clusterIdx) continue;
+    const hasInCl = Object.entries(simSkills).some(([oid, rk]) => (Number(rk) || 0) > 0 && SKILL_NODE_INDEX[oid]?.clusterIdx === cl.idx);
+    if (hasInCl) {
+      const ptsBelow = Object.entries(simSkills).reduce((acc, [oid, rk]) => {
+        const n = SKILL_NODE_INDEX[oid];
+        return acc + ((Number(rk) || 0) > 0 && n && n.classId === cls.id && n.clusterIdx < cl.idx ? Number(rk) : 0);
+      }, 0);
+      if (ptsBelow < cl.reqPts) {
+        return { ok: false, reason: `Needed to keep Cluster ${cl.idx} (${cl.name}) unlocked.` };
+      }
+    }
+  }
+  const free = (st.repLevel || 1) <= 4;
+  const cost = free ? 0 : 20;
+  if (!free && st.cash < cost) return { ok: false, reason: `Need ${fmtMoney(cost)} to refund.` };
+  return { ok: true, cost };
+}
+
+function investSkillNode(nodeId) {
+  const chk = canInvestSkillNode(nodeId, S);
+  if (!chk.ok) return showToast(chk.reason);
+  if (!S.skills) S.skills = {};
+  S.skills[nodeId] = (Number(S.skills[nodeId]) || 0) + 1;
+  const node = SKILL_NODE_INDEX[nodeId];
+  UI.skillSelectedId = nodeId;
+  saveState();
+  if (activeTutStep(S) === 5) {
+    completeTutorialStep(5, `🌳 Unlocked ${node.name}! Every Rep Level & Milestone gives +1 Skill Point!`);
+    return;
+  }
+  renderAll();
+  showToast(`🌳 ${node.icon} ${node.name} Rank ${S.skills[nodeId]}/${node.max}!`);
+}
+
+function refundSkillNode(nodeId) {
+  const chk = canRefundSkillNode(nodeId, S);
+  if (!chk.ok) return showToast(chk.reason);
+  if (chk.cost > 0) S.cash = +(S.cash - chk.cost).toFixed(2);
+  S.skills[nodeId] = Math.max(0, (Number(S.skills[nodeId]) || 0) - 1);
+  if (S.skills[nodeId] <= 0) delete S.skills[nodeId];
+  saveState();
+  renderAll();
+  showToast(chk.cost > 0 ? `↩ Refunded 1 Skill Point (-${fmtMoney(chk.cost)}).` : "↩ Refunded 1 Skill Point (Free through Rep Lv.4!).");
+}
+
+function resetAllSkillPoints() {
+  const spent = getSkillPointsSpent(S);
+  if (spent <= 0) return showToast("No Skill Points spent yet!");
+  const free = (S.repLevel || 1) <= 4;
+  const cost = free ? 0 : 250;
+  if (!free && S.cash < cost) return showToast(`Need ${fmtMoney(cost)} for a Full Tree Reset.`);
+  if (!confirm(free ? `Reset all ${spent} Skill Points for FREE (free through Rep Lv.4)?` : `Reset all ${spent} Skill Points for ${fmtMoney(cost)}?`)) return;
+  if (cost > 0) S.cash = +(S.cash - cost).toFixed(2);
+  S.skills = {};
+  saveState();
+  renderAll();
+  showToast(`🔄 Reset all ${spent} Skill Points!`);
+}
+
+function openClassRebrandModal(isFirstMigration = false) {
+  let pickId = S.shopClass || "cozy_local";
+  const cdLeft = isFirstMigration ? 0 : Math.max(0, REBRAND_COOLDOWN - ((S.day || 1) - (S.lastRebrandDay || -99)));
+  const render = () => {
+    const cur = SHOP_CLASS_BY_ID[pickId] || SHOP_CLASSES[0];
+    document.getElementById("modal-root").innerHTML = `
+      <div class="modal-backdrop" ${isFirstMigration ? "" : 'onclick="if(event.target===this)closeModal()"'}>
+        <div class="modal">
+          <div class="card-hd" style="margin-bottom:6px;">
+            <div>
+              <div class="modal-title" style="font-size:17px;margin:0;">${isFirstMigration ? "🌳 Welcome to v4.0 — Choose Your Shop Class!" : "🔄 Grand Rebrand (Switch Class)"}</div>
+              <div class="card-sub">${isFirstMigration ? "Existing saves keep 100% of their licenses, inventory & earn retroactive Skill Points!" : `Switch Shop Class & refund all Skill Points (keeps all unlocked licenses! Cost: ${fmtMoney(REBRAND_COST)}).`}</div>
+            </div>
+            ${isFirstMigration ? "" : '<button class="btn xs" onclick="closeModal()">✕</button>'}
+          </div>
+          <div class="class-grid">
+            ${SHOP_CLASSES.map(c => `
+              <button class="class-card ${pickId===c.id?'active':''}" onclick="window._pickRebrand('${c.id}')">
+                <div style="font-weight:900;font-size:13px;">${c.icon} ${esc(c.name)}</div>
+                <div style="font-size:10px;color:var(--muted);margin-top:2px;line-height:1.25;">${esc(c.tag)}</div>
+              </button>
+            `).join("")}
+          </div>
+          <div class="stat-box" style="margin-bottom:10px;border-left:4px solid ${cur.color};">
+            <div style="font-weight:900;font-size:13px;">${cur.icon} ${esc(cur.name)} — Starter Perk</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">${esc(cur.starterDesc)}</div>
+            <div style="font-size:10.5px;font-weight:800;margin-top:5px;color:var(--accent);">👑 Capstones: ${cur.clusters[5].capstones.map(k => k.name).join(" · ")}</div>
+          </div>
+          ${!isFirstMigration && cdLeft > 0 ? `<div class="badge red" style="margin-bottom:8px;">⏳ Cooldown: ${cdLeft} more shift${cdLeft>1?"s":""}</div>` : ""}
+          <div class="btn-row">
+            ${isFirstMigration ? "" : '<button class="btn sm" onclick="closeModal()">Cancel</button>'}
+            <button class="btn sm primary" onclick="window._confirmRebrand()" ${!isFirstMigration && (cdLeft > 0 || S.cash < REBRAND_COST || pickId === S.shopClass) ? "disabled" : ""}>
+              ${isFirstMigration ? `🌳 Lock In ${cur.name}` : pickId === S.shopClass ? "Current Class" : `Rebrand (${fmtMoney(REBRAND_COST)})`}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+  window._pickRebrand = (id) => { pickId = id; render(); };
+  window._confirmRebrand = () => {
+    if (!isFirstMigration) {
+      if (cdLeft > 0) return showToast(`Grand Rebrand available in ${cdLeft} shifts.`);
+      if (S.cash < REBRAND_COST) return showToast(`Need ${fmtMoney(REBRAND_COST)} cash.`);
+      S.cash = +(S.cash - REBRAND_COST).toFixed(2);
+      S.lastRebrandDay = S.day || 1;
+    }
+    S.shopClass = pickId;
+    S.skills = {};
+    const cObj = SHOP_CLASS_BY_ID[pickId];
+    if (cObj && Array.isArray(cObj.starterLic)) {
+      if (!S.licenses) S.licenses = {};
+      cObj.starterLic.forEach(lid => { S.licenses[lid] = true; });
+    }
+    checkSkillMilestones(S, true);
+    UI.skillCluster = 1;
+    UI.skillSelectedId = cObj?.clusters?.[0]?.nodes?.[0]?.id || null;
+    saveState();
+    closeModal();
+    renderAll();
+    showToast(`${cObj.icon} Shop Class set to ${cObj.name}! You have ${getSkillPointsAvailable(S)} Skill Points ready!`);
+  };
+  render();
+}
+
+function applyClassStarterSetup(st, classId) {
+  const cls = SHOP_CLASS_BY_ID[classId] || SHOP_CLASS_BY_ID.cozy_local;
+  st.shopClass = cls.id;
+  st.skills = {};
+  st.skillMilestones = [];
+  st.playEvent = cls.defaultEvent || "pk_league";
+  st.licenses = { tcg_packs: false, bundles: false, bg: false, rpg: false, boxes: false, oop: false, premier: false };
+  (cls.starterLic || ["tcg_packs"]).forEach(lid => { st.licenses[lid] = true; });
+  const starter = pickInitialStock(cls.id);
+  st.shelf = {};
+  st.backroom = starter.backroom;
+  st.grid = makeStarterGridForState(st);
+  distributeShelfPoolIntoGrid(st, starter.shelf);
+  UI.distGame = cls.id === "bg_cafe" ? "bg" : cls.id === "rpg_tavern" ? "rpg" : "pokemon";
+  UI.skillCluster = 1;
+  UI.skillSelectedId = cls.clusters?.[0]?.nodes?.[0]?.id || null;
+}
+
+function renderSkillTreeTab() {
+  const cls = getShopClassObj(S);
+  const avail = getSkillPointsAvailable(S);
+  const spent = getSkillPointsSpent(S);
+  const totalEarned = getTotalSkillPointsEarned(S);
+  const viewMode = UI.skillView || "focus";
+  const curClIdx = Math.max(1, Math.min(6, UI.skillCluster || 1));
+  const curCl = cls.clusters[curClIdx - 1];
+  const repNeed = S.repLevel === 1 ? 80 : S.repLevel * 120;
+  const repPct = Math.min(100, Math.round(((S.rep || 0) / repNeed) * 100));
+
+  let selId = UI.skillSelectedId;
+  if (!selId || SKILL_NODE_INDEX[selId]?.classId !== cls.id) {
+    selId = curCl.nodes ? curCl.nodes[0].id : curCl.capstones[0].id;
+    UI.skillSelectedId = selId;
+  }
+  const selNode = SKILL_NODE_INDEX[selId];
+  const tutStep5 = activeTutStep(S) === 5;
+
+  const jumpBarHtml = `
+    <div class="sk-jumpbar">
+      ${cls.clusters.map(cl => {
+        const unl = spent >= cl.reqPts;
+        const clSpent = (cl.nodes ? cl.nodes.reduce((a, pr) => a + (S.skills?.[pr.id] || 0) + pr.subs.reduce((b, sb) => b + (S.skills?.[sb.id] || 0), 0), 0)
+          : cl.capstones.reduce((a, kp) => a + (S.skills?.[kp.id] || 0), 0));
+        return `
+          <button class="sk-jbtn ${viewMode==='focus' && curClIdx===cl.idx?'active':''} ${unl?'unlocked':'locked'}" ${tutStep5 && cl.idx===1 ? 'data-tut="allow"' : ""} onclick="UI.skillView='focus';UI.skillCluster=${cl.idx};UI.skillSelectedId='${cl.nodes ? cl.nodes[0].id : cl.capstones[0].id}';renderMain()">
+            <span>${cl.short}</span>
+            <span style="font-size:8.5px;opacity:0.8;">${unl ? (clSpent > 0 ? `${clSpent} pts` : "Open") : `🔒${cl.reqPts}`}</span>
+          </button>
+        `;
+      }).join("")}
+    </div>
+  `;
+
+  let bodyHtml = "";
+  if (viewMode === "focus") {
+    const clUnlocked = spent >= curCl.reqPts;
+    const renderNodeBtn = (n, kindCls, isFirstTut = false) => {
+      const rk = Number(S.skills?.[n.id]) || 0;
+      const isMax = rk >= n.max;
+      const isSel = selId === n.id;
+      const blockedFork = isForkBlocked(n.id, S);
+      const parOk = !n.parentId || (Number(S.skills?.[n.parentId]) || 0) >= 1;
+      const isLocked = !clUnlocked || !parOk;
+      let clsStr = `sk-node ${kindCls}`;
+      if (isMax) clsStr += " maxed";
+      else if (rk > 0) clsStr += " invested";
+      if (blockedFork) clsStr += " blocked-fork";
+      else if (isLocked) clsStr += " locked";
+      if (isSel) clsStr += " selected";
+      return `
+        <button class="${clsStr}" ${isFirstTut ? 'data-tut="spot"' : tutStep5 ? 'data-tut="allow"' : ""} onclick="UI.skillSelectedId='${n.id}';renderMain()">
+          <span class="sk-rk">${rk}/${n.max}</span>
+          <span class="sk-ico">${n.icon}</span>
+          <span class="sk-lbl">${esc(n.name)}</span>
+          ${n.fork && kindCls !== "cap" ? '<span class="sk-fork-tag">OR</span>' : ""}
+        </button>
+      `;
+    };
+
+    if (curCl.nodes) {
+      const spineLit = clUnlocked ? cls.color : "var(--border)";
+      bodyHtml = `
+        <div class="sk-canvas-wrap">
+          <svg class="sk-svg-bg" viewBox="0 0 360 270" preserveAspectRatio="none">
+            <line x1="180" y1="18" x2="180" y2="255" stroke="${spineLit}" stroke-width="4" stroke-opacity="0.45" stroke-dasharray="${clUnlocked ? '' : '6 4'}" />
+            ${[62, 142, 222].map((cy, idx) => {
+              const pr = curCl.nodes[idx];
+              const prLit = (Number(S.skills?.[pr.id]) || 0) > 0;
+              const s0Lit = (Number(S.skills?.[pr.subs[0].id]) || 0) > 0;
+              const s1Lit = (Number(S.skills?.[pr.subs[1].id]) || 0) > 0;
+              return `
+                <line x1="65" y1="${cy}" x2="180" y2="${cy}" stroke="${s0Lit ? cls.color : prLit ? 'var(--accent)' : 'var(--border)'}" stroke-width="${s0Lit ? 3.5 : 2}" stroke-opacity="${prLit ? 0.85 : 0.4}" />
+                <line x1="180" y1="${cy}" x2="295" y2="${cy}" stroke="${s1Lit ? cls.color : prLit ? 'var(--accent)' : 'var(--border)'}" stroke-width="${s1Lit ? 3.5 : 2}" stroke-opacity="${prLit ? 0.85 : 0.4}" />
+              `;
+            }).join("")}
+          </svg>
+          <div class="sk-cluster-hd">
+            <div style="font-weight:900;font-size:13px;">Cluster ${curCl.idx}: ${esc(curCl.name)}</div>
+            <span class="badge ${clUnlocked ? 'green' : 'amber'}">${clUnlocked ? "Unlocked ✓" : `🔒 Needs ${curCl.reqPts} pts spent (${spent}/${curCl.reqPts})`}</span>
+          </div>
+          ${curCl.nodes.map((pr, idx) => `
+            <div class="sk-row">
+              ${renderNodeBtn(pr.subs[0], pr.subs[0].fork ? "sub fork" : "sub", false)}
+              ${renderNodeBtn(pr, "prim", tutStep5 && curCl.idx === 1 && idx === 0)}
+              ${renderNodeBtn(pr.subs[1], pr.subs[1].fork ? "sub fork" : "sub", false)}
+            </div>
+          `).join("")}
+          <div style="text-align:center;font-size:10.5px;color:var(--muted);margin-top:6px;position:relative;z-index:2;">
+            Square = Primary (0/3) · Circle = Sub-Skill · Dashed = Pick 1 Fork
+          </div>
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div class="sk-canvas-wrap" style="border-color:#ca8a04;">
+          <div class="sk-cluster-hd">
+            <div style="font-weight:900;font-size:13.5px;">👑 Cluster 6: Capstone Keystones</div>
+            <span class="badge ${clUnlocked ? 'amber' : ''}">${clUnlocked ? "Pick 1 of 3!" : `🔒 Needs ${curCl.reqPts} pts (${spent}/${curCl.reqPts})`}</span>
+          </div>
+          <div class="sk-cap-grid">
+            ${curCl.capstones.map(kp => renderNodeBtn(kp, "cap", false)).join("")}
+          </div>
+          <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:9px;position:relative;z-index:2;">
+            Choose 1 signature Keystone to define your endgame flagship! (Refund anytime to try another.)
+          </div>
+        </div>
+      `;
+    }
+  } else if (viewMode === "map") {
+    bodyHtml = `
+      <div class="sk-map-scroll">
+        ${cls.clusters.map(cl => {
+          const unl = spent >= cl.reqPts;
+          return `
+            <div class="sk-map-band ${unl ? '' : 'locked'}">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;">
+                <span>Cluster ${cl.idx} · ${esc(cl.name)}</span>
+                <span class="badge ${unl ? 'green' : ''}">${unl ? "Open" : `🔒 ${cl.reqPts} pts`}</span>
+              </div>
+              ${cl.nodes ? `
+                <div class="sk-mini-row">
+                  ${cl.nodes.map(pr => {
+                    const prk = Number(S.skills?.[pr.id]) || 0;
+                    const pCls = `sk-dot ${prk>=pr.max?'maxed':prk>0?'invested':''} ${selId===pr.id?'selected':''}`;
+                    return `
+                      <div class="sk-mini-col">
+                        <button class="${pCls}" onclick="UI.skillCluster=${cl.idx};UI.skillSelectedId='${pr.id}';renderMain()" title="${esc(pr.name)}">
+                          ${pr.icon}<span class="sk-dot-rk">${prk}/${pr.max}</span>
+                        </button>
+                        <div class="sk-mini-subs">
+                          ${pr.subs.map(sb => {
+                            const srk = Number(S.skills?.[sb.id]) || 0;
+                            const sCls = `sk-dot sub ${srk>=sb.max?'maxed':srk>0?'invested':''} ${selId===sb.id?'selected':''}`;
+                            return `<button class="${sCls}" onclick="UI.skillCluster=${cl.idx};UI.skillSelectedId='${sb.id}';renderMain()" title="${esc(sb.name)}">${sb.icon}<span class="sk-dot-rk">${srk}</span></button>`;
+                          }).join("")}
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              ` : `
+                <div style="display:flex;justify-content:space-around;margin-top:8px;">
+                  ${cl.capstones.map(kp => {
+                    const krk = Number(S.skills?.[kp.id]) || 0;
+                    const kCls = `sk-dot cap ${krk>0?'maxed':''} ${selId===kp.id?'selected':''}`;
+                    return `<button class="${kCls}" onclick="UI.skillCluster=6;UI.skillSelectedId='${kp.id}';renderMain()" title="${esc(kp.name)}">${kp.icon}<span class="sk-dot-rk">${krk}/1</span></button>`;
+                  }).join("")}
+                </div>
+              `}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  } else {
+    const investedList = Object.entries(S.skills || {}).filter(([id, r]) => r > 0 && SKILL_NODE_INDEX[id]?.classId === cls.id);
+    bodyHtml = `
+      <div class="card">
+        <div class="card-title" style="margin-bottom:6px;">📋 Active Build Perks (${investedList.length} Skills)</div>
+        <div class="stat-box" style="margin-bottom:8px;border-left:4px solid ${cls.color};">
+          <div style="font-weight:900;font-size:12.5px;">${cls.icon} ${esc(cls.name)} Starter Passive</div>
+          <div class="list-meta" style="margin-top:2px;">${esc(cls.starterDesc)}</div>
+        </div>
+        ${investedList.length ? investedList.map(([nid, rk]) => {
+          const n = SKILL_NODE_INDEX[nid];
+          return `
+            <div class="list-row" style="padding:6px 0;">
+              <div class="list-left">
+                <div style="font-weight:800;font-size:12.5px;">${n.icon} ${esc(n.name)} <span class="badge green">Rk ${rk}/${n.max}</span></div>
+                <div class="list-meta">${esc(n.desc)}</div>
+              </div>
+              <button class="btn xs" onclick="UI.skillView='focus';UI.skillCluster=${n.clusterIdx};UI.skillSelectedId='${nid}';renderMain()">View</button>
+            </div>
+          `;
+        }).join("") : `<div class="list-meta">Tap any node in 🔍 Focus or 🗺️ Full Map to start building your tree!</div>`}
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:6px;">🏅 Bonus Skill Point Milestones (${(S.skillMilestones||[]).length}/${SKILL_MILESTONES.length})</div>
+        <div class="grid2">
+          ${SKILL_MILESTONES.map(m => {
+            const ok = (S.skillMilestones || []).includes(m.id);
+            return `
+              <div class="stat-box" style="padding:7px 8px;opacity:${ok?1:0.55};border-color:${ok?'var(--accent)':'var(--border)'};">
+                <div style="font-weight:800;font-size:11.5px;">${m.icon} ${esc(m.name)}</div>
+                <div style="font-size:10px;color:${ok?'var(--accent)':'var(--muted)'};font-weight:700;">${ok ? "✅ +1 Skill Pt Earned" : "+1 Skill Pt"}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  let drawerHtml = "";
+  if (selNode && viewMode !== "list") {
+    const rk = Number(S.skills?.[selNode.id]) || 0;
+    const invChk = canInvestSkillNode(selNode.id, S);
+    const refChk = canRefundSkillNode(selNode.id, S);
+    const blockedBy = isForkBlocked(selNode.id, S);
+    const kindLbl = selNode.kind === "cap" ? "👑 Capstone (Pick 1)" : selNode.kind === "fork" ? "◇ Exclusive Fork" : selNode.kind === "sub" ? "◯ Sub-Skill" : "■ Primary Skill";
+    drawerHtml = `
+      <div class="sk-drawer">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:5px;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:900;font-size:14px;">${selNode.icon} ${esc(selNode.name)} <span class="badge ${rk>=selNode.max?'amber':rk>0?'green':''}">Rank ${rk}/${selNode.max}</span></div>
+            <div style="font-size:10.5px;color:var(--muted);font-weight:700;">${kindLbl} · Cluster ${selNode.clusterIdx}${selNode.parentId ? ` · Requires ${SKILL_NODE_INDEX[selNode.parentId]?.name}` : ""}</div>
+          </div>
+          ${rk > 0 ? `<button class="btn xs" onclick="refundSkillNode('${selNode.id}')" ${refChk.ok ? "" : "disabled"} title="${esc(refChk.reason || 'Refund 1 point')}">↩ ${refChk.cost > 0 ? `$${refChk.cost}` : "Free"}</button>` : ""}
+        </div>
+        <div style="font-size:12px;margin-bottom:8px;line-height:1.35;">${esc(selNode.desc)}</div>
+        ${blockedBy ? `<div style="font-size:11px;color:var(--danger);font-weight:800;margin-bottom:6px;">⛔ Locked — you chose ${esc(blockedBy.name)} in this fork (refund it to switch).</div>` : ""}
+        <div class="btn-row">
+          <button class="btn sm primary" ${tutStep5 && invChk.ok ? 'data-tut="spot"' : ""} onclick="investSkillNode('${selNode.id}')" ${invChk.ok ? "" : "disabled"}>
+            ${rk >= selNode.max ? "🌟 Max Rank Reached" : invChk.ok ? `🌳 Invest 1 Point (${avail} left)` : esc(invChk.reason)}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="card" style="border-top:4px solid ${cls.color};padding:11px 12px;">
+      <div class="card-hd" style="margin-bottom:5px;">
+        <div>
+          <div class="card-title">${cls.icon} ${esc(cls.name)} Skill Tree</div>
+          <div class="card-sub">${esc(cls.tag)} · 48-Node Class Tree</div>
+        </div>
+        <span class="badge ${avail > 0 ? 'amber' : 'green'}" style="font-size:12px;">🌳 ${avail} Pt${avail === 1 ? "" : "s"}</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);font-weight:700;display:flex;justify-content:space-between;gap:6px;">
+        <span>⭐ Rep Lv.${S.repLevel} (${S.rep}/${repNeed} -> +1 Pt at Lv.${S.repLevel + 1})</span>
+        <span>Spent: <b>${spent}/${totalEarned}</b></span>
+      </div>
+      <div class="prog-bar" style="margin-bottom:8px;"><div class="prog-fill" style="width:${repPct}%;background:${cls.color};"></div></div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
+        <div style="display:flex;gap:4px;">
+          <button class="btn xs ${viewMode==='focus'?'primary':''}" ${tutStep5 ? 'data-tut="allow"' : ""} onclick="UI.skillView='focus';renderMain()">🔍 Focus</button>
+          <button class="btn xs ${viewMode==='map'?'primary':''}" ${tutStep5 ? 'data-tut="allow"' : ""} onclick="UI.skillView='map';renderMain()">🗺️ Full Map</button>
+          <button class="btn xs ${viewMode==='list'?'primary':''}" ${tutStep5 ? 'data-tut="allow"' : ""} onclick="UI.skillView='list';renderMain()">📋 Perks</button>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button class="btn xs" onclick="resetAllSkillPoints()" ${spent <= 0 ? "disabled" : ""}>🔄 Reset${(S.repLevel||1)<=4?" (Free)":" ($250)"}</button>
+          <button class="btn xs amber" onclick="openClassRebrandModal(false)">🎭 Rebrand</button>
+        </div>
+      </div>
+    </div>
+
+    ${viewMode !== "list" ? jumpBarHtml : ""}
+    ${bodyHtml}
+    ${drawerHtml}
+  `;
+}
 
 // =====================================================================
 // HISTORICAL DESIGNER BOARD GAMES, TTRPGs & ACCESSORIES CATALOG (v3.4)
@@ -2560,7 +3247,9 @@ function getCustomerDrawSummary() {
   const ad = getActiveAdBonus();
   const wh = getActiveWallHype();
   const rp = getActiveReleaseParty();
-  const regs = Math.min(MAX_COMMUNITY_REGS, Number(S?.communityRegs) || 0);
+  const skD = getSkillBonuses(S);
+  const maxRegs = MAX_COMMUNITY_REGS + Math.round(skD.maxRegularsBonus || 0);
+  const regs = Math.min(maxRegs, Number(S?.communityRegs) || 0);
   const bulkToday = (S?.bulkNightUsedDay === S?.day);
   const loyaltyOn = !!S?.loyaltyOn;
 
@@ -2607,11 +3296,14 @@ function startAdCampaign(tierId) {
   if (!S.settings.sandboxAll && (S.repLevel || 1) < tier.minRep && nw < tier.minNw) {
     return showToast(tier.minNw < 900000 ? `Unlocks at Rep Lv.${tier.minRep} or ${fmtShort(tier.minNw)} Net Worth!` : `Unlocks at Rep Lv.${tier.minRep}!`);
   }
-  if (S.cash < tier.cost) return showToast(`Need ${fmtMoney(tier.cost)} cash for ${info.name}.`);
-  S.cash = +(S.cash - tier.cost).toFixed(2);
+  const skAd = getSkillBonuses(S);
+  const adCost = Math.max(25, Math.round(tier.cost * (1 - Math.min(0.45, skAd.adCostDisc || 0))));
+  const adDays = tier.days + Math.round(skAd.adDurationBonus || 0);
+  if (S.cash < adCost) return showToast(`Need ${fmtMoney(adCost)} cash for ${info.name}.`);
+  S.cash = +(S.cash - adCost).toFixed(2);
   S.adCampaign = {
     id: tier.id, name: info.name, icon: info.icon,
-    daysLeft: tier.days, totalDays: tier.days
+    daysLeft: adDays, totalDays: adDays
   };
   addRep(10);
   saveState();
@@ -2654,7 +3346,7 @@ function postCardToWallOfHits(cardObj, grade = null, keyTag = "") {
     cardName: cardObj.name,
     val,
     grade: grade || null,
-    daysLeft: 2
+    daysLeft: 2 + Math.round(getSkillBonuses(S).wallHypeDays || 0)
   };
   addRep(8);
   saveState();
@@ -2761,9 +3453,11 @@ function hostPrereleaseEvent(setId) {
   const entry = cal.prereleases.find(x => x.set.id === setId);
   if (!entry) return showToast(`Pre-Releases only run within ${cal.preWin} days before a set's street date!`);
   if (entry.hosted) return showToast(`You already hosted the ${entry.set.short} Pre-Release!`);
-  if (S.cash < PRERELEASE_FEE) return showToast(`Need ${fmtMoney(PRERELEASE_FEE)} cash for Pre-Release Kits & setup.`);
+  const skPre = getSkillBonuses(S);
+  const preFee = Math.max(40, Math.round(PRERELEASE_FEE - (skPre.eventFeeDisc || 0)));
+  if (S.cash < preFee) return showToast(`Need ${fmtMoney(preFee)} cash for Pre-Release Kits & setup.`);
   const set = entry.set;
-  S.cash = +(S.cash - PRERELEASE_FEE).toFixed(2);
+  S.cash = +(S.cash - preFee).toFixed(2);
   if (!S.hostedEvents) S.hostedEvents = { prerelease: [], release: [] };
   if (!S.hostedEvents.prerelease.includes(set.id)) S.hostedEvents.prerelease.push(set.id);
   if (!Array.isArray(S.earlyAccessSets)) S.earlyAccessSets = [];
@@ -2773,7 +3467,7 @@ function hostPrereleaseEvent(setId) {
   };
   if (!Array.isArray(S.pendingPrizes)) S.pendingPrizes = [];
   S.pendingPrizes.push({
-    uid: uid(), setId: set.id, count: 2,
+    uid: uid(), setId: set.id, count: 2 + Math.round(skPre.extraPreRelPack || 0),
     label: `🎟️ ${set.short} Pre-Release Preview Kit`
   });
   addRep(28);
@@ -2790,9 +3484,11 @@ function hostReleaseParty(setId) {
   const entry = cal.releases.find(x => x.set.id === setId);
   if (!entry) return showToast("Release Events can only run within 1 month of a set's launch date!");
   if (entry.hosted) return showToast(`You already hosted the ${entry.set.short} Release Event!`);
-  if (S.cash < RELEASE_PARTY_FEE) return showToast(`Need ${fmtMoney(RELEASE_PARTY_FEE)} cash for pizza, promos & setup.`);
+  const skRel = getSkillBonuses(S);
+  const relFee = Math.max(40, Math.round(RELEASE_PARTY_FEE - (skRel.eventFeeDisc || 0)));
+  if (S.cash < relFee) return showToast(`Need ${fmtMoney(relFee)} cash for pizza, promos & setup.`);
   const set = entry.set;
-  S.cash = +(S.cash - RELEASE_PARTY_FEE).toFixed(2);
+  S.cash = +(S.cash - relFee).toFixed(2);
   if (!S.hostedEvents) S.hostedEvents = { prerelease: [], release: [] };
   if (!S.hostedEvents.release.includes(set.id)) S.hostedEvents.release.push(set.id);
   S.releaseParty = {
@@ -2826,7 +3522,8 @@ function hostBulkLearnToPlayNight() {
   S.bulkCount -= needCards;
   S.bulkNightUsedDay = S.day;
   const prevRegs = Number(S.communityRegs) || 0;
-  const gainedReg = prevRegs < MAX_COMMUNITY_REGS;
+  const maxRegsNow = MAX_COMMUNITY_REGS + Math.round(getSkillBonuses(S).maxRegularsBonus || 0);
+  const gainedReg = prevRegs < maxRegsNow;
   if (gainedReg) S.communityRegs = prevRegs + 1;
   addRep(18);
   saveState();
@@ -3289,7 +3986,8 @@ function canFixtureHoldSku(def, sku) {
 
 function getSlotMaxQtyForSku(def, sku) {
   if (!def || !sku) return 0;
-  const sp = def.slotSpace || 14;
+  const sk = typeof getSkillBonuses === "function" ? getSkillBonuses(S) : null;
+  const sp = (def.slotSpace || 14) + (sk?.slotSpaceBonus || 0);
   return Math.max(1, Math.floor(sp / getSkuUnitSize(sku)));
 }
 
@@ -4456,7 +5154,8 @@ function evaluateTabletopCuration(st = S, reachableUids = null) {
 
     // Per-shelf section bonuses: +12% demand per matching themed shelf (cap +36%), +2 Vibe each (cap +6)
     Object.entries(b.themeSectionCounts).forEach(([gn, cnt]) => {
-      out.themeDemandBoosts[gn] = +(Math.min(0.36, cnt * 0.12)).toFixed(2);
+      const thMult = 1 + (getSkillBonuses(st).themedShelfMult || 0);
+      out.themeDemandBoosts[gn] = +(Math.min(0.55, cnt * 0.12 * thMult)).toFixed(2);
     });
     const sectionVibe = Math.min(6, b.themedShelfCount * 2);
 
@@ -4476,7 +5175,8 @@ function evaluateTabletopCuration(st = S, reachableUids = null) {
       out.tier = isMaster ? 2 : 1;
       out.icon = tm.icon;
       out.label = isMaster ? `Master ${topGenre}` : `${topGenre} Specialist`;
-      out.demandMult = isMaster ? 1.30 : 1.18;
+      const c3 = getSkillBonuses(st).curationTier3 ? 0.12 : 0;
+      out.demandMult = (isMaster ? 1.30 : 1.18) + c3;
       out.markupMult = isMaster ? 1.20 : 1.12;
       out.accBonus = isMaster ? 0.20 : 0.12;
       out.repBonus = isMaster ? 2 : 1;
@@ -4489,7 +5189,7 @@ function evaluateTabletopCuration(st = S, reachableUids = null) {
       out.tier = isFull ? 2 : 1;
       out.icon = "🌈";
       out.label = isFull ? `Full-Spectrum (${out.distinctThemes} Themes)` : `Variety Shop (${out.distinctThemes} Themes)`;
-      out.extraDailyCap = isFull ? 2 : 1;
+      out.extraDailyCap = (isFull ? 2 : 1) + (getSkillBonuses(st).curationTier3 ? 2 : 0);
       out.demandMult = isFull ? 1.20 : 1.10;
       out.tableMult = isFull ? 1.15 : 1.08;
       out.trafficMult = isFull ? 1.08 : 1.04;
@@ -4619,14 +5319,15 @@ function getStaffStats(st = S) {
   const clerkMarkup = [1.0, 1.00, 1.05, 1.10, 1.15][rLv];
   const clerkAcc = [0, 0, 0.03, 0.06, 0.10][rLv];
 
+  const sk = getSkillBonuses(st);
   const jordanBaseTrips = [0, 6, 9, 12, 16][jLv];
-  const jordanTrips = jLv > 0 ? jordanBaseTrips + (bk.extraTrips || 0) : 0;
+  const jordanTrips = jLv > 0 ? jordanBaseTrips + (bk.extraTrips || 0) + Math.round(sk.jordanTripsBonus || 0) : 0;
   const jordanThreshold = [0, 0.35, 0.45, 0.50, 0.60][jLv];
-  const jordanAutoBin = jLv >= 3;
+  const jordanAutoBin = jLv >= (sk.earlyAutoBin ? 2 : 3);
 
-  const averyBrowse = [1.0, 1.05, 1.18, 1.32, 1.48][aLv];
-  const averyPrice = [1.0, 1.04, 1.09, 1.14, 1.18][aLv];
-  const averyOnline = [1.0, 1.05, 1.15, 1.28, 1.42][aLv];
+  const averyBrowse = +([1.0, 1.05, 1.18, 1.32, 1.48][aLv] * (1 + (sk.singlesBrowse || 0))).toFixed(3);
+  const averyPrice = +([1.0, 1.04, 1.09, 1.14, 1.18][aLv] * (1 + (sk.singlesPrice || 0))).toFixed(3);
+  const averyOnline = +([1.0, 1.05, 1.15, 1.28, 1.42][aLv] * (1 + (sk.onlineSpeedBonus || 0))).toFixed(3);
 
   const morganTable = [1.0, 1.50, 1.75, 2.00, 2.30][mLv];
   const morganEvent = [1.30, 1.55, 1.65, 1.75, 1.85][mLv];
@@ -4646,7 +5347,9 @@ function getStaffDailyWage(id, st = S) {
   if (lv <= 0) return 0;
   const def = STAFF_LIST.find(x => x.id === id);
   if (!def) return 0;
-  return def.levels?.[lv - 1]?.wage || def.wage;
+  const baseW = def.levels?.[lv - 1]?.wage || def.wage;
+  const disc = Math.min(0.45, getSkillBonuses(st).wageDisc || 0);
+  return Math.max(8, Math.round(baseW * (1 - disc)));
 }
 
 function upgradeStaff(id) {
@@ -4671,7 +5374,8 @@ function upgradeStaff(id) {
 
 function getBulkCardPrice(st = S) {
   const bk = evaluateBackroomAnnex(st);
-  return +(0.20 + (bk.bulkPriceBonus || 0)).toFixed(2);
+  const sk = getSkillBonuses(st);
+  return +(0.20 + (bk.bulkPriceBonus || 0) + (sk.bulkPriceBonus || 0)).toFixed(2);
 }
 
 function getBulkNightCost(st = S) {
@@ -4686,8 +5390,9 @@ function getEconomyGradeDays(st = S) {
 
 function getGradingCost(tier, st = S) {
   const bk = evaluateBackroomAnnex(st);
-  const disc = Math.min(4, (bk.gradingDeskCount || 0) * 2);
-  return (tier === "express" ? 20 : 10) - disc;
+  const sk = getSkillBonuses(st);
+  const disc = Math.min(6, (bk.gradingDeskCount || 0) * 2 + Math.round(sk.gradeFeeDisc || 0));
+  return Math.max(4, (tier === "express" ? 20 : 10) - disc);
 }
 
 function syncGlobalBackroomFromAnnex(st = S) {
@@ -6048,13 +6753,34 @@ function makeStarterGridForState(st) {
   const tableLvs = st?.upgrades?.tables || 0;
   const vaultLvs = st?.upgrades?.vaultClimate || 0;
 
-  const queue = [
-    { id: "counter", rot: 0, pref: "front_left" },
-    { id: "singles_case", rot: 0, pref: "front_right" },
-    { id: "aisle_rack", rot: 0, pref: "mid" },
-    { id: "wall_shelf", rot: 0, pref: "wall" },
-    { id: "back_rack", rot: 0, pref: "back_left" }
-  ];
+  const clsId = st?.shopClass || "cozy_local";
+  let queue;
+  if (clsId === "bg_cafe") {
+    queue = [
+      { id: "counter", rot: 0, pref: "front_left" },
+      { id: "bg_cubby", rot: 0, pref: "mid" },
+      { id: "bg_stand", rot: 0, pref: "front_right" },
+      { id: "acc_spinner", rot: 0, pref: "wall" },
+      { id: "back_rack", rot: 0, pref: "back_left" }
+    ];
+  } else if (clsId === "rpg_tavern") {
+    queue = [
+      { id: "counter", rot: 0, pref: "front_left" },
+      { id: "rpg_bookcase", rot: 0, pref: "mid" },
+      { id: "rpg_stand", rot: 0, pref: "front_right" },
+      { id: "acc_spinner", rot: 0, pref: "wall" },
+      { id: "back_rack", rot: 0, pref: "back_left" }
+    ];
+  } else {
+    queue = [
+      { id: "counter", rot: 0, pref: "front_left" },
+      { id: "singles_case", rot: 0, pref: "front_right" },
+      { id: "aisle_rack", rot: 0, pref: "mid" },
+      { id: "wall_shelf", rot: 0, pref: "wall" },
+      { id: "back_rack", rot: 0, pref: "back_left" }
+    ];
+    if (clsId === "tournament_hall") queue.push({ id: "cmd_pod", rot: 0, pref: "back_right" });
+  }
   // Migrated saves from earlier versions keep a starter play table if past Day 1
   if ((st?.day || 1) > 1 && tableLvs === 0) queue.push({ id: "play_table", rot: 0, pref: "back_right" });
   // Add migrated upgrade fixtures so existing players lose zero capacity!
@@ -6376,7 +7102,8 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     const restockZone = minRestock === Infinity ? "blocked"
       : minRestock <= expressMax ? "express"
       : minRestock <= midMax ? "mid" : "far";
-    const floorTripCost = restockZone === "express" ? 0 : restockZone === "mid" ? 1 : 2;
+    const skFl = typeof getSkillBonuses === "function" ? getSkillBonuses(st) : null;
+    const floorTripCost = (restockZone === "express" || (restockZone === "mid" && skFl?.midZoneExpress)) ? 0 : restockZone === "mid" ? 1 : 2;
     floorZoneByUid[it.uid] = {
       restockDist: minRestock === Infinity ? 99 : minRestock,
       restockZone, floorTripCost,
@@ -6492,8 +7219,9 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
   sZone = Math.min(28, sZone);
 
   // Shelf department bonuses
-  if (pkShelfCnt > 0) pkAura = Math.min(1.50, +(pkAura + Math.min(0.24, pkShelfCnt * 0.12)).toFixed(2));
-  if (mtgShelfCnt > 0) mtgAura = Math.min(1.50, +(mtgAura + Math.min(0.24, mtgShelfCnt * 0.12)).toFixed(2));
+  const sigBoost = 0.12 * (1 + (getSkillBonuses(st).signageBonus || 0));
+  if (pkShelfCnt > 0) pkAura = Math.min(1.55, +(pkAura + Math.min(0.28, pkShelfCnt * sigBoost)).toFixed(2));
+  if (mtgShelfCnt > 0) mtgAura = Math.min(1.55, +(mtgAura + Math.min(0.28, mtgShelfCnt * sigBoost)).toFixed(2));
   if (oopShelfCnt > 0) oopAura = Math.min(1.30, +(oopAura + Math.min(0.24, oopShelfCnt * 0.12)).toFixed(2));
 
   // Front Window Showcase live impact!
@@ -6502,8 +7230,9 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
   if (hasWindowCase && winInfo) {
     const frontFactor = windowFront ? 1.0 : 0.5;
     const rawW = (winInfo.grade === 10 || winInfo.val >= 300) ? 0.22 : winInfo.val >= 100 ? 0.15 : winInfo.val >= 25 ? 0.10 : 0.06;
-    winTrafficBoost = +(1.0 + rawW * frontFactor).toFixed(2);
-    winSinglesBoost = +(0.20 * frontFactor).toFixed(2);
+    const winMult = 1 + (getSkillBonuses(st).windowDrawBonus || 0);
+    winTrafficBoost = +(1.0 + rawW * frontFactor * winMult).toFixed(2);
+    winSinglesBoost = +(0.20 * frontFactor * winMult).toFixed(2);
     winSetId = winInfo.setId;
     winGame = winInfo.game;
     if (!windowFront) tips.push("🪟 Move your Front Window Showcase to the front 2 rows for full 2× street-draw power!");
@@ -6525,7 +7254,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     tips.push("🥤 Place a Soda Cooler within 2 tiles of a Play Table for +12% seat fees!");
   }
 
-  const score = Math.max(15, Math.min(100, sReach + sAisle + sZone + vibePts));
+  const score = Math.max(15, Math.min(100, sReach + sAisle + sZone + vibePts + Math.round(getSkillBonuses(st).flowScoreBonus || 0)));
   const grade = score >= 95 ? "S+" : score >= 88 ? "S" : score >= 78 ? "A" : score >= 65 ? "B" : score >= 50 ? "C" : "D";
   const gradeCls = score >= 88 ? "flow-S" : score >= 78 ? "flow-A" : score >= 65 ? "flow-B" : score >= 50 ? "flow-C" : "flow-D";
 
@@ -7042,7 +7771,7 @@ function getRequiredLicenseForSku(sku) {
   const it = parseSku(sku);
   if (!it) return null;
   if (it.isFlgs) {
-    if (it.game === "acc") return null; // Sleeves & Dice unlocked Day 1!
+    if (it.game === "acc") return null;
     const st = getFlgsItemStatus(it.flgs);
     if (st === "oop") return "oop";
     if (it.game === "bg") return "bg";
@@ -7054,7 +7783,7 @@ function getRequiredLicenseForSku(sku) {
   if (status === "oop") return "oop";
   if (it.packs >= 24) return "boxes";
   if (it.packs > 1) return "bundles";
-  return null; // Loose in-print packs are always unlocked Day 1!
+  return "tcg_packs";
 }
 
 function isSkuLicensed(sku) {
@@ -7063,14 +7792,25 @@ function isSkuLicensed(sku) {
   return hasDistLicense(req);
 }
 
+function getLicenseCost(lic, st = S) {
+  if (!lic) return 0;
+  const disc = Math.min(0.40, getSkillBonuses(st).licenseDisc || 0);
+  return Math.max(40, Math.round(lic.cost * (1 - disc)));
+}
+
 function buyDistLicense(licId) {
   const lic = DIST_LICENSES.find(l => l.id === licId);
   if (!lic) return;
   if (hasDistLicense(licId)) return showToast("License already active!");
-  if ((S.repLevel || 1) < lic.minRep) return showToast(`🔒 Requires Shop Reputation Lv.${lic.minRep}!`);
-  if (S.cash < lic.cost) return showToast(`Need ${fmtMoney(lic.cost)} cash for ${lic.name}.`);
-  S.cash = +(S.cash - lic.cost).toFixed(2);
-  if (!S.licenses) S.licenses = { bundles: false, boxes: false, oop: false, premier: false };
+  if (lic.reqLic && !hasDistLicense(lic.reqLic)) {
+    const reqObj = DIST_LICENSES.find(x => x.id === lic.reqLic);
+    return showToast(`🔒 Unlock ${reqObj ? reqObj.name : lic.reqLic} first!`);
+  }
+  if (!S.settings.sandboxAll && (S.repLevel || 1) < lic.minRep) return showToast(`🔒 Requires Shop Reputation Lv.${lic.minRep}!`);
+  const cost = getLicenseCost(lic, S);
+  if (S.cash < cost) return showToast(`Need ${fmtMoney(cost)} cash for ${lic.name}.`);
+  S.cash = +(S.cash - cost).toFixed(2);
+  if (!S.licenses) S.licenses = { tcg_packs: true, bundles: false, bg: false, rpg: false, boxes: false, oop: false, premier: false };
   S.licenses[licId] = true;
   addRep(lic.repReward || 20);
   saveState();
@@ -7101,8 +7841,10 @@ function getItemLivePrice(sku, applyShopPreset = true) {
       const ageMo = monthsBetween(it.flgs.date, getEffectiveDate());
       if (ageMo >= 0 && ageMo <= 12) m *= 1.15;
     }
+    const skP = getSkillBonuses(S);
+    const skM = it.game === "bg" ? (1 + (skP.bgPriceBonus || 0)) : it.game === "rpg" ? (1 + (skP.rpgPriceBonus || 0)) : 1.0;
     const preset = applyShopPreset ? (S.pricing[it.game] || 1) : 1;
-    return +(it.baseMsrp * m * preset).toFixed(2);
+    return +(it.baseMsrp * m * skM * preset).toFixed(2);
   }
   const status = getSetStatus(it.set);
   const oopM = getSetOopMultiplier(it.set);
@@ -7110,35 +7852,30 @@ function getItemLivePrice(sku, applyShopPreset = true) {
   if (status === "oop" && S.news.some(n => n.target === "oop")) m *= 1.22;
   const metaSet = getSetMetaBoost(it.setId);
   if (metaSet) m *= metaSet.mult;
+  const skT = getSkillBonuses(S);
   const preset = applyShopPreset ? (S.pricing[it.game] || 1) : 1;
-  return +(it.baseMsrp * m * preset).toFixed(2);
+  return +(it.baseMsrp * m * (1 + (skT.tcgPriceBonus || 0)) * preset).toFixed(2);
 }
 
 function getItemWholesale(sku) {
   const it = parseSku(sku);
   if (!it) return 1;
-  const premierMult = hasDistLicense("premier") ? 0.95 : 1.0;
+  const sk = getSkillBonuses(S);
+  const premierMult = (hasDistLicense("premier") ? 0.95 : 1.0) * (1 - Math.min(0.22, sk.wholesaleDisc || 0));
+  const saleMult = S.news.some(n => n.target === "inprint_disc") ? (0.90 - Math.min(0.08, sk.inPrintSaleExtra || 0)) : 1.0;
   if (it.isFlgs) {
     const st = getFlgsItemStatus(it.flgs);
-    if (st === "inprint") {
-      let c = it.baseCost * premierMult;
-      if (S.news.some(n => n.target === "inprint_disc")) c *= 0.90;
-      return +c.toFixed(2);
-    }
+    if (st === "inprint") return +(it.baseCost * premierMult * saleMult).toFixed(2);
     const live = getItemLivePrice(sku, false);
-    return +Math.max(it.baseCost, live * 0.62 * premierMult).toFixed(2);
+    return +Math.max(it.baseCost * 0.85, live * 0.62 * premierMult).toFixed(2);
   }
   const status = getSetStatus(it.set);
   if (status === "inprint") {
-    // Tiered realistic LGS wholesale: 44% loose packs, 52% Bundles/ETBs, 74% 36-pack Boxes, 60% Collector
     const whRatio = it.col ? 0.60 : (it.packs >= 24 ? 0.74 : it.packs > 1 ? 0.52 : 0.44);
-    let c = it.baseMsrp * whRatio * premierMult;
-    if (S.news.some(n => n.target === "inprint_disc")) c *= 0.90;
-    return +c.toFixed(2);
+    return +(it.baseMsrp * whRatio * premierMult * saleMult).toFixed(2);
   }
-  // OOP wholesale tracks secondary-market distributor lots (~62% of live market)
   const live = getItemLivePrice(sku, false);
-  return +Math.max(it.baseCost, live * 0.62 * premierMult).toFixed(2);
+  return +Math.max(it.baseCost * 0.85, live * 0.62 * premierMult).toFixed(2);
 }
 
 // =====================================================================
@@ -7154,16 +7891,44 @@ function pickStartDate() {
   return "1999-01-15";
 }
 
-function pickInitialStock() {
+function pickInitialStock(classId = "cozy_local") {
   const startDate = pickStartDate();
+  const shelf = {};
+  const backroom = {};
+  if (classId === "bg_cafe") {
+    const bgPool = FLGS_CATALOG
+      .filter(x => x.game === "bg" && x.date <= startDate && (!x.oopDate || x.oopDate > startDate))
+      .sort((a, b) => (a.rank || 9999) - (b.rank || 9999))
+      .slice(0, 4);
+    bgPool.forEach((x, i) => {
+      const sk = `bg::${x.id}`;
+      shelf[sk] = i < 2 ? 2 : 1;
+      if (i === 0) backroom[sk] = 1;
+    });
+    shelf["acc::sleeves"] = 6;
+    shelf["acc::deckbox"] = 4;
+    return { shelf, backroom };
+  }
+  if (classId === "rpg_tavern") {
+    const rpgPool = FLGS_CATALOG
+      .filter(x => x.game === "rpg" && x.date <= startDate && (!x.oopDate || x.oopDate > startDate))
+      .sort((a, b) => (a.rank || 9999) - (b.rank || 9999))
+      .slice(0, 4);
+    rpgPool.forEach((x, i) => {
+      const sk = `rpg::${x.id}`;
+      shelf[sk] = 2;
+      if (i === 0) backroom[sk] = 1;
+    });
+    shelf["acc::dice"] = 7;
+    shelf["acc::spindown"] = 4;
+    return { shelf, backroom };
+  }
   const rel = SETS_LIST.filter(s => s.date <= startDate).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   let pkIn = rel.filter(s => s.game === "pokemon").slice(-2);
   if (!pkIn.length) pkIn = SETS_LIST.filter(s => s.game === "pokemon").sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(0, 1);
   let mtgIn = rel.filter(s => s.game === "mtg" && monthsBetween(s.date, startDate) <= 24).slice(-2);
   if (!mtgIn.length) mtgIn = rel.filter(s => s.game === "mtg").slice(-2);
 
-  const shelf = {};
-  const backroom = {};
   pkIn.forEach((s, i) => {
     shelf[makeSku(s.id, "pack")] = pkIn.length === 1 ? 14 : (i === 0 ? 9 : 5);
     if (i === 0) backroom[makeSku(s.id, "pack")] = 2;
@@ -7172,7 +7937,6 @@ function pickInitialStock() {
     shelf[makeSku(s.id, "pack")] = mtgIn.length === 1 ? 14 : (i === 0 ? 9 : 5);
     if (i === 0) backroom[makeSku(s.id, "pack")] = 2;
   });
-  // Day 1 Counter Accessories: Sleeves & Polyhedral Dice!
   shelf["acc::sleeves"] = 6;
   shelf["acc::dice"] = 4;
   return { shelf, backroom };
@@ -7229,7 +7993,11 @@ function defaultState() {
       cubeStops: "always"
     },
     upgrades: { shelves: 0, singlesCase: 0, tables: 0, online: 0, vaultClimate: 0 },
-    licenses: { bundles: false, bg: false, rpg: false, boxes: false, oop: false, premier: false },
+    shopClass: "cozy_local",
+    skills: {},
+    skillMilestones: [],
+    lastRebrandDay: -99,
+    licenses: { tcg_packs: true, bundles: false, bg: false, rpg: false, boxes: false, oop: false, premier: false },
     staff: { clerk: false, stocker: false, singles: false, host: false },
     staffLevels: { clerk: 1, stocker: 1, singles: 1, host: 1 },
     backroomGrid: null,
@@ -7269,7 +8037,7 @@ function defaultState() {
       totalRev: 0, packsRipped: 0, bigHits: 0, gem10s: 0,
       auctionSales: 0, singlesSold: 0, daysWorked: 0,
       draftsPlayed: 0, draftTrophies: 0, draftWins: 0, draftLosses: 0, chaosDrafts: 0,
-      gridExpansions: 0
+      gridExpansions: 0, tabletopSold: 0
     }
   };
   st.grid = makeStarterGridForState(st);
@@ -7332,7 +8100,12 @@ let UI = {
   cubeSearch: "",
   cubeCol: "all",
   cubeBrowserOpen: false,
-  draftSession: null
+  draftSession: null,
+  manageSub: "ops",
+  skillView: "focus",
+  skillCluster: 1,
+  skillSelectedId: null,
+  needsClassMigration: false
 };
 
 function loadState() {
@@ -7349,16 +8122,27 @@ function loadState() {
     merged.upgrades = { ...def.upgrades, ...(parsed.upgrades || {}) };
     if (parsed.licenses && typeof parsed.licenses === "object") {
       merged.licenses = { ...def.licenses, ...parsed.licenses };
+      if (typeof parsed.licenses.tcg_packs === "undefined") merged.licenses.tcg_packs = true;
     } else if ((parsed.day || 1) > 1) {
-      // Smooth migration for pre-v3.2 saves: grant licenses matching existing Rep Level!
       const rl = parsed.repLevel || 1;
       merged.licenses = {
+        tcg_packs: true,
         bundles: rl >= 2,
+        bg: false, rpg: false,
         boxes: rl >= 4 || Object.keys(parsed.shelf || {}).some(k => k.endsWith("::box")),
         oop: rl >= 5,
         premier: rl >= 7
       };
     }
+    if (parsed.shopClass && SHOP_CLASS_BY_ID[parsed.shopClass]) {
+      merged.shopClass = parsed.shopClass;
+    } else {
+      merged.shopClass = "cozy_local";
+      if (parsed.named) UI.needsClassMigration = true;
+    }
+    merged.skills = (parsed.skills && typeof parsed.skills === "object") ? parsed.skills : {};
+    merged.skillMilestones = Array.isArray(parsed.skillMilestones) ? parsed.skillMilestones : [];
+    merged.lastRebrandDay = Number.isFinite(Number(parsed.lastRebrandDay)) ? Number(parsed.lastRebrandDay) : -99;
     merged.staff = { ...def.staff, ...(parsed.staff || {}) };
     merged.staffLevels = { ...def.staffLevels, ...(parsed.staffLevels || {}) };
     merged.skuSalesVel = (parsed.skuSalesVel && typeof parsed.skuSalesVel === "object") ? parsed.skuSalesVel : {};
@@ -7643,13 +8427,16 @@ function showToast(msg) {
 }
 
 function addRep(amount) {
-  S.rep += amount;
+  const sk = typeof getSkillBonuses === "function" ? getSkillBonuses(S) : null;
+  const effAmt = Math.max(1, Math.round(amount * (1 + (sk?.repMult || 0))));
+  S.rep += effAmt;
   const need = () => (S.repLevel === 1 ? 80 : S.repLevel * 120);
   while (S.rep >= need()) {
     S.rep -= need();
     S.repLevel++;
-    showToast(`⭐ Shop Reputation reached Level ${S.repLevel}!`);
+    showToast(`⭐ Rep Level ${S.repLevel} reached! (+1 🌳 Skill Point!)`);
   }
+  checkSkillMilestones(S, true);
   checkTutorialMilestones();
 }
 
@@ -7740,8 +8527,8 @@ function rollOnePack(set, cards, isCollector = false) {
       // 11-card WotC pack with authentic 1-in-3 Holo Rare odds
       for (let i = 0; i < 7; i++) push(pickAny(["C"]), "Common", false);
       for (let i = 0; i < 3; i++) push(pickAny(["U"]), "Uncommon", false);
-      if (pools.SH && Math.random() < 0.045) push(pickAny(["SH"]), "SHINING RARE!", false);
-      else if (pools.H && Math.random() < 0.3333) push(pickAny(["H"]), "VINTAGE HOLO RARE!", false);
+      if (pools.SH && Math.random() < Math.min(0.12, 0.045 * (1 + (getSkillBonuses(S).packHitLuck || 0)))) push(pickAny(["SH"]), "SHINING RARE!", false);
+      else if (pools.H && Math.random() < Math.min(0.58, 0.3333 * (1 + (getSkillBonuses(S).packHitLuck || 0)))) push(pickAny(["H"]), "VINTAGE HOLO RARE!", false);
       else push(pickAny(["R","H"]), "Rare", false);
       return pulls;
     }
@@ -8391,7 +9178,7 @@ function maybeRollDailyPrompt() {
     if (ownedMeta.length) {
       const pick = randChoice(ownedMeta);
       const mkt = getCardLiveValue(pick.card, pick.card.grade, pick.card.foil);
-      const mult = +(1.22 + Math.random() * 0.13).toFixed(2);
+      const mult = +(1.22 + (getSkillBonuses(S).grinderOfferBonus || 0) + Math.random() * 0.13).toFixed(2);
       const offer = +(mkt * mult).toFixed(2);
       const pctBonus = Math.round((mult - 1) * 100);
       const grinder = randChoice(CUSTOMER_NAMES);
@@ -8407,7 +9194,7 @@ function maybeRollDailyPrompt() {
     }
   }
 
-  if (Math.random() > 0.56) { S.dailyPrompt = null; return; }
+  if (Math.random() > Math.min(0.85, 0.56 + (getSkillBonuses(S).estateChanceBonus || 0))) { S.dailyPrompt = null; return; }
   const oopSets = SETS_LIST.filter(s => getSetStatus(s) === "oop");
   const inSets = SETS_LIST.filter(s => getSetStatus(s) === "inprint");
   const prompts = [];
@@ -8519,7 +9306,9 @@ function simulateOneHour() {
   const draw = getCustomerDrawSummary();
   const flow = evaluateShopFloorplan(S);
   const convMult = S.conventionToday ? 1.85 : 1.0;
-  const loyaltyRebate = draw.loyaltyOn ? 0.96 : 1.0;
+  const skB = getSkillBonuses(S);
+  const loyRebCost = Math.max(0, 0.04 - (skB.loyaltyRebateSave || 0));
+  const loyaltyRebate = draw.loyaltyOn ? +(1 - loyRebCost).toFixed(3) : 1.0;
   const ev = PLAY_EVENTS.find(e => e.id === S.playEvent) || PLAY_EVENTS[0];
 
   const stStats = getStaffStats(S);
@@ -8529,26 +9318,28 @@ function simulateOneHour() {
     S.skuSalesVel[sku] = (S.skuSalesVel[sku] || 0) + q;
   };
 
-  // Dedicated Shop Focus: Pure TCG (+16% traffic & +1 Box cap) OR Dedicated Tabletop (zero TCG stocked -> +14% traffic & full walk-in shopping!)
+  // Dedicated Shop Focus: Pure TCG (+16% traffic & +1 Box cap) OR Dedicated Tabletop (+14% traffic & full walk-in shopping!)
   const dedTtPre = getDedicatedTabletopInfo(S);
   const isDedicatedTabletop = dedTtPre.active;
   const isPureTcgShop = (!isDedicatedTabletop && flow.bgCap === 0 && flow.rpgCap === 0);
-  const pureFocusTraf = isPureTcgShop ? 1.16 : isDedicatedTabletop ? 1.14 : 1.0;
+  const pureFocusTraf = isPureTcgShop ? 1.16 : isDedicatedTabletop ? 1.14 : (1.0 + (skB.hybridFlgsBonus || 0));
   const locTier = loc.tier || 1;
-  // Early-game Wed/Thu traffic boost before RPG Bookcase / Board Game Shelf is built
+  const boxFeverMult = 1 + Math.min(0.30, (UI.shiftStats?.boxesSold || 0) * (skB.boxBreakFever || 0));
   const wdEarlyBoost = ((wd.name === "Wed" && flow.rpgCap === 0) || (wd.name === "Thu" && flow.bgCap === 0)) ? 1.15 : 1.0;
   const rawTraffic = stStats.clerkTraffic *
                      (S.news.some(n => n.target === "traffic") ? 1.25 : 1.0) *
                      (1 + (S.repLevel - 1) * 0.08) *
-                     loc.trafficMult * convMult * draw.trafficMult * flow.trafficMult * wdEarlyBoost * pureFocusTraf;
+                     loc.trafficMult * convMult * draw.trafficMult * flow.trafficMult * wdEarlyBoost * pureFocusTraf *
+                     (1 + (skB.trafficMult || 0)) * boxFeverMult;
   const trafficBoost = applySoftTrafficCap(rawTraffic);
-  // Post-cap throughput: Counter Clerk Riley checkout speed + Fair-Pricing Neighborhood Goodwill (<= Mkt)
   const ttFairOk = isDedicatedTabletop && ((dedTtPre.bgQty === 0 || (S.pricing.bg || 1) <= 1.00) && (dedTtPre.rpgQty === 0 || (S.pricing.rpg || 1) <= 1.00));
   const tcgFairOk = !isDedicatedTabletop && ((S.pricing.pokemon || 1) <= 1.00 && (S.pricing.mtg || 1) <= 1.00);
-  const fairPriceAdd = (ttFairOk || tcgFairOk) ? 0.76 : 0.0;
-  const postCapAdd = (stStats.clerkAddHr || 0) + fairPriceAdd;
+  const fairPriceAdd = (ttFairOk || tcgFairOk) ? (0.42 + (skB.fairPriceBonus || 0)) : 0.0;
+  const earlyAdd = (S.day || 1) <= 14 ? (skB.earlyBuzzAdd || 0) : 0.0;
+  const postCapAdd = (stStats.clerkAddHr || 0) + fairPriceAdd + earlyAdd + (skB.postCapAdd || 0);
   const extraArr = Math.floor(postCapAdd) + (Math.random() < (postCapAdd - Math.floor(postCapAdd)) ? 1 : 0);
   const arrivals = Math.max(1, Math.round((1.80 + Math.random() * 1.75) * trafficBoost)) + extraArr;
+  const skMarkupTol = 1 + (skB.markupTol || 0);
   rollLiveGridShoppers(arrivals);
 
   // Stock Manager Jordan midday auto-refill (Two-Leg Trip Budget: Storage Leg + Sales Floor Leg from Day 1!)
@@ -8615,7 +9406,7 @@ function simulateOneHour() {
   const tryImpulseAccessory = (custName, buyerKind = "card") => {
     const liveAcc = accShelfSkus.filter(k => (S.shelf[k] || 0) > 0);
     if (!liveAcc.length) return;
-    let attachP = 0.20 + (flow.spinnerBonus || 0) + stStats.clerkAcc;
+    let attachP = 0.20 + (flow.spinnerBonus || 0) + stStats.clerkAcc + (skB.accAttachBonus || 0);
     if (buyerKind === "rpg") attachP *= 1.80;
     if (buyerKind === "bg" && flow.curation?.bg?.accBonus) attachP += flow.curation.bg.accBonus;
     if (buyerKind === "rpg" && flow.curation?.rpg?.accBonus) attachP += flow.curation.rpg.accBonus;
@@ -8633,7 +9424,7 @@ function simulateOneHour() {
     const pickSku = randChoice(preferred.length && Math.random() < 0.78 ? preferred : liveAcc);
     const it = parseSku(pickSku);
     const preset = S.pricing.acc || 1;
-    const buyP = getPricingBuyProb(0.96, 0.88, 0.52, preset, loc.markupTol * draw.markupTol * flow.markupTol, 0.98);
+    const buyP = getPricingBuyProb(0.96, 0.88, 0.52, preset, loc.markupTol * draw.markupTol * flow.markupTol * skMarkupTol, 0.98);
     if (!it || (reachStock[pickSku] || 0) <= 0 || Math.random() > buyP) return;
     const price = +(getItemLivePrice(pickSku, true) * loyaltyRebate).toFixed(2);
     if (consumeFromShopShelves(pickSku, 1, flow.reachableUids) <= 0) return;
@@ -8661,7 +9452,7 @@ function simulateOneHour() {
       const wCase = caseItems.map(item => {
         const ms = getMetaStatusForCardName(item.name);
         let w = 1.0;
-        if (ms && (ms.kind === "surge" || ms.kind === "rumor")) w *= 2.2 * loc.metaMult;
+        if (ms && (ms.kind === "surge" || ms.kind === "rumor")) w *= 2.2 * loc.metaMult * (1 + (skB.metaSingleBonus || 0));
         else if (ms && ms.kind === "banned") w *= 0.45;
         if (item.grade === 10) w *= loc.oopMult;
         return { item, w };
@@ -8670,10 +9461,10 @@ function simulateOneHour() {
       let pick = wCase[0].item;
       for (const wc of wCase) { cr -= wc.w; if (cr <= 0) { pick = wc.item; break; } }
       const pickMeta = getMetaStatusForCardName(pick.name);
-      const slabCasePrem = pick.grade ? 1.15 : 1.0;
+      const slabCasePrem = pick.grade ? (1.12 + (skB.slabPremium || 0)) : 1.0;
       const val = +(getCardLiveValue(pick, pick.grade, pick.foil) * slabCasePrem * (S.pricing.singles || 1) * stStats.averyPrice * loyaltyRebate).toFixed(2);
       const preset = S.pricing.singles || 1;
-      const baseProb = getPricingBuyProb(0.92, 0.80, 0.46, preset, loc.markupTol * draw.markupTol * flow.markupTol * stStats.clerkMarkup, 0.98);
+      const baseProb = getPricingBuyProb(0.92, 0.80, 0.46, preset, loc.markupTol * draw.markupTol * flow.markupTol * stStats.clerkMarkup * skMarkupTol, 0.98);
       const metaBuyBoost = (pickMeta && (pickMeta.kind === "surge" || pickMeta.kind === "rumor")) ? 1.22 : (pickMeta?.kind === "banned" ? 0.65 : 1.0);
       const highCap = val > 250 ? Math.min(0.98, 0.72 * loc.highTicketBonus * draw.highTicketBonus) : 1.0;
       const buyProb = Math.min(0.98, baseProb * metaBuyBoost * highCap);
@@ -8705,7 +9496,7 @@ function simulateOneHour() {
         bgCurW.path === "variety" ? (bgCurW.extraDailyCap || 0) : bgCurW.path === "specialist" ? 1 : 0,
         rpgCurW.path === "variety" ? (rpgCurW.extraDailyCap || 0) : rpgCurW.path === "specialist" ? 1 : 0
       );
-      const dedDailyCap = dedBaseCap + curBonusCap + (S.conventionToday ? 4 : 0);
+      const dedDailyCap = dedBaseCap + curBonusCap + Math.round(skB.ttCapBonus || 0) + (S.conventionToday ? 4 : 0);
       const dedSoldNow = (UI.shiftStats.bgSold || 0) + (UI.shiftStats.rpgSold || 0);
       if (dedSoldNow >= dedDailyCap) continue;
 
@@ -8718,9 +9509,9 @@ function simulateOneHour() {
       const poolSkus = pickBg ? liveBgSkus : liveRpgSkus;
       const dCur = pickBg ? bgCurW : rpgCurW;
       const dWdMult = wd.dept === deptKey ? wd.mult : wd.dept === "sat_all" ? 1.20 : 1.0;
-      const dEvMult = ev.game === deptKey ? Math.max(1.35, stStats.morganEvent) : 1.0;
+      const dEvMult = ev.game === deptKey ? Math.max(1.35, stStats.morganEvent) * (1 + (skB.eventDemandBonus || 0)) : 1.0;
       const dAura = pickBg ? (flow.bgAura || 1) : (flow.rpgAura || 1);
-      const baseConv = pickBg ? 0.36 : 0.45;
+      const baseConv = pickBg ? (0.34 + (skB.bgConv || 0)) : (0.42 + (skB.rpgConv || 0));
       const convChance = Math.min(0.88, baseConv * (S.deptMults[deptKey] || 1) * (1 + (dWdMult - 1) * 0.45) * (1 + (dEvMult - 1) * 0.35) * dAura * (dCur.demandMult || 1));
       if (Math.random() >= convChance) continue;
 
@@ -8731,10 +9522,11 @@ function simulateOneHour() {
           if (x.rank && x.rank <= (pickBg ? 100 : 30)) w *= 1.55;
           else if (x.rank && x.rank <= (pickBg ? 350 : 100)) w *= 1.25;
           if (x.award) w *= 1.20;
-          if (flow.frontShowcaseSkus && flow.frontShowcaseSkus.has(sk)) w *= 1.15;
+          if (flow.frontShowcaseSkus && flow.frontShowcaseSkus.has(sk)) w *= (1.15 + (skB.frontShowcaseBonus || 0));
           if (x.genre && dCur.themeDemandBoosts[x.genre]) w *= (1 + dCur.themeDemandBoosts[x.genre]);
-          if (getFlgsItemStatus(x) === "oop") w *= (0.90 * loc.oopMult * (flow.oopAura || 1.0));
-          else if (monthsBetween(x.date, getEffectiveDate()) <= 12) w *= 1.35;
+          if (x.msrp >= 70 && skB.ttBigBoxBonus) w *= (1 + skB.ttBigBoxBonus);
+          if (getFlgsItemStatus(x) === "oop") w *= (0.90 * loc.oopMult * (flow.oopAura || 1.0) * (1 + (skB.ttOopBonus || 0)));
+          else if (monthsBetween(x.date, getEffectiveDate()) <= 12) w *= (1.35 + (skB.ttLaunchHype || 0));
         }
         return { sk, w };
       });
@@ -8743,10 +9535,10 @@ function simulateOneHour() {
       for (const wt of wTt) { tr -= wt.w; if (tr <= 0) { pickSku = wt.sk; break; } }
       const it = parseSku(pickSku);
       const preset = S.pricing[deptKey] || 1;
-      const buyP = getPricingBuyProb(0.94, 0.86, 0.48, preset, loc.markupTol * draw.markupTol * flow.markupTol * stStats.clerkMarkup * (dCur.markupMult || 1), 0.97);
+      const buyP = getPricingBuyProb(0.94, 0.86, 0.48, preset, loc.markupTol * draw.markupTol * flow.markupTol * stStats.clerkMarkup * skMarkupTol * (dCur.markupMult || 1), 0.97);
       const availQ = reachStock[pickSku] || 0;
       if (it && availQ > 0 && Math.random() <= buyP) {
-        const multiP = pickBg ? (locTier >= 2 ? 0.34 : 0) : (0.48 + (locTier >= 2 ? 0.18 : 0));
+        const multiP = pickBg ? ((locTier >= 2 ? 0.30 : 0.08) + (skB.bgMultiP || 0)) : (0.42 + (locTier >= 2 ? 0.16 : 0) + (skB.rpgMultiP || 0));
         const wantQ = (availQ >= 2 && multiP > 0 && Math.random() < multiP) ? 2 : 1;
         const soldQ = consumeFromShopShelves(pickSku, wantQ, flow.reachableUids);
         if (soldQ <= 0) continue;
@@ -8768,36 +9560,38 @@ function simulateOneHour() {
           msg: `${pickBg ? "🎲" : "📖"} ${cust} bought ${it.name}${qTxt}`,
           amt: `+${fmtMoney(totP)}`, hit: totP >= 65
         });
-        addRep(2 + (dCur.repBonus || 0));
+        S.stats.tabletopSold = (S.stats.tabletopSold || 0) + soldQ;
+        addRep(4 + (dCur.repBonus || 0));
         tryImpulseAccessory(cust, deptKey);
+        if (!pickBg && skB.diceDoubleRoll) tryImpulseAccessory(cust, "rpg");
       }
       continue;
     }
-    const maxBoxes = (loc.maxBoxesPerDay || 2) + (isPureTcgShop && locTier >= 2 ? 1 : 0) + (S.conventionToday ? 3 : 0);
+    const maxBoxes = (loc.maxBoxesPerDay || 2) + (isPureTcgShop && locTier >= 2 ? 1 : 0) + Math.round(skB.boxCapBonus || 0) + (S.conventionToday ? 3 : 0);
     const boxesSold = UI.shiftStats.boxesSold || 0;
     const hasBoxesOnFloor = tcgShelfSkus.some(sk => { const x = parseSku(sk); return x && (reachStock[sk] || 0) > 0 && (x.packs >= 24 || (x.col && x.packs > 1)); });
-    const bundleWeightMult = 0.50 + (locTier - 1) * 0.25 + (hasBoxesOnFloor ? 0 : 0.95);
+    const bundleWeightMult = (0.50 + (locTier - 1) * 0.25 + (hasBoxesOnFloor ? 0 : 0.95)) * (1 + (skB.bundleDemand || 0));
     const weighted = [];
     tcgShelfSkus.forEach(sku => {
       const it = parseSku(sku);
       if (!it || (reachStock[sku] || 0) <= 0) return;
       const isBigBox = it.packs >= 24 || (it.col && it.packs > 1);
       if (isBigBox && boxesSold >= maxBoxes) return;
-      let w = 1.6;
+      let w = 1.6 * (it.packs === 1 && !it.col ? (1 + (skB.packDemand || 0)) : 1.0);
       if (wd.dept === it.game || wd.dept === "sat_all") w *= wd.mult;
       if (ev.game === it.game || ev.game === "both") w *= stStats.morganEvent;
       if (loc.id === "strip_mall" && it.game === "pokemon" && getSetStatus(it.set) === "inprint") w *= 1.15;
-      if (getSetMetaBoost(it.setId)) w *= 1.45 * loc.metaMult;
+      if (getSetMetaBoost(it.setId)) w *= 1.45 * loc.metaMult * (1 + (skB.metaSetBonus || 0));
       if (draw.wh && draw.wh.setId === it.setId) w *= 1.40;
-      if (draw.rp && draw.rp.setId === it.setId) w *= 2.25;
+      if (draw.rp && draw.rp.setId === it.setId) w *= 2.25 * (1 + (skB.eventDemandBonus || 0));
       else if (draw.rp && draw.rp.kind === "prerelease" && draw.rp.game === it.game) w *= 1.45;
       if (it.game === "pokemon") w *= flow.pkAura;
       if (it.game === "mtg") w *= flow.mtgAura;
-      if (getSetStatus(it.set) === "oop") w *= loc.oopMult * (flow.oopAura || 1.0);
-      if (flow.frontShowcaseSkus && flow.frontShowcaseSkus.has(sku)) w *= 1.15;
+      if (getSetStatus(it.set) === "oop") w *= loc.oopMult * (flow.oopAura || 1.0) * (1 + (skB.oopDemandBonus || 0));
+      if (flow.frontShowcaseSkus && flow.frontShowcaseSkus.has(sku)) w *= (1.15 + (skB.frontShowcaseBonus || 0));
       if (flow.winSetId && flow.winSetId === it.setId) w *= 1.28;
       else if (flow.winGame && flow.winGame === it.game) w *= 1.12;
-      if (it.col) w *= loc.singlesMult * draw.highTicketBonus;
+      if (it.col) w *= loc.singlesMult * draw.highTicketBonus * (1 + (skB.colBoxBonus || 0));
       if (isBigBox) w *= 0.095 * Math.min(1.8, loc.highTicketBonus * draw.highTicketBonus);
       else if (it.packs > 1) w *= bundleWeightMult;
       const live = getItemLivePrice(sku, true);
@@ -8811,18 +9605,18 @@ function simulateOneHour() {
     for (const item of weighted) { r -= item.w; if (r <= 0) { picked = item; break; } }
 
     const preset = S.pricing[picked.it.game] || 1;
-    let buyProb = getPricingBuyProb(0.95, 0.85, 0.48, preset, loc.markupTol * draw.markupTol * flow.markupTol * stStats.clerkMarkup, 0.98);
-    if (picked.isBigBox) buyProb *= Math.min(0.95, 0.72 * loc.highTicketBonus);
+    let buyProb = getPricingBuyProb(0.95, 0.85, 0.48, preset, loc.markupTol * draw.markupTol * flow.markupTol * stStats.clerkMarkup * skMarkupTol, 0.98);
+    if (picked.isBigBox) buyProb *= Math.min(0.96, 0.72 * loc.highTicketBonus * (1 + (skB.boxBuyOdds || 0) + (skB.highTicketBonus || 0) * 0.5));
     const availReach = reachStock[picked.sku] || 0;
     if (Math.random() <= buyProb && availReach > 0) {
       const unitPrice = +(getItemLivePrice(picked.sku, true) * loyaltyRebate).toFixed(2);
       const isBundle = !picked.isBigBox && picked.it.packs > 1;
       let wantQty = 1;
       if (picked.it.packs === 1 && unitPrice < 14 && availReach >= 2) {
-        const baseQ = Math.random() < 0.50 ? (Math.random() < 0.35 ? 3 : 2) : 1;
+        const baseQ = Math.random() < Math.min(0.85, 0.50 + (skB.multiPackBonus || 0)) ? (Math.random() < 0.35 ? 3 : 2) : 1;
         const extraQ = (locTier >= 2 && Math.random() < 0.50 ? 1 : 0) + (locTier >= 3 && Math.random() < 0.50 ? 1 : 0);
         wantQty = Math.min(availReach, baseQ + extraQ);
-      } else if (isBundle && locTier >= 2 && availReach >= 2 && Math.random() < (hasBoxesOnFloor ? 0.32 : 0.64)) {
+      } else if (isBundle && locTier >= 2 && availReach >= 2 && Math.random() < Math.min(0.90, (hasBoxesOnFloor ? 0.32 : 0.64) + (skB.multiBundleBonus || 0))) {
         wantQty = 2;
       }
       const soldQty = consumeFromShopShelves(picked.sku, wantQty, flow.reachableUids);
@@ -8847,7 +9641,7 @@ function simulateOneHour() {
 
   // 2B. Independent Designer Board Game & TTRPG Walk-In Hobbyists (Net-New Customers + Specialist/Variety Paths!)
   const bgCur = flow.curation?.bg || { demandMult: 1, markupMult: 1, extraDailyCap: 0, repBonus: 0, themeDemandBoosts: {}, themedShelfCount: 0 };
-  const maxBg = (loc.maxBgPerDay || 2) + (S.conventionToday ? 2 : 0) + (bgCur.extraDailyCap || 0);
+  const maxBg = (loc.maxBgPerDay || 2) + (S.conventionToday ? 2 : 0) + (bgCur.extraDailyCap || 0) + Math.round(skB.ttCapBonus || 0);
   if (!isDedicatedTabletop && flow.bgCap > 0 && (UI.shiftStats.bgSold || 0) < maxBg) {
     const bgSkus = allShelfSkus.filter(k => (reachStock[k] || 0) > 0 && parseSku(k)?.game === "bg");
     const bgWdMult = wd.dept === "bg" ? wd.mult : wd.dept === "sat_all" ? 1.20 : 1.0;
@@ -8883,6 +9677,7 @@ function simulateOneHour() {
         reachStock[pickSku]--;
         recordVel(pickSku, 1);
         UI.shiftStats.bgSold = (UI.shiftStats.bgSold || 0) + 1;
+        S.stats.tabletopSold = (S.stats.tabletopSold || 0) + 1;
         S.cash = +(S.cash + price).toFixed(2);
         UI.shiftStats.bg = (UI.shiftStats.bg || 0) + price;
         S.stats.totalRev += price;
@@ -8897,7 +9692,7 @@ function simulateOneHour() {
   }
 
   const rpgCur = flow.curation?.rpg || { demandMult: 1, markupMult: 1, extraDailyCap: 0, repBonus: 0, themeDemandBoosts: {}, themedShelfCount: 0 };
-  const maxRpg = (loc.maxRpgPerDay || 2) + (S.conventionToday ? 2 : 0) + (rpgCur.extraDailyCap || 0);
+  const maxRpg = (loc.maxRpgPerDay || 2) + (S.conventionToday ? 2 : 0) + (rpgCur.extraDailyCap || 0) + Math.round(skB.ttCapBonus || 0);
   if (!isDedicatedTabletop && flow.rpgCap > 0 && (UI.shiftStats.rpgSold || 0) < maxRpg) {
     const rpgSkus = allShelfSkus.filter(k => (reachStock[k] || 0) > 0 && parseSku(k)?.game === "rpg");
     const rpgWdMult = wd.dept === "rpg" ? wd.mult : wd.dept === "sat_all" ? 1.20 : 1.0;
@@ -8933,6 +9728,7 @@ function simulateOneHour() {
         reachStock[pickSku]--;
         recordVel(pickSku, 1);
         UI.shiftStats.rpgSold = (UI.shiftStats.rpgSold || 0) + 1;
+        S.stats.tabletopSold = (S.stats.tabletopSold || 0) + 1;
         S.cash = +(S.cash + price).toFixed(2);
         UI.shiftStats.rpg = (UI.shiftStats.rpg || 0) + price;
         S.stats.totalRev += price;
@@ -8948,7 +9744,7 @@ function simulateOneHour() {
 
   // 2C. Dedicated Singles Collector Walk-Ins (2+ Glass Cases or Avery Lv.2+ — net-new collector traffic!)
   const extraCases = Math.max(0, (flow.singlesCaseCount || 1) - 1);
-  const dedChecks = extraCases + (stStats.aLv >= 2 ? 1 : 0);
+  const dedChecks = extraCases + (stStats.aLv >= 2 ? 1 : 0) + Math.floor(skB.extraDedSinglesChecks || 0);
   if (dedChecks > 0) {
     const dedChance = Math.min(0.92, (0.30 + 0.12 * Math.max(0, extraCases - 1) + (stStats.aLv >= 1 ? 0.15 : 0)) * loc.singlesMult * stStats.averyBrowse * draw.singlesMult);
     const sPreset = S.pricing.singles || 1;
@@ -8957,7 +9753,7 @@ function simulateOneHour() {
       const cPool = S.singles.filter(s => s.loc === "case");
       if (!cPool.length || Math.random() >= dedChance) continue;
       const pick = randChoice(cPool);
-      const slabPrem = pick.grade ? 1.15 : 1.0;
+      const slabPrem = pick.grade ? (1.12 + (skB.slabPremium || 0)) : 1.0;
       const val = +(getCardLiveValue(pick, pick.grade, pick.foil) * slabPrem * sPreset * stStats.averyPrice * loyaltyRebate).toFixed(2);
       const highCap = val > 250 ? Math.min(0.98, 0.72 * loc.highTicketBonus * draw.highTicketBonus) : 1.0;
       if (Math.random() < Math.min(0.98, sBaseProb * highCap)) {
@@ -8982,11 +9778,12 @@ function simulateOneHour() {
   // 3. Play Table Hourly Seat Fees (with diminishing returns past 2 tables + smooth Pre-Release Kit payouts!)
   const tables = getTablesCount();
   if (tables > 0) {
-    const effTables = getEffectivePlayTables(tables);
+    const rawEffT = getEffectivePlayTables(tables);
+    const effTables = rawEffT + (tables - rawEffT) * Math.min(1, skB.noTableDR || 0);
     const cafeBonus = (isDedicatedTabletop && (ev.game === "bg" || ev.game === "rpg")) ? 1.50 : 1.0;
-    const tableMult = stStats.morganTable * (wd.tableBoost || 1.0) * loc.tableMult * draw.tableMult * flow.tableMult * cafeBonus;
+    const tableMult = stStats.morganTable * (wd.tableBoost || 1.0) * loc.tableMult * draw.tableMult * flow.tableMult * cafeBonus * (1 + (skB.tableMult || 0));
     const isPreEvt = !!(draw.rp && draw.rp.kind === "prerelease");
-    const kitBonus = isPreEvt ? (10.0 + Math.max(0, tables - 1) * 3.0 + Math.random() * 1.5) : 0;
+    const kitBonus = isPreEvt ? ((10.0 + Math.max(0, tables - 1) * 3.0 + Math.random() * 1.5) * (1 + (skB.preRelKitBonus || 0))) : 0;
     const fee = +(effTables * (1.6 + Math.random() * 1.2) * tableMult + kitBonus).toFixed(2);
     S.cash = +(S.cash + fee).toFixed(2);
     UI.shiftStats.tables += fee;
@@ -9001,13 +9798,13 @@ function simulateOneHour() {
 
   // 4. Online Storefront Hourly Check (scales to multiple orders/hr at Online Lv.2+ & with Shipping Desks!)
   if (S.upgrades.online > 0) {
-    const onlChecks = 1 + Math.floor(S.upgrades.online / 2) + (bkInfo.shippingDeskCount || 0);
+    const onlChecks = 1 + Math.floor(S.upgrades.online / 2) + (bkInfo.shippingDeskCount || 0) + Math.round(skB.onlineChecksBonus || 0);
     const onlineProb = Math.min(0.92, 0.24 * S.upgrades.online * stStats.averyOnline * (bkInfo.onlineSpeedMult || 1.0));
     for (let oc = 0; oc < onlChecks; oc++) {
       const onlineItems = S.singles.filter(s => s.loc === "online");
       if (!onlineItems.length || Math.random() >= onlineProb) continue;
       const pick = randChoice(onlineItems);
-      const onlPrem = pick.grade ? 1.12 : 1.06;
+      const onlPrem = pick.grade ? (1.10 + (skB.slabPremium || 0) * 0.5) : 1.06;
       const val = +(getCardLiveValue(pick, pick.grade, pick.foil) * onlPrem * stStats.averyPrice).toFixed(2);
       S.singles = S.singles.filter(x => x.uid !== pick.uid);
       S.cash = +(S.cash + val).toFixed(2);
@@ -9031,7 +9828,8 @@ function closeShopDay() {
   S.phase = "after";
   S.stats.daysWorked++;
   const loc = getCurrentLocation();
-  const rent = loc.rent;
+  const skCl = getSkillBonuses(S);
+  const rent = Math.max(5, Math.round(loc.rent * (1 - Math.min(0.50, skCl.rentDisc || 0))));
   const utilities = Object.values(S.upgrades).reduce((a,b) => a + b, 0) * 3;
   let wages = 0;
   STAFF_LIST.forEach(st => { if (S.staff[st.id]) wages += getStaffDailyWage(st.id, S); });
@@ -9052,6 +9850,7 @@ function closeShopDay() {
     locName: loc.name, locIcon: loc.icon, wasConv, partyShort,
     ...st, gross: +gross.toFixed(2), rent, utilities, wages, net: +(gross - paid).toFixed(2)
   };
+  checkSkillMilestones(S, false);
   saveState();
   renderAll();
   openClosingModal();
@@ -9108,8 +9907,9 @@ function startNextDay() {
         const isVintage = setAge >= 8;
         const bkG = evaluateBackroomAnnex(S);
         const r = Math.random();
-        const c10 = (isVintage ? 0.16 : 0.28) + (bkG.grade10Bonus || 0);
-        const c9 = (isVintage ? 0.58 : 0.74) + (bkG.grade10Bonus || 0) + (bkG.grade9Bonus || 0);
+        const skGr = getSkillBonuses(S);
+        const c10 = (isVintage ? 0.16 : 0.28) + (bkG.grade10Bonus || 0) + (skGr.grade10Bonus || 0);
+        const c9 = (isVintage ? 0.58 : 0.74) + (bkG.grade10Bonus || 0) + (bkG.grade9Bonus || 0) + (skGr.grade10Bonus || 0) + (skGr.grade9Bonus || 0);
         g.grade = isVintage
           ? (r < c10 ? 10 : r < c9 ? 9 : r < 0.92 ? 8 : 7)
           : (r < c10 ? 10 : r < c9 ? 9 : r < 0.94 ? 8 : 7);
@@ -9120,7 +9920,7 @@ function startNextDay() {
   });
 
   // Vault extra climate appreciation
-  const vaultBoost = (1 + S.upgrades.vaultClimate * 0.40) * evaluateShopFloorplan(S).vaultBonus * (evaluateBackroomAnnex(S).vaultAnnexBonus || 1.0);
+  const vaultBoost = (1 + S.upgrades.vaultClimate * 0.40) * evaluateShopFloorplan(S).vaultBonus * (evaluateBackroomAnnex(S).vaultAnnexBonus || 1.0) * (1 + (getSkillBonuses(S).vaultGrowthMult || 0));
   // Gently decay recent sales velocity so Hot Movers reflect current trends
   if (S.skuSalesVel) {
     Object.keys(S.skuSalesVel).forEach(k => {
@@ -9291,7 +10091,7 @@ function initAuctionLot() {
   a.bid = +(lot.baseVal * 0.95).toFixed(2);
   a.bidder = "House Reserve";
   a.ticks = 0;
-  const locAuc = getCurrentLocation().auctionMult || 1.0;
+  const locAuc = (getCurrentLocation().auctionMult || 1.0) * (1 + (getSkillBonuses(S).auctionBonus || 0));
   const hype = (lot.grade === 10 ? (1.28 + Math.random() * 0.35) :
                lot.kind === "vault" ? (1.20 + Math.random() * 0.30) :
                (1.12 + Math.random() * 0.28)) * locAuc;
@@ -9570,35 +10370,35 @@ function toggleSandboxMode() {
 // =====================================================================
 const TUTORIAL_STEPS = {
   1: { day: "Day 1 · Morning", title: "Inspect a Display Shelf", reward: 5,
-       body: "Tap any stocked shelf on your Shop Floor map to open its Shelf Drawer. Bigger products take more room — a single slot fits lots of loose packs, a handful of bundles/board games, or 2–3 booster boxes — then tap Done." },
+       body: "Tap any stocked shelf on your Shop Floor map to open its Shelf Drawer. Bigger items take more room — a single slot fits lots of loose packs, a handful of bundles/board games, or 2–3 booster boxes — then tap Done." },
   2: { day: "Day 1 · Morning", title: "Check Department Pricing", reward: 5,
-       body: "Scroll to Departments & Pricing and tap -5%, Mkt, +5%, +10%, or +15% on Pokémon or Magic to balance sell speed vs. margin." },
+       body: "Scroll to Departments & Pricing and tap -5%, Mkt, +5%, +10%, or +15% on your active department to balance sell speed vs. margin (pricing ≤ Mkt also builds Fair-Pricing Goodwill!)." },
   3: { day: "Day 1 · Morning", title: "Open Your Shop Doors", reward: 0,
-       body: "Hit ▶ Open Shop (10 AM – 7 PM) to welcome your first January 1999 walk-ins!" },
+       body: "Hit ▶ Open Shop (10 AM – 7 PM) to welcome your first January 1999 walk-ins and start earning ⭐ Shop Reputation!" },
   4: { day: "Day 1 · Live Shift", title: "Run Your First Shift", reward: 10,
-       body: "Watch customers browse and buy! Use 2x / 4x or ⏩ to speed up, or ⏸ Pause to inspect shelves mid-shift. Review and close your Closing Slip at 7 PM." },
-  5: { day: "Day 1 · After Hours", title: "Rip Your Free Grand Opening Pack", reward: 0,
-       body: "Open ✨ Rip & Grade and claim your free Grand Opening Promo Pack (Pokémon Base Set or MTG Urza's Saga — won't touch your shelf stock!)." },
-  6: { day: "Day 1 · After Hours", title: "Display a Hit in Your Glass Case", reward: 10,
-       body: "Put a pulled card straight from your Binder into your Glass Case, then tap your 💎 Glass Singles Case on the Floor map to inspect it!" },
+       body: "Every sale earns cash + ⭐ Reputation (Rep) toward your next Rep Level! Use 2x / 4x or ⏩ to speed up, or ⏸ Pause to inspect shelves. Close your 7 PM Slip to finish." },
+  5: { day: "Day 1 · After Hours", title: "Reputation & Your Skill Tree", reward: 10,
+       body: "Every Rep Level & major Milestone awards +1 🌳 Skill Point! Open ⚙️ Manage → 🌳 Skills to inspect your 48-node Class Skill Tree (Focus or Full Map) and spend your Day 1 Skill Point!" },
+  6: { day: "Day 1 · After Hours", title: "Claim Your Grand Opening Bonus", reward: 10,
+       body: "Card shops: claim your free Grand Opening Promo Pack in ✨ Rip & Grade & display a hit in your 💎 Glass Case! Tabletop shops: claim your free Grand Opening Tabletop Shipment on Floor!" },
   7: { day: "Day 1 · After Hours", title: "Advance to Day 2", reward: 0,
-       body: "Your Glass Singles Case is live! Tap 🌅 Next Day on the Shop Floor to advance the 1999 calendar." },
-  8: { day: "Day 2 · Morning", title: "Order Packs & Stock Shelves", reward: 10,
-       body: "Buy +1 or +5 packs from Distributor, then head back to the Shop Floor and move them from Backroom storage onto a display shelf!" },
+       body: "Your shop & Skill Tree are rolling! Tap 🌅 Next Day on the Shop Floor to advance the January 1999 calendar." },
+  8: { day: "Day 2 · Morning", title: "Order Wholesale & Stock Shelves", reward: 10,
+       body: "Buy fresh wholesale stock from 📦 Order → Distributor, then return to the Shop Floor and move it from Backroom storage onto a display shelf!" },
   9: { day: "Day 2 · Morning", title: "Layout Strategy & Zones", reward: 10,
-       body: "Open 🏪 Shop → 🗺️ Layout. Tag one card shelf 🃏 PKM or 🧙 MTG for a department boost, then tap 👁️ Zones to see ⚡ Express Restock vs. 🌟 Front Showcase (+15% visibility)." },
+       body: "Open 🏪 Shop → 🗺️ Layout. Tap 👁️ Zones to see ⚡ Express Restock vs. 🌟 Front Showcase (+15% visibility), and tag a card shelf if you have one!" },
   10: { day: "Day 3 · Morning", title: "Meta Watch & Release Calendar", reward: 10,
-        body: "Check 🏆 Meta for live 1999 deck surges & B&R bans, then open 📣 Promote to preview Ads, the Release Calendar (Pre-Releases & Launch Events), and Wall of Hits!" }
+        body: "Check 🏆 Meta for 1999 surges & B&R bans, then open 📣 Promote to preview Ads & the Release Calendar. Keep earning ⭐ Rep to unlock Licenses, Staff & Cluster 6 Capstones!" }
 };
 
 const MILESTONE_CARDS = {
   rep2: {
-    icon: "⭐", title: "Rep Lv.2 Unlocked — Licenses, Tables & Promos!",
-    body: "New tools just opened up: unlock Bundles & ETBs ($140) or Board Game / TTRPG Licenses ($160 — you can even pivot into a Dedicated Tabletop Shop!) in Order → Licenses, place Play Tables & starter Tabletop Shelves in Layout, and track Pre-Releases & Launch Events in Promote!",
+    icon: "⭐", title: "Rep Lv.2 Unlocked — +1 Skill Point, Licenses & Promos!",
+    body: "Leveling up your Shop Reputation just earned +1 🌳 Skill Point for your Class Skill Tree! You also unlocked Lv.2 Distributor Licenses (Bundles, Board Games, TTRPGs, or TCG Packs), starter Play Tables in Layout, and Pre-Release / Launch Events in Promote!",
     actions: [
-      { lbl: "📜 View Licenses", cls: "primary", fn: "dismissMilestoneCard();UI.orderSub='licenses';switchTab('order')" },
-      { lbl: "🗺️ Layout", cls: "amber", fn: "dismissMilestoneCard();UI.shopSub='layout';switchTab('shop')" },
-      { lbl: "📅 Calendar", cls: "", fn: "dismissMilestoneCard();UI.shopSub='promote';switchTab('shop')" }
+      { lbl: "🌳 Skill Tree", cls: "primary", fn: "dismissMilestoneCard();UI.manageSub='skills';switchTab('manage')" },
+      { lbl: "📜 Licenses", cls: "amber", fn: "dismissMilestoneCard();UI.orderSub='licenses';switchTab('order')" },
+      { lbl: "🗺️ Layout", cls: "", fn: "dismissMilestoneCard();UI.shopSub='layout';switchTab('shop')" }
     ]
   },
   prerelease: {
@@ -9670,10 +10470,38 @@ function activeTutStep(st = S) {
 
 function getStep6Subphase(st = S) {
   if (activeTutStep(st) !== 6) return null;
+  if (isTabletopOriginClass(st)) return "tabletop_promo";
+  const t = getTutState(st);
+  if (!t.promoClaimed) return "rip";
   const hasCase = (st.singles || []).some(s => s.loc === "case");
   const hasTray = (st.singles || []).some(s => s.loc === "tray");
   if (!hasTray && !hasCase && countUniqueBinder(st) > 0) return "binder";
   return "case";
+}
+
+function claimTabletopOpeningShipment() {
+  const t = getTutState(S);
+  if (t.promoClaimed) return showToast("Grand Opening shipment already claimed!");
+  const gKey = S.shopClass === "rpg_tavern" ? "rpg" : "bg";
+  const pool = FLGS_CATALOG
+    .filter(x => x.game === gKey && isFlgsItemReleased(x) && getFlgsItemStatus(x) === "inprint")
+    .sort((a, b) => (a.rank || 9999) - (b.rank || 9999))
+    .slice(0, 6);
+  const picks = pool.length ? [pool[0], pool[Math.min(1, pool.length - 1)]] : [];
+  picks.forEach(x => {
+    const sku = `${gKey}::${x.id}`;
+    const placed = addToPinnedShelfSlots(sku, 1);
+    if (placed <= 0) addToBackroomStorage(sku, 1, S);
+  });
+  t.promoClaimed = true;
+  addRep(15);
+  saveState();
+  if (activeTutStep(S) === 6) {
+    completeTutorialStep(6, `🎁 Claimed 2 free ${gKey === "bg" ? "Board Games" : "TTRPG Books"} (+15 Rep & +$10)!`);
+    return;
+  }
+  renderAll();
+  showToast(`🎁 Claimed 2 free ${gKey === "bg" ? "Board Games" : "TTRPG Books"} into your shop!`);
 }
 
 function getStep8Subphase(st = S) {
@@ -9774,11 +10602,16 @@ function tutorialGoToTarget() {
     UI.shopSub = "floor";
     switchTab("shop");
   } else if (step === 5) {
-    UI.ripSub = "rip";
-    switchTab("rip");
+    UI.manageSub = "skills";
+    UI.skillView = "focus";
+    UI.skillCluster = 1;
+    switchTab("manage");
   } else if (step === 6) {
     const sub = getStep6Subphase(S);
-    if (sub === "binder") {
+    if (sub === "rip") {
+      UI.ripSub = "rip";
+      switchTab("rip");
+    } else if (sub === "binder") {
       const t = getTutState(S);
       if (t.promoSetId && SETS_BY_ID[t.promoSetId]) {
         UI.binderGame = SETS_BY_ID[t.promoSetId].game;
@@ -9803,7 +10636,9 @@ function tutorialGoToTarget() {
     } else {
       UI.orderSub = "dist";
       UI.distStatus = "inprint";
-      if (!["pokemon", "mtg"].includes(UI.distGame)) UI.distGame = "pokemon";
+      if (S.shopClass === "bg_cafe") UI.distGame = "bg";
+      else if (S.shopClass === "rpg_tavern") UI.distGame = "rpg";
+      else if (!["pokemon", "mtg"].includes(UI.distGame)) UI.distGame = "pokemon";
       switchTab("order");
     }
   } else if (step === 9) {
@@ -9823,6 +10658,8 @@ function toggleGridZones() {
   if (activeTutStep(S) === 9 && UI.gridZones) {
     const t = getTutState(S);
     t.step9Zones = true;
+    const hasTaggable = (S.grid?.items || []).some(it => isShelfTaggable(GRID_ITEM_BY_ID[it.id]));
+    if (!hasTaggable) t.step9Tagged = true;
     if (t.step9Tagged && t.step9Zones) {
       completeTutorialStep(9);
       return;
@@ -9935,9 +10772,9 @@ function renderTutorialBannerHtml() {
   if (isTutorialActive(S)) {
     if (t.step === 4 && S.phase === "after" && !document.getElementById("modal-root").innerHTML) {
       t.step = 5; S.cash = +(S.cash + 10).toFixed(2); saveState();
-    } else if (t.step === 5 && t.promoClaimed && !UI.ripSession) {
-      t.step = 6; saveState();
-    } else if (t.step === 6 && t.step6CaseInspected && (S.singles || []).some(s => s.loc === "case")) {
+    } else if (t.step === 5 && getSkillPointsSpent(S) > 0) {
+      t.step = 6; S.cash = +(S.cash + 10).toFixed(2); saveState();
+    } else if (t.step === 6 && ((isTabletopOriginClass(S) && t.promoClaimed) || (t.step6CaseInspected && (S.singles || []).some(s => s.loc === "case")))) {
       t.step = 7; S.cash = +(S.cash + 10).toFixed(2); saveState();
     } else if (t.step === 7 && S.phase === "morning" && (S.day || 1) >= 2) {
       t.step = 8; saveState();
@@ -9984,17 +10821,24 @@ function renderTutorialBannerHtml() {
     if (step === 1 || step === 2 || step === 3 || step === 4 || step === 7) {
       needGoBtn = !(UI.tab === "shop" && UI.shopSub === "floor");
     } else if (step === 5) {
-      needGoBtn = !(UI.tab === "rip" && UI.ripSub === "rip");
+      needGoBtn = !(UI.tab === "manage" && UI.manageSub === "skills");
+      bodyTxt = "Every sale & event builds ⭐ Shop Reputation (Rep). Each new Rep Level & Milestone awards +1 🌳 Skill Point! Open ⚙️ Manage → 🌳 Skills, tap a Cluster 1 node, and invest your Day 1 Skill Point!";
     } else if (step === 6) {
       const sub = getStep6Subphase(S);
-      if (sub === "binder") {
-        bodyTxt = "Step 6A: Open 📘 Binder (try sorting by 💰 Value!), tap a card you pulled, and hit 💎 Put in Glass Case!";
+      if (sub === "tabletop_promo") {
+        bodyTxt = "Tap the glowing 🎁 Claim Free Tabletop Shipment card on your Shop Floor to add 2 free 1999 hit titles (+15 Rep & +$10)!";
+        needGoBtn = !(UI.tab === "shop" && UI.shopSub === "floor");
+      } else if (sub === "rip") {
+        bodyTxt = "Step 6A: Open ✨ Rip & Grade and claim your free Grand Opening Promo Pack (Pokémon Base Set or MTG Urza's Saga)!";
+        needGoBtn = !(UI.tab === "rip" && UI.ripSub === "rip");
+      } else if (sub === "binder") {
+        bodyTxt = "Step 6B: Open 📘 Binder, tap a card you pulled, and hit 💎 Put in Glass Case!";
         needGoBtn = (UI.tab !== "binder");
       } else {
         const alreadyInCase = (S.singles || []).some(s => s.loc === "case");
         bodyTxt = alreadyInCase
-          ? "Step 6B: Open 🏪 Shop → Floor and tap your 💎 Glass Singles Case on the map to inspect your displayed card!"
-          : "Step 6B: Open 🏪 Shop → Floor, tap your 💎 Glass Singles Case on the map, and hit ✨ Auto-Fill Case!";
+          ? "Step 6C: Open 🏪 Shop → Floor and tap your 💎 Glass Singles Case on the map to inspect your displayed card!"
+          : "Step 6C: Open 🏪 Shop → Floor, tap your 💎 Glass Singles Case on the map, and hit ✨ Auto-Fill Case!";
         needGoBtn = !(UI.tab === "shop" && UI.shopSub === "floor");
       }
     } else if (step === 8) {
@@ -10078,7 +10922,7 @@ function renderTopbar() {
         <div class="shop-icon">${S.shopIcon}</div>
         <div style="min-width:0">
           <div class="shop-title">${esc(S.shopName)}</div>
-          <div class="shop-sub">${dateLbl} · Day ${S.day} (${wd.name}) · Rep Lv.${S.repLevel} (${S.rep}/${S.repLevel===1?80:S.repLevel*120})</div>
+          <div class="shop-sub">${dateLbl} · Day ${S.day} (${wd.name}) · ${getShopClassObj(S).icon} Rep Lv.${S.repLevel} (${S.rep}/${S.repLevel===1?80:S.repLevel*120})</div>
         </div>
       </div>
       <div class="cash-pill">${fmtShort(S.cash)}</div>
@@ -10086,7 +10930,8 @@ function renderTopbar() {
     <div class="status-strip">
       <span class="badge ${S.phase==='open'?'green':S.phase==='after'?'amber':''}">${phaseLabel}</span>
       <span onclick="UI.shopSub='location';switchTab('shop')" style="cursor:pointer;">${getCurrentLocation().icon} ${esc(getCurrentLocation().short)}${S.conventionToday?" 🎪":""} · ${wd.event}</span>
-      ${pendingGrades ? `<span class="badge amber" onclick="UI.ripSub='grade';switchTab('rip')">🏅 ${pendingGrades} Ready</span>` :
+      ${getSkillPointsAvailable(S) > 0 ? `<span class="badge amber" style="cursor:pointer;" onclick="UI.manageSub='skills';switchTab('manage')">🌳 ${getSkillPointsAvailable(S)} Pt${getSkillPointsAvailable(S)===1?"":"s"}</span>` :
+        pendingGrades ? `<span class="badge amber" onclick="UI.ripSub='grade';switchTab('rip')">🏅 ${pendingGrades} Ready</span>` :
         `<span class="badge" onclick="UI.shopSub='location';switchTab('shop')" style="cursor:pointer;">💎 ${fmtShort(getShopNetWorthBreakdown().total)}</span>`}
     </div>
   `;
@@ -10103,15 +10948,16 @@ function renderBottomNav() {
     { id:"order", ico:"📦", label:"Order" },
     { id:"rip", ico:"✨", label:"Rip & Grade", dot: ripBadge },
     { id:"binder", ico:"📘", label:"Binder" },
-    { id:"manage", ico:"⚙️", label:"Manage" }
+    { id:"manage", ico:"⚙️", label:"Manage", dot: getSkillPointsAvailable(S) > 0 ? `🌳${getSkillPointsAvailable(S)}` : "" }
   ];
   const tStep = activeTutStep(S);
   const s6Sub = tStep === 6 ? getStep6Subphase(S) : null;
   const navTutAttr = (id) => {
     if (!tStep) return "";
-    if (tStep === 5 && id === "rip") return UI.tab === "rip" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if (tStep === 5 && id === "manage") return UI.tab === "manage" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if (tStep === 6 && s6Sub === "rip" && id === "rip") return UI.tab === "rip" ? 'data-tut="allow"' : 'data-tut="spot"';
     if (tStep === 6 && s6Sub === "binder" && id === "binder") return UI.tab === "binder" ? 'data-tut="allow"' : 'data-tut="spot"';
-    if (tStep === 6 && s6Sub === "case" && id === "shop") return UI.tab === "shop" ? 'data-tut="allow"' : 'data-tut="spot"';
+    if (tStep === 6 && (s6Sub === "case" || s6Sub === "tabletop_promo") && id === "shop") return UI.tab === "shop" ? 'data-tut="allow"' : 'data-tut="spot"';
     if (tStep === 7 && id === "shop") return UI.tab === "shop" ? 'data-tut="allow"' : 'data-tut="spot"';
     if (tStep === 8 && getStep8Subphase(S) === "order" && id === "order") return UI.tab === "order" ? 'data-tut="allow"' : 'data-tut="spot"';
     if (tStep === 8 && getStep8Subphase(S) === "stock" && id === "shop") return UI.tab === "shop" ? 'data-tut="allow"' : 'data-tut="spot"';
@@ -11080,12 +11926,15 @@ function viewShopFloor() {
   }
   const fl = evaluateShopFloorplan(S);
 
-  const depts = [
-    { id:"pokemon", icon:"🃏", name:"Pokémon TCG Sealed", count: deptCounts.pokemon },
-    { id:"mtg", icon:"🧙", name:"Magic: The Gathering Sealed", count: deptCounts.mtg },
-    { id:"acc", icon:"🎒", name:"Accessories (Sleeves & Dice)", count: deptCounts.acc },
-    { id:"singles", icon:"💎", name:"Glass Singles & Slabs Case", count: `${caseUsed}/${getCaseCap()}` }
-  ];
+  const depts = [];
+  if (hasDistLicense("tcg_packs") || deptCounts.pokemon > 0 || deptCounts.mtg > 0) {
+    depts.push({ id:"pokemon", icon:"🃏", name:"Pokémon TCG Sealed", count: deptCounts.pokemon });
+    depts.push({ id:"mtg", icon:"🧙", name:"Magic: The Gathering Sealed", count: deptCounts.mtg });
+  }
+  depts.push({ id:"acc", icon:"🎒", name:"Accessories (Sleeves & Dice)", count: deptCounts.acc });
+  if (hasDistLicense("tcg_packs") || caseUsed > 0 || S.singles.length > 0) {
+    depts.push({ id:"singles", icon:"💎", name:"Glass Singles & Slabs Case", count: `${caseUsed}/${getCaseCap()}` });
+  }
   if (hasDistLicense("bg") || fl.bgCap > 0 || deptCounts.bg > 0) {
     const bc = fl.curation?.bg;
     const bTag = bc?.path === "specialist" ? ` · ${bc.icon} ${bc.label}` : bc?.path === "variety" ? ` · 🌈 ${bc.distinctThemes} Themes` : "";
@@ -11122,6 +11971,7 @@ function viewShopFloor() {
       })()}
     </div>
 
+    ${(() => { const tutT = getTutState(S); if (!isTabletopOriginClass(S) || !tutT || tutT.promoClaimed) return ""; if (!(activeTutStep(S) === 6 || (!isTutorialGatedNow(S) && S.day <= 3 && !tutT.skipped))) return ""; const isBg = S.shopClass === "bg_cafe"; return `<div class="promo-pack-card"><div class="card-hd" style="margin-bottom:5px;"><div><div class="card-title">🎁 Grand Opening ${isBg ? "Board Game" : "TTRPG"} Shipment!</div><div class="card-sub">On the house — claim 2 free top-ranked 1999 ${isBg ? "Board Games" : "TTRPG Hardcovers"} (+15 Rep)!</div></div><span class="badge amber">FREE</span></div><button class="btn sm primary block" data-tut="spot" onclick="claimTabletopOpeningShipment()">🎁 Claim 2 Free ${isBg ? "Board Games" : "RPG Books"}</button></div>`; })()}
     ${renderPendingPrizesBanner()}
     ${newRelHtml}
     ${(S.newFlgsReleases && S.newFlgsReleases.length) ? `
@@ -11263,30 +12113,47 @@ function viewLicensesTab() {
     </div>
 
     <div class="card">
-      <div class="stat-box" style="margin-bottom:8px;border:1.5px solid var(--accent);background:var(--accent-light);">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <b>🃏 Tier 0: Starter Booster Account</b>
-          <span class="badge green">ACTIVE</span>
-        </div>
-        <div class="list-meta" style="margin-top:2px;">In-Print Loose Booster Packs (44% whls) + Sleeves &amp; Dice Accessories (50% whls) — unlocked Day 1!</div>
-      </div>
-
-      ${DIST_LICENSES.map(l => {
-        const owned = hasDistLicense(l.id);
-        const repOk = S.settings.sandboxAll || (S.repLevel || 1) >= l.minRep;
-        const canBuy = !owned && repOk && S.cash >= l.cost;
+      ${(() => {
+        const cls = getShopClassObj(S);
+        const tier0Title = cls.id === "bg_cafe" ? "🎲 Tier 0: Board Game Café Starter Account"
+          : cls.id === "rpg_tavern" ? "📖 Tier 0: RPG Tavern Starter Account"
+          : "🃏 Tier 0: Starter Booster Account";
+        const tier0Desc = cls.id === "bg_cafe" ? "In-Print Designer Board Games (56% whls) + Accessories (50% whls) — unlocked Day 1! Buy TCG Booster Pack Account at Rep Lv.2 if you ever want to add cards."
+          : cls.id === "rpg_tavern" ? "In-Print TTRPG Rulebooks (56% whls) + Polyhedral Dice & Accessories (50% whls) — unlocked Day 1! Buy TCG Booster Pack Account at Rep Lv.2 if you ever want to add cards."
+          : "In-Print Loose Booster Packs (44% whls) + Sleeves & Dice Accessories (50% whls) — unlocked Day 1!";
         return `
-          <div class="stat-box" style="margin-bottom:8px;border:${owned?'1.5px solid var(--accent)':repOk?'1.5px solid var(--accent2)':'1px solid var(--border)'};background:${owned?'var(--accent-light)':'var(--card2)'};">
+          <div class="stat-box" style="margin-bottom:8px;border:1.5px solid var(--accent);background:var(--accent-light);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b>${tier0Title}</b>
+              <span class="badge green">ACTIVE</span>
+            </div>
+            <div class="list-meta" style="margin-top:2px;">${tier0Desc}</div>
+          </div>
+        `;
+      })()}
+
+      ${DIST_LICENSES.filter(l => {
+        const cls = getShopClassObj(S);
+        return !(cls.starterLic || []).includes(l.id);
+      }).map(l => {
+        const owned = hasDistLicense(l.id);
+        const reqMet = !l.reqLic || hasDistLicense(l.reqLic);
+        const repOk = S.settings.sandboxAll || (S.repLevel || 1) >= l.minRep;
+        const cost = getLicenseCost(l, S);
+        const canBuy = !owned && reqMet && repOk && S.cash >= cost;
+        const reqName = l.reqLic ? (DIST_LICENSES.find(x => x.id === l.reqLic)?.name || l.reqLic) : "";
+        return `
+          <div class="stat-box" style="margin-bottom:8px;border:${owned?'1.5px solid var(--accent)':(repOk && reqMet)?'1.5px solid var(--accent2)':'1px solid var(--border)'};background:${owned?'var(--accent-light)':'var(--card2)'};">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">
               <div style="font-weight:800;font-size:13.5px;">${l.icon} ${esc(l.name)}</div>
-              <span class="badge ${owned?'green':repOk?'amber':''}">${owned ? "LICENSED ✓" : `Rep Lv.${l.minRep} · ${fmtMoney(l.cost)}`}</span>
+              <span class="badge ${owned?'green':(repOk && reqMet)?'amber':''}">${owned ? "LICENSED ✓" : `Rep Lv.${l.minRep} · ${fmtMoney(cost)}`}</span>
             </div>
             <div style="font-size:11.5px;color:var(--muted);margin-bottom:7px;">${esc(l.desc)}</div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <span class="list-meta">${owned ? "✅ Unlocked in Distributor" : repOk ? `Ready! Grants +${l.repReward} Rep` : `🔒 Reach Rep Lv.${l.minRep} (currently Lv.${S.repLevel})`}</span>
+              <span class="list-meta">${owned ? "✅ Unlocked in Distributor" : !reqMet ? `🔒 Requires ${esc(reqName)} first` : repOk ? `Ready! Grants +${l.repReward} Rep` : `🔒 Reach Rep Lv.${l.minRep} (currently Lv.${S.repLevel})`}</span>
               ${owned ? `<span class="badge green">Active</span>` : `
                 <button class="btn xs ${canBuy?'primary':''}" onclick="buyDistLicense('${l.id}')" ${canBuy?'':'disabled'}>
-                  ${!repOk ? `🔒 Lv.${l.minRep}` : `Unlock (${fmtMoney(l.cost)})`}
+                  ${!reqMet ? "🔒 Needs TCG" : !repOk ? `🔒 Lv.${l.minRep}` : `Unlock (${fmtMoney(cost)})`}
                 </button>
               `}
             </div>
@@ -11307,11 +12174,11 @@ function viewDistributor() {
 
   const gamePills = `
     <div class="subtabs">
-      <button class="pill ${UI.distGame==='pokemon'?'active':''}" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" ? 'data-tut="allow"' : ""} onclick="UI.distGame='pokemon';UI.distSeries='all';UI.distPage=1;renderMain()">🃏 Pokémon (${pkCnt})</button>
-      <button class="pill ${UI.distGame==='mtg'?'active':''}" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" ? 'data-tut="allow"' : ""} onclick="UI.distGame='mtg';UI.distSeries='all';UI.distPage=1;renderMain()">🧙 Magic (${mtgCnt})</button>
+      <button class="pill ${UI.distGame==='pokemon'?'active':''}" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" ? 'data-tut="allow"' : ""} onclick="UI.distGame='pokemon';UI.distSeries='all';UI.distPage=1;renderMain()">🃏 Pokémon (${pkCnt})${hasDistLicense("tcg_packs")?"":" 🔒"}</button>
+      <button class="pill ${UI.distGame==='mtg'?'active':''}" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" ? 'data-tut="allow"' : ""} onclick="UI.distGame='mtg';UI.distSeries='all';UI.distPage=1;renderMain()">🧙 Magic (${mtgCnt})${hasDistLicense("tcg_packs")?"":" 🔒"}</button>
       <button class="pill ${UI.distGame==='acc'?'active':''}" onclick="UI.distGame='acc';UI.distPage=1;renderMain()">🎒 Acc (${accCnt})</button>
-      <button class="pill ${UI.distGame==='bg'?'active':''}" onclick="UI.distGame='bg';UI.distGenre='all';UI.distPage=1;renderMain()">🎲 Board (${bgCnt})${hasDistLicense("bg")?"":" 🔒"}</button>
-      <button class="pill ${UI.distGame==='rpg'?'active':''}" onclick="UI.distGame='rpg';UI.distGenre='all';UI.distPage=1;renderMain()">📖 RPG (${rpgCnt})${hasDistLicense("rpg")?"":" 🔒"}</button>
+      <button class="pill ${UI.distGame==='bg'?'active':''}" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" && S.shopClass === "bg_cafe" ? 'data-tut="allow"' : ""} onclick="UI.distGame='bg';UI.distGenre='all';UI.distPage=1;renderMain()">🎲 Board (${bgCnt})${hasDistLicense("bg")?"":" 🔒"}</button>
+      <button class="pill ${UI.distGame==='rpg'?'active':''}" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" && S.shopClass === "rpg_tavern" ? 'data-tut="allow"' : ""} onclick="UI.distGame='rpg';UI.distGenre='all';UI.distPage=1;renderMain()">📖 RPG (${rpgCnt})${hasDistLicense("rpg")?"":" 🔒"}</button>
     </div>
   `;
 
@@ -11641,7 +12508,7 @@ function viewRip() {
   const rStep = activeTutStep(S);
   return `
     <div class="subtabs">
-      ${subs.map(s => `<button class="pill ${UI.ripSub===s.id?'active':''}" ${rStep === 5 && s.id === "rip" ? (UI.ripSub === "rip" ? 'data-tut="allow"' : 'data-tut="spot"') : ""} onclick="UI.ripSub='${s.id}';renderMain()">${s.label}</button>`).join("")}
+      ${subs.map(s => `<button class="pill ${UI.ripSub===s.id?'active':''}" ${rStep === 6 && getStep6Subphase(S) === "rip" && s.id === "rip" ? (UI.ripSub === "rip" ? 'data-tut="allow"' : 'data-tut="spot"') : ""} onclick="UI.ripSub='${s.id}';renderMain()">${s.label}</button>`).join("")}
     </div>
     ${body}
   `;
@@ -11664,7 +12531,7 @@ function viewRipPacks() {
     .slice(0, 6);
 
   const tut = getTutState(S);
-  const showPromo = !!(tut && !tut.promoClaimed && (activeTutStep(S) === 5 || (!isTutorialGatedNow(S) && S.day <= 3 && !tut.skipped)));
+  const showPromo = !!(tut && !tut.promoClaimed && !isTabletopOriginClass(S) && ((activeTutStep(S) === 6 && getStep6Subphase(S) === "rip") || (!isTutorialGatedNow(S) && S.day <= 3 && !tut.skipped)));
   const promoCardHtml = showPromo ? `
     <div class="promo-pack-card">
       <div class="card-hd" style="margin-bottom:5px;">
@@ -12192,12 +13059,33 @@ function viewBinder() {
 
 // ---------------- TAB 5: MANAGE ----------------
 function viewManage() {
+  const availPts = getSkillPointsAvailable(S);
+  const mSub = UI.manageSub || "ops";
+  const mStep5 = activeTutStep(S) === 5;
+  const subBar = `
+    <div class="subtabs">
+      <button class="pill ${mSub==='skills'?'active':''}" ${mStep5 ? (mSub==='skills' ? 'data-tut="allow"' : 'data-tut="spot"') : ""} onclick="UI.manageSub='skills';renderMain()">🌳 Skill Tree${availPts > 0 ? ` (${availPts} 🆕)` : ""}</button>
+      <button class="pill ${mSub==='ops'?'active':''}" onclick="UI.manageSub='ops';renderMain()">⚙️ Staff, Timeline &amp; Upgrades</button>
+    </div>
+  `;
+  if (mSub === "skills") return subBar + renderSkillTreeTab();
+
   const wdIdx = (S.day - 1) % 7;
   const unlockedTrophies = TROPHIES.filter(t => t.check(S)).length;
   const pace = S.settings.daysPerShift || 7;
   const releasedCount = SETS_LIST.filter(s => isSetReleased(s)).length;
+  const cls = getShopClassObj(S);
 
-  return `
+  return subBar + `
+    <div class="card" style="border-left:4px solid ${cls.color};padding:10px 12px;">
+      <div class="card-hd" style="margin-bottom:4px;">
+        <div>
+          <div class="card-title" style="font-size:13.5px;">${cls.icon} Class: ${esc(cls.name)}</div>
+          <div class="card-sub">${getSkillPointsSpent(S)}/${getTotalSkillPointsEarned(S)} Skill Points spent · ${availPts} ready</div>
+        </div>
+        <button class="btn xs ${availPts > 0 ? 'amber' : 'primary'}" onclick="UI.manageSub='skills';renderMain()">🌳 Open Tree →</button>
+      </div>
+    </div>
     <div class="card" style="border-top:4px solid var(--accent);">
       <div class="card-hd" style="margin-bottom:6px;">
         <div>
@@ -12397,8 +13285,9 @@ function closeModal() {
     completeTutorialStep(4);
     return;
   }
-  if (wasRipModal && activeTutStep(S) === 5 && getTutState(S).promoClaimed) {
-    completeTutorialStep(5, "🎁 Promo Pack ripped! Now move a card from Binder & display it in your 💎 Glass Case!");
+  if (wasRipModal && activeTutStep(S) === 6 && getTutState(S).promoClaimed) {
+    renderAll();
+    showToast("🎁 Promo Pack ripped! Now move a card from Binder into your 💎 Glass Case!");
     return;
   }
   if (wasCaseModal && activeTutStep(S) === 6 && (S.singles || []).some(s => s.loc === "case")) {
@@ -12413,6 +13302,7 @@ function openOnboardingModal(editing = false) {
   let selIcon = S.shopIcon || "🐉";
   let selTheme = S.theme || "cozy";
   let selMeta = S.settings?.metaMode || "historical";
+  let selClass = S.shopClass || "card_shark";
   let selTut = true;
   let curName = S.shopName || "Mint & Mana";
   const render = () => {
@@ -12440,6 +13330,23 @@ function openOnboardingModal(editing = false) {
             ).join("")}
           </div>
           ${!editing ? `
+            <label style="font-size:12px;font-weight:800;display:block;margin-bottom:5px;">🌳 Choose Your Shop Class (48-Node Skill Tree &amp; Starter Licenses)</label>
+            <div class="class-grid">
+              ${SHOP_CLASSES.map(c => `
+                <button class="class-card ${selClass===c.id?'active':''}" onclick="window._pickClass('${c.id}')">
+                  <div style="font-weight:900;font-size:12.5px;">${c.icon} ${esc(c.name)}</div>
+                  <div style="font-size:9.5px;color:var(--muted);margin-top:2px;line-height:1.22;">${esc(c.tag)}</div>
+                </button>
+              `).join("")}
+            </div>
+            ${(() => {
+              const cc = SHOP_CLASS_BY_ID[selClass] || SHOP_CLASSES[0];
+              return `
+                <div class="list-meta" style="margin-bottom:11px;padding:7px 9px;border-radius:10px;background:var(--card2);border:1px solid var(--border);border-left:4px solid ${cc.color};">
+                  <b>${cc.icon} ${esc(cc.name)}:</b> ${esc(cc.starterDesc)}
+                </div>
+              `;
+            })()}
             <label style="font-size:12px;font-weight:700;display:block;margin-bottom:5px;">Tournament Meta &amp; B&amp;R Mode</label>
             <div style="display:flex;gap:6px;margin-bottom:6px;">
               <button class="theme-chip ${selMeta==='historical'?'active':''}" onclick="window._pickMeta('historical')">🕰️ Historical</button>
@@ -12467,12 +13374,14 @@ function openOnboardingModal(editing = false) {
   window._randName = () => { curName = randChoice(SHOP_NAMES); const inp = document.getElementById("shop-name-in"); if (inp) inp.value = curName; };
   window._pickIcon = (ic) => { selIcon = ic; render(); };
   window._pickTheme = (th) => { selTheme = th; document.documentElement.setAttribute("data-theme", th); render(); };
+  window._pickClass = (cid) => { selClass = cid; const co = SHOP_CLASS_BY_ID[cid]; if (co && SHOP_ICONS.includes(co.icon)) selIcon = co.icon; render(); };
   window._pickMeta = (mm) => { selMeta = mm; render(); };
   window._pickTut = (on) => { selTut = !!on; render(); };
   window._saveShopIdentity = () => {
     const val = (document.getElementById("shop-name-in").value || "").trim() || "Mint & Mana";
     S.shopName = val; S.shopIcon = selIcon; S.theme = selTheme; S.named = true;
     if (!editing) {
+      applyClassStarterSetup(S, selClass);
       S.settings.metaMode = selMeta;
       const tut = getTutState(S);
       tut.enabled = !!selTut;
@@ -12487,7 +13396,8 @@ function openOnboardingModal(editing = false) {
       rollMorningNews(S);
     }
     applyTheme(); saveState(); closeModal(); renderAll();
-    showToast(`🎉 Welcome to ${S.shopName}${!editing && selMeta === "random" ? " (🎲 Random Meta)" : ""}!`);
+    const cName = getShopClassObj(S).name;
+    showToast(`🎉 Welcome to ${S.shopName}${!editing ? ` (${getShopClassObj(S).icon} ${cName})` : ""}!`);
   };
   render();
 }
@@ -13340,6 +14250,7 @@ function renderStartScreen() {
           <span class="badge">🎲 Board &amp; RPG History</span>
           <span class="badge">🗺️ Tetris Shop Grid</span>
           <span class="badge">🏆 301 Powered Cube</span>
+          <span class="badge">🌳 6 Classes · 288 Skills</span>
           <span class="badge">🏅 1–10 Grading</span>
         </div>
 
@@ -13350,7 +14261,7 @@ function renderStartScreen() {
                 <div class="shop-icon">${S.shopIcon}</div>
                 <div style="min-width:0;">
                   <div class="shop-title">${esc(S.shopName)}</div>
-                  <div class="shop-sub">${formatPrettyDate(S.simDate)} · Day ${S.day} · Rep Lv.${S.repLevel} · ${isRandomMetaMode(S) ? "🎲 Random Meta" : "🕰️ Historical"}</div>
+                  <div class="shop-sub">${getShopClassObj(S).icon} ${esc(getShopClassObj(S).name)} · ${formatPrettyDate(S.simDate)} · Day ${S.day} · Rep Lv.${S.repLevel} · ${isRandomMetaMode(S) ? "🎲 Random Meta" : "🕰️ Historical"}</div>
                 </div>
               </div>
               <span class="badge green" style="font-size:12px;">${fmtShort(S.cash)}</span>
@@ -13394,6 +14305,7 @@ function renderStartScreen() {
 function setStartTheme(th) { S.theme = th; applyTheme(); saveState(); renderStartScreen(); }
 function enterGameFromStart() {
   UI.onStartScreen = false;
+  checkSkillMilestones(S, true);
   if (UI._rescuedTrappedItems > 0) {
     const n = UI._rescuedTrappedItems;
     UI._rescuedTrappedItems = 0;
@@ -13402,6 +14314,10 @@ function enterGameFromStart() {
     showToast(`🛟 Rescued ${n} pack${n > 1 ? "s" : ""} into your Backroom Storage — ready to stock on shelves!`);
   } else {
     renderAll();
+  }
+  if (UI.needsClassMigration) {
+    UI.needsClassMigration = false;
+    openClassRebrandModal(true);
   }
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -13576,7 +14492,8 @@ function viewDraftLobby() {
   const isFri = wd.name === "Fri";
   const sandbox = !!S.settings.sandboxAll;
   const usedThisFri = !!S.weeklyCubeUsed;
-  const canFire = (sandbox || (isFri && !usedThisFri)) && S.cash >= CUBE_ENTRY_FEE;
+  const cubeFee = getSkillBonuses(S).freeCubeEntry ? 0 : CUBE_ENTRY_FEE;
+  const canFire = (sandbox || (isFri && !usedThisFri)) && S.cash >= cubeFee;
   const daysToFri = (4 - ((S.day - 1) % 7) + 7) % 7;
   const btnLbl = sandbox
     ? `🏆 Start 8-Player Cube Draft ($${CUBE_ENTRY_FEE})`
@@ -13722,8 +14639,9 @@ function launchClassicCubeDraft() {
     if (weekdayInfo().name !== "Fri") return showToast("🏆 The 301 Classic Cube fires exclusively on Friday Night Magic!");
     if (S.weeklyCubeUsed) return showToast("Already played this week's FNM Cube Draft — come back next Friday!");
   }
-  if (S.cash < CUBE_ENTRY_FEE) return showToast(`Need ${fmtMoney(CUBE_ENTRY_FEE)} to enter the House Cube pod.`);
-  S.cash = +(S.cash - CUBE_ENTRY_FEE).toFixed(2);
+  const cubeFeeNow = getSkillBonuses(S).freeCubeEntry ? 0 : CUBE_ENTRY_FEE;
+  if (S.cash < cubeFeeNow) return showToast(`Need ${fmtMoney(cubeFeeNow)} to enter the House Cube pod.`);
+  S.cash = +(S.cash - cubeFeeNow).toFixed(2);
   if (!S.settings.sandboxAll) S.weeklyCubeUsed = true;
   const prizeSet = getNewestReleasedMtgSet();
 
