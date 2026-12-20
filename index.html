@@ -1096,7 +1096,8 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v4.0";
+const APP_VERSION = "v4.1";
+// v4.1: Tabletop tutorial Step 8/9 wholesale & shelf-swap fixes + Step 4 Closing Slip CTA
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -4443,6 +4444,8 @@ function renderShelfDrawerModal() {
   const hasOpenSlot = st.slots.some(sl => isSlotReassignable(sl));
   const hasNewCompatBk = compatibleBk.some(opt => !activeHereSet.has(opt.sku));
   const canFillOpen = canTopOff || (hasOpenSlot && hasNewCompatBk);
+  const tut8Stock = activeTutStep(S) === 8 && getStep8Subphase(S) === "stock";
+  const needSwapForTut8 = tut8Stock && !canTopOff && !canFillOpen && compatibleBk.length > 0;
 
   document.getElementById("modal-root").innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
@@ -4493,12 +4496,18 @@ function renderShelfDrawerModal() {
           return "";
         })() : ""}
 
+        ${needSwapForTut8 ? `
+          <div style="font-size:11.5px;font-weight:800;padding:6px 9px;border-radius:10px;background:var(--accent2-light);border:1.5px solid var(--accent2);margin-bottom:8px;">
+            💡 All slots on this shelf already hold other titles — tap <b>Swap</b> on any slot below, then <b>Put Here</b> to display your new Backroom item!
+          </div>
+        ` : ""}
+
         <div class="btn-row" style="margin-bottom:10px;">
-          <button class="btn sm primary shelf-act-btn" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "stock" && canTopOff ? 'data-tut="spot"' : ""} onclick="refillSingleShelf('${it.uid}')" ${canTopOff ? "" : "disabled"}>
+          <button class="btn sm primary shelf-act-btn" ${tut8Stock && canTopOff ? 'data-tut="spot"' : ""} onclick="refillSingleShelf('${it.uid}')" ${canTopOff ? "" : "disabled"}>
             <span>📦 Top Off Slots</span>
             <span class="shelf-act-sub">Restocks items already assigned here</span>
           </button>
-          <button class="btn sm amber shelf-act-btn" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "stock" && canFillOpen && !canTopOff ? 'data-tut="spot"' : ""} onclick="autoAssignEmptyShelfSlots('${it.uid}')" ${canFillOpen ? "" : "disabled"}>
+          <button class="btn sm amber shelf-act-btn" ${tut8Stock && canFillOpen && !canTopOff ? 'data-tut="spot"' : ""} onclick="autoAssignEmptyShelfSlots('${it.uid}')" ${canFillOpen ? "" : "disabled"}>
             <span>✨ Fill Open Slots</span>
             <span class="shelf-act-sub">Tops off + puts Backroom items in blank slots</span>
           </button>
@@ -4529,7 +4538,7 @@ function renderShelfDrawerModal() {
                 </div>
                 <div style="display:flex;gap:4px;flex-shrink:0;">
                   ${sl.sku && sl.qty < maxQ && bkQty > 0 ? `<button class="btn xs primary" onclick="refillSlotFromBackroom('${it.uid}',${idx})">+Fill</button>` : ""}
-                  <button class="btn xs ${isPicking ? "amber" : ""}" onclick="UI.shelfPickSlot=${isPicking ? "null" : idx};renderShelfDrawerModal()">${sl.sku ? "Swap" : "Assign"}</button>
+                  <button class="btn xs ${isPicking ? "amber" : ""}" ${needSwapForTut8 && pickIdx === null ? 'data-tut="spot"' : ""} onclick="UI.shelfPickSlot=${isPicking ? "null" : idx};renderShelfDrawerModal()">${sl.sku ? "Swap" : "Assign"}</button>
                   ${sl.sku ? `<button class="btn xs" onclick="clearShelfSlot('${it.uid}',${idx})" title="Clear slot & return to Backroom">✕</button>` : ""}
                 </div>
               </div>
@@ -4545,7 +4554,7 @@ function renderShelfDrawerModal() {
                             <div style="font-weight:700;font-size:12px;">${getSkuIcon(opt.sku)} ${esc(opt.parsed.name)} <span class="size-pill">Fits up to ${sMax} here</span>${(opt.parsed.flgs?.genre && (opt.parsed.game === "bg" || opt.parsed.game === "rpg")) ? ` <span class="theme-pill">${getThemeMeta(opt.parsed.flgs.genre).icon} ${esc(opt.parsed.flgs.genre)}</span>` : ""}</div>
                             <div class="list-meta">Backroom: <b>${opt.qty}</b> · Mkt ${fmtMoney(getItemLivePrice(opt.sku, false))}</div>
                           </div>
-                          <button class="btn xs primary" onclick="assignSkuToShelfSlot('${it.uid}',${idx},'${opt.sku}')">Put Here</button>
+                          <button class="btn xs primary" ${needSwapForTut8 ? 'data-tut="spot"' : ""} onclick="assignSkuToShelfSlot('${it.uid}',${idx},'${opt.sku}')">Put Here</button>
                         </div>
                       `;
                     }).join("") : `<div class="list-meta">No compatible items in Backroom — order more in Distributor!</div>`}
@@ -7742,7 +7751,14 @@ function renderGridBoardHtml(interactive = true) {
         if (!interactive && gStep === 1 && it && st && st.usedUnits > 0) tileTut = 'data-tut="spot"';
         else if (!interactive && gStep === 4 && UI.simPaused && it && (st || cs)) tileTut = 'data-tut="allow"';
         else if (!interactive && gStep === 6 && getStep6Subphase(S) === "case" && it && cs) tileTut = 'data-tut="spot"';
-        else if (!interactive && gStep === 8 && getStep8Subphase(S) === "stock" && it && st) tileTut = 'data-tut="spot"';
+        else if (!interactive && gStep === 8 && getStep8Subphase(S) === "stock" && it && st) {
+          const bkSkusNow = Object.entries(S.backroom || {}).filter(([, q]) => (Number(q) || 0) > 0).map(([sku]) => sku);
+          const anyCompatOnFloor = (S.grid?.items || []).some(fi => {
+            const fd = GRID_ITEM_BY_ID[fi.id];
+            return isDisplayShelfDef(fd) && bkSkusNow.some(sku => canFixtureHoldSku(fd, sku));
+          });
+          if (!anyCompatOnFloor || bkSkusNow.some(sku => canFixtureHoldSku(def, sku))) tileTut = 'data-tut="spot"';
+        }
         else if (!interactive && gStep === 8 && getStep8Subphase(S) === "stock" && it && isStorageRackDef(def)) tileTut = 'data-tut="allow"';
         else if (interactive && gStep === 9 && !getTutState(S).step9Tagged && it && isShelfTaggable(def)) tileTut = 'data-tut="spot"';
       }
@@ -10842,17 +10858,28 @@ function renderTutorialBannerHtml() {
         needGoBtn = !(UI.tab === "shop" && UI.shopSub === "floor");
       }
     } else if (step === 8) {
+      const isBgStart = S.shopClass === "bg_cafe";
+      const isRpgStart = S.shopClass === "rpg_tavern";
       if (getStep8Subphase(S) === "stock") {
-        bodyTxt = "Step 8B: Head to 🏪 Shop → Floor, tap any glowing shelf on the map to stock your new packs from Backroom (or tap 📦 Fill)!";
+        const stockNoun = isBgStart ? "Board Games" : isRpgStart ? "TTRPG Books" : "packs";
+        bodyTxt = `Step 8B: Head to 🏪 Shop → Floor, tap any glowing shelf on the map to stock your new ${stockNoun} from Backroom (or tap 📦 Fill)!`;
         needGoBtn = !(UI.tab === "shop" && UI.shopSub === "floor");
       } else {
-        bodyTxt = "Step 8A: Open 📦 Order → Distributor and buy +1 or +5 in-print packs at wholesale (44% off MSRP).";
-        needGoBtn = !(UI.tab === "order" && UI.orderSub === "dist");
+        bodyTxt = isBgStart
+          ? "Step 8A: Open 📦 Order → Distributor (🎲 Board) and buy +1 or +3 in-print Board Games at wholesale (56% of MSRP)."
+          : isRpgStart
+          ? "Step 8A: Open 📦 Order → Distributor (📖 RPG) and buy +1 or +3 in-print TTRPG Books at wholesale (56% of MSRP)."
+          : "Step 8A: Open 📦 Order → Distributor and buy +1 or +5 in-print packs at wholesale (44% of MSRP).";
+        const onRightDistTab = isBgStart ? UI.distGame === "bg" : isRpgStart ? UI.distGame === "rpg" : ["pokemon", "mtg"].includes(UI.distGame);
+        needGoBtn = !(UI.tab === "order" && UI.orderSub === "dist" && onRightDistTab);
       }
     } else if (step === 9) {
+      const hasTaggable = (S.grid?.items || []).some(it => isShelfTaggable(GRID_ITEM_BY_ID[it.id]));
       const a = t.step9Tagged ? "✅" : "⬜";
       const b = t.step9Zones ? "✅" : "⬜";
-      bodyTxt = `${a} Tag 1 card shelf (🃏 PKM or 🧙 MTG) · ${b} Tap 👁️ Zones to see ⚡ Express vs. 🌟 Front Showcase.`;
+      bodyTxt = hasTaggable
+        ? `${a} Tag 1 card shelf (🃏 PKM or 🧙 MTG) · ${b} Tap 👁️ Zones to see ⚡ Express vs. 🌟 Front Showcase.`
+        : `${b} Tap 👁️ Zones in Layout to see ⚡ Express Restock vs. 🌟 Front Showcase (+15% visibility)!`;
       needGoBtn = !(UI.tab === "shop" && UI.shopSub === "layout" && UI.layoutFloor !== "backroom");
     } else if (step === 10) {
       const a = t.step10Meta ? "✅" : "⬜";
@@ -10980,6 +11007,13 @@ function renderBottomNav() {
 
 function switchTab(t) {
   UI.tab = t;
+  if (t === "order" && activeTutStep(S) === 8 && getStep8Subphase(S) === "order") {
+    UI.orderSub = "dist";
+    UI.distStatus = "inprint";
+    if (S.shopClass === "bg_cafe") UI.distGame = "bg";
+    else if (S.shopClass === "rpg_tavern") UI.distGame = "rpg";
+    else if (!["pokemon", "mtg"].includes(UI.distGame)) UI.distGame = "pokemon";
+  }
   if (t === "binder" && activeTutStep(S) === 6 && getStep6Subphase(S) === "binder") {
     const tut = getTutState(S);
     if (tut.promoSetId && SETS_BY_ID[tut.promoSetId]) {
@@ -11194,7 +11228,7 @@ function viewLayoutTab() {
           🪵 ${flow.shelfCap} · 🎲 ${flow.bgCap} BG · 📖 ${flow.rpgCap} RPG · 💎 ${flow.singlesCap} · 🏆 ${flow.tablesCount}
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;">
-          <button class="btn xs ${UI.gridZones?'primary':''}" ${activeTutStep(S) === 9 && !getTutState(S).step9Zones ? (getTutState(S).step9Tagged ? 'data-tut="spot"' : 'data-tut="allow"') : ""} onclick="toggleGridZones()">👁️ Zones</button>
+          <button class="btn xs ${UI.gridZones?'primary':''}" ${activeTutStep(S) === 9 && !getTutState(S).step9Zones ? ((getTutState(S).step9Tagged || !(S.grid?.items || []).some(it => isShelfTaggable(GRID_ITEM_BY_ID[it.id]))) ? 'data-tut="spot"' : 'data-tut="allow"') : ""} onclick="toggleGridZones()">👁️ Zones</button>
           ${bkUnlocked ? `<button class="btn xs ${UI.movingBackDoor?'amber':''}" onclick="toggleMoveBackDoor()">${UI.movingBackDoor ? "Cancel Door" : `🚪 Move Back ($${BACK_DOOR_MOVE_COST})`}</button>` : ""}
           <button class="btn xs ${UI.gridZoom?'primary':''}" onclick="UI.gridZoom=!UI.gridZoom;renderMain()">${UI.gridZoom ? "🔍 Fit" : "🔍 Zoom"}</button>
           <button class="btn xs" onclick="stashAllShopFixtures()">📦 Stash All</button>
@@ -11873,7 +11907,7 @@ function viewShopFloor() {
       </div>
       <div class="btn-row">
         <button class="btn primary" ${tStep === 7 ? 'data-tut="spot"' : ""} onclick="startNextDay()">🌅 Next Day (${formatPrettyDate(nextDate)})</button>
-        <button class="btn amber" style="flex:0 0 auto" ${tStep === 5 ? 'data-tut="spot"' : ""} onclick="switchTab('rip')">✨ Rip</button>
+        <button class="btn amber" style="flex:0 0 auto" ${tStep === 6 && getStep6Subphase(S) === "rip" ? 'data-tut="spot"' : ""} onclick="switchTab('rip')">✨ Rip</button>
       </div>
     `;
   }
@@ -12172,13 +12206,17 @@ function viewDistributor() {
   const rpgCnt = FLGS_CATALOG.filter(x => x.game === "rpg" && isFlgsItemReleased(x)).length;
   const accCnt = FLGS_CATALOG.filter(x => x.game === "acc" && isFlgsItemReleased(x)).length;
 
+  const tut8Order = activeTutStep(S) === 8 && getStep8Subphase(S) === "order";
+  const tut8TcgOk = tut8Order && hasDistLicense("tcg_packs");
+  const tut8BgOk = tut8Order && S.shopClass === "bg_cafe";
+  const tut8RpgOk = tut8Order && S.shopClass === "rpg_tavern";
   const gamePills = `
     <div class="subtabs">
-      <button class="pill ${UI.distGame==='pokemon'?'active':''}" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" ? 'data-tut="allow"' : ""} onclick="UI.distGame='pokemon';UI.distSeries='all';UI.distPage=1;renderMain()">🃏 Pokémon (${pkCnt})${hasDistLicense("tcg_packs")?"":" 🔒"}</button>
-      <button class="pill ${UI.distGame==='mtg'?'active':''}" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" ? 'data-tut="allow"' : ""} onclick="UI.distGame='mtg';UI.distSeries='all';UI.distPage=1;renderMain()">🧙 Magic (${mtgCnt})${hasDistLicense("tcg_packs")?"":" 🔒"}</button>
-      <button class="pill ${UI.distGame==='acc'?'active':''}" onclick="UI.distGame='acc';UI.distPage=1;renderMain()">🎒 Acc (${accCnt})</button>
-      <button class="pill ${UI.distGame==='bg'?'active':''}" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" && S.shopClass === "bg_cafe" ? 'data-tut="allow"' : ""} onclick="UI.distGame='bg';UI.distGenre='all';UI.distPage=1;renderMain()">🎲 Board (${bgCnt})${hasDistLicense("bg")?"":" 🔒"}</button>
-      <button class="pill ${UI.distGame==='rpg'?'active':''}" ${activeTutStep(S) === 8 && getStep8Subphase(S) === "order" && S.shopClass === "rpg_tavern" ? 'data-tut="allow"' : ""} onclick="UI.distGame='rpg';UI.distGenre='all';UI.distPage=1;renderMain()">📖 RPG (${rpgCnt})${hasDistLicense("rpg")?"":" 🔒"}</button>
+      <button class="pill ${UI.distGame==='pokemon'?'active':''}" ${tut8TcgOk ? (["pokemon","mtg"].includes(UI.distGame) ? 'data-tut="allow"' : 'data-tut="spot"') : ""} onclick="UI.distGame='pokemon';UI.distSeries='all';UI.distPage=1;renderMain()">🃏 Pokémon (${pkCnt})${hasDistLicense("tcg_packs")?"":" 🔒"}</button>
+      <button class="pill ${UI.distGame==='mtg'?'active':''}" ${tut8TcgOk ? (["pokemon","mtg"].includes(UI.distGame) ? 'data-tut="allow"' : 'data-tut="spot"') : ""} onclick="UI.distGame='mtg';UI.distSeries='all';UI.distPage=1;renderMain()">🧙 Magic (${mtgCnt})${hasDistLicense("tcg_packs")?"":" 🔒"}</button>
+      <button class="pill ${UI.distGame==='acc'?'active':''}" ${tut8Order && UI.distGame === "acc" ? 'data-tut="allow"' : ""} onclick="UI.distGame='acc';UI.distPage=1;renderMain()">🎒 Acc (${accCnt})</button>
+      <button class="pill ${UI.distGame==='bg'?'active':''}" ${tut8BgOk ? (UI.distGame === "bg" ? 'data-tut="allow"' : 'data-tut="spot"') : ""} onclick="UI.distGame='bg';UI.distGenre='all';UI.distPage=1;renderMain()">🎲 Board (${bgCnt})${hasDistLicense("bg")?"":" 🔒"}</button>
+      <button class="pill ${UI.distGame==='rpg'?'active':''}" ${tut8RpgOk ? (UI.distGame === "rpg" ? 'data-tut="allow"' : 'data-tut="spot"') : ""} onclick="UI.distGame='rpg';UI.distGenre='all';UI.distPage=1;renderMain()">📖 RPG (${rpgCnt})${hasDistLicense("rpg")?"":" 🔒"}</button>
     </div>
   `;
 
@@ -12249,25 +12287,25 @@ function viewDistributor() {
 
         ${(gKey === "bg" || gKey === "rpg") ? `
           <div class="subtabs" style="margin-bottom:6px;">
-            <button class="pill ${UI.distStatus==='inprint'?'active':''}" onclick="UI.distStatus='inprint';UI.distPage=1;renderMain()">🟢 In Print</button>
+            <button class="pill ${UI.distStatus==='inprint'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distStatus='inprint';UI.distPage=1;renderMain()">🟢 In Print</button>
             <button class="pill ${UI.distStatus==='oop'?'active':''}" onclick="UI.distStatus='oop';UI.distPage=1;renderMain()">🔒 OOP Vintage</button>
-            <button class="pill ${UI.distStatus==='all'?'active':''}" onclick="UI.distStatus='all';UI.distPage=1;renderMain()">All (${releasedForGame.length})</button>
+            <button class="pill ${UI.distStatus==='all'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distStatus='all';UI.distPage=1;renderMain()">All (${releasedForGame.length})</button>
           </div>
           <div class="subtabs" style="margin-bottom:8px;">
-            <button class="pill ${UI.distSort==='newest'?'active':''}" onclick="UI.distSort='newest';UI.distPage=1;renderMain()">📅 Newest</button>
-            <button class="pill ${UI.distSort==='ranked'?'active':''}" onclick="UI.distSort='ranked';UI.distPage=1;renderMain()">🏆 Top Ranked</button>
-            <button class="pill ${UI.distSort==='awards'?'active':''}" onclick="UI.distSort='awards';UI.distPage=1;renderMain()">🏅 Awards &amp; Grails</button>
+            <button class="pill ${UI.distSort==='newest'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='newest';UI.distPage=1;renderMain()">📅 Newest</button>
+            <button class="pill ${UI.distSort==='ranked'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='ranked';UI.distPage=1;renderMain()">🏆 Top Ranked</button>
+            <button class="pill ${UI.distSort==='awards'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='awards';UI.distPage=1;renderMain()">🏅 Awards &amp; Grails</button>
             <button class="pill ${UI.distSort==='vintage'?'active':''}" onclick="UI.distSort='vintage';UI.distStatus='all';UI.distPage=1;renderMain()">🕰️ Pre-'99 Vintage</button>
           </div>
           <div class="grid2" style="margin-bottom:8px;">
-            <select class="input" style="font-size:12px;padding:8px;" onchange="UI.distGenre=this.value;UI.distPage=1;renderMain()">
+            <select class="input" style="font-size:12px;padding:8px;" ${tut8Order ? 'data-tut="allow"' : ""} onchange="UI.distGenre=this.value;UI.distPage=1;renderMain()">
               <option value="all">All Shop Themes</option>
               ${genres.map(gn => `<option value="${esc(gn)}" ${UI.distGenre===gn?'selected':''}>${esc(gn)}</option>`).join("")}
             </select>
-            <input class="input" style="font-size:12px;padding:8px;" placeholder="Search title or year..." value="${esc(UI.distSearch)}" oninput="UI.distSearch=this.value;UI.distPage=1;renderMain()">
+            <input class="input" style="font-size:12px;padding:8px;" ${tut8Order ? 'data-tut="allow"' : ""} placeholder="Search title or year..." value="${esc(UI.distSearch)}" oninput="UI.distSearch=this.value;UI.distPage=1;renderMain()">
           </div>
         ` : `
-          <input class="input" style="font-size:12.5px;padding:8px;margin-bottom:8px;" placeholder="Search accessory..." value="${esc(UI.distSearch)}" oninput="UI.distSearch=this.value;UI.distPage=1;renderMain()">
+          <input class="input" style="font-size:12.5px;padding:8px;margin-bottom:8px;" ${tut8Order ? 'data-tut="allow"' : ""} placeholder="Search accessory..." value="${esc(UI.distSearch)}" oninput="UI.distSearch=this.value;UI.distPage=1;renderMain()">
         `}
 
         ${pageItems.length ? pageItems.map(item => {
@@ -12299,8 +12337,8 @@ function viewDistributor() {
                 </div>
                 ${canOrder ? `
                   <div style="display:flex;gap:4px;flex-shrink:0;">
-                    <button class="btn xs primary" onclick="orderItem('${sku}',1)">+1</button>
-                    <button class="btn xs" onclick="orderItem('${sku}',${gKey === "acc" ? 5 : 3})">+${gKey === "acc" ? 5 : 3}</button>
+                    <button class="btn xs primary" ${tut8Order ? 'data-tut="spot"' : ""} onclick="orderItem('${sku}',1)">+1</button>
+                    <button class="btn xs" ${tut8Order ? 'data-tut="spot"' : ""} onclick="orderItem('${sku}',${gKey === "acc" ? 5 : 3})">+${gKey === "acc" ? 5 : 3}</button>
                   </div>
                 ` : `
                   <button class="btn xs amber" style="flex-shrink:0;" onclick="UI.orderSub='licenses';renderMain()">🔒 ${reqLicObj ? `Lv.${reqLicObj.minRep}` : "Lic"}</button>
@@ -12312,9 +12350,9 @@ function viewDistributor() {
 
         ${totalPages > 1 ? `
           <div class="card-hd" style="margin-top:8px;margin-bottom:0;">
-            <button class="btn xs" onclick="UI.distPage=Math.max(1,UI.distPage-1);renderMain()" ${UI.distPage<=1?"disabled":""}>◀ Prev</button>
+            <button class="btn xs" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distPage=Math.max(1,UI.distPage-1);renderMain()" ${UI.distPage<=1?"disabled":""}>◀ Prev</button>
             <span style="font-weight:800;font-size:12px;">Page ${UI.distPage} / ${totalPages}</span>
-            <button class="btn xs" onclick="UI.distPage=Math.min(${totalPages},UI.distPage+1);renderMain()" ${UI.distPage>=totalPages?"disabled":""}>Next ▶</button>
+            <button class="btn xs" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distPage=Math.min(${totalPages},UI.distPage+1);renderMain()" ${UI.distPage>=totalPages?"disabled":""}>Next ▶</button>
           </div>
         ` : ""}
       </div>
@@ -12354,11 +12392,11 @@ function viewDistributor() {
         <button class="pill ${UI.distStatus==='all'?'active':''}" onclick="UI.distStatus='all';UI.distPage=1;renderMain()">All Released</button>
       </div>
       <div class="grid2" style="margin-bottom:8px;">
-        <select class="input" style="font-size:12.5px;padding:8px;" onchange="UI.distSeries=this.value;UI.distPage=1;renderMain()">
+        <select class="input" style="font-size:12.5px;padding:8px;" ${tut8Order ? 'data-tut="allow"' : ""} onchange="UI.distSeries=this.value;UI.distPage=1;renderMain()">
           <option value="all">All Eras / Series</option>
           ${seriesList.map(ser => `<option value="${esc(ser)}" ${UI.distSeries===ser?'selected':''}>${esc(ser)}</option>`).join("")}
         </select>
-        <input class="input" style="font-size:12.5px;padding:8px;" placeholder="Search set or year..." value="${esc(UI.distSearch)}" oninput="UI.distSearch=this.value;UI.distPage=1;renderMain()">
+        <input class="input" style="font-size:12.5px;padding:8px;" ${tut8Order ? 'data-tut="allow"' : ""} placeholder="Search set or year..." value="${esc(UI.distSearch)}" oninput="UI.distSearch=this.value;UI.distPage=1;renderMain()">
       </div>
 
       ${pageSets.length ? pageSets.map(s => {
@@ -12409,9 +12447,9 @@ function viewDistributor() {
 
       ${totalPages > 1 ? `
         <div class="card-hd" style="margin-top:8px;margin-bottom:0;">
-          <button class="btn xs" onclick="UI.distPage=Math.max(1,UI.distPage-1);renderMain()" ${UI.distPage<=1?"disabled":""}>◀ Prev</button>
+          <button class="btn xs" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distPage=Math.max(1,UI.distPage-1);renderMain()" ${UI.distPage<=1?"disabled":""}>◀ Prev</button>
           <span style="font-weight:800;font-size:12px;">Page ${UI.distPage} / ${totalPages}</span>
-          <button class="btn xs" onclick="UI.distPage=Math.min(${totalPages},UI.distPage+1);renderMain()" ${UI.distPage>=totalPages?"disabled":""}>Next ▶</button>
+          <button class="btn xs" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distPage=Math.min(${totalPages},UI.distPage+1);renderMain()" ${UI.distPage>=totalPages?"disabled":""}>Next ▶</button>
         </div>
       ` : ""}
     </div>
@@ -13639,8 +13677,10 @@ function openClosingModal() {
           <span style="color:var(--accent);">${fmtMoney(s.net)}</span>
         </div>
         <div class="btn-row">
-          <button class="btn amber" ${tutStep4 ? 'data-tut="spot"' : ""} onclick="closeModal();switchTab('rip')">✨ Rip After Hours</button>
-          ${tutStep4 ? "" : `<button class="btn primary" onclick="closeModal();startNextDay()">🌅 Next Day</button>`}
+          ${tutStep4
+            ? `<button class="btn primary" data-tut="spot" onclick="closeModal();UI.manageSub='skills';UI.skillView='focus';UI.skillCluster=1;switchTab('manage')">🌳 Next: Open Skill Tree</button>`
+            : `<button class="btn amber" onclick="closeModal();switchTab('rip')">✨ Rip After Hours</button>
+               <button class="btn primary" onclick="closeModal();startNextDay()">🌅 Next Day</button>`}
         </div>
       </div>
     </div>
@@ -14305,6 +14345,7 @@ function renderStartScreen() {
 function setStartTheme(th) { S.theme = th; applyTheme(); saveState(); renderStartScreen(); }
 function enterGameFromStart() {
   UI.onStartScreen = false;
+  UI.distGame = S.shopClass === "bg_cafe" ? "bg" : S.shopClass === "rpg_tavern" ? "rpg" : "pokemon";
   checkSkillMilestones(S, true);
   if (UI._rescuedTrappedItems > 0) {
     const n = UI._rescuedTrappedItems;
@@ -14353,6 +14394,7 @@ function importSaveFromTitle() {
     localStorage.setItem(SAVE_KEY, raw);
     S = loadState();
     UI.onStartScreen = false;
+    UI.distGame = S.shopClass === "bg_cafe" ? "bg" : S.shopClass === "rpg_tavern" ? "rpg" : "pokemon";
     applyTheme();
     renderAll();
     showToast(`📥 Loaded ${S.shopName}!`);
