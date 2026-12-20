@@ -1104,8 +1104,8 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v4.6";
-// v4.6: Class-Tailored Backroom Facilities (13 Workstations, Universal Staff Break Nook, Two-Door Floor/Dock Proximity Zones & Class Highlights)
+const APP_VERSION = "v4.7";
+// v4.7: Slotted Backroom Par-Level Reorder Target (Presets + Custom 1–99 in Stock & Shelves and Reorder Sheet Modal)
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -5199,11 +5199,67 @@ function getPinnedShelfSummary(st = S) {
   );
 }
 
-function getReorderQtyForRow(row, mode) {
+function getBackroomReorderTarget(st = S) {
+  const raw = st?.settings?.backroomReorderTarget;
+  if (raw === null || raw === undefined || raw === "" || raw === "slot") return null;
+  const n = Math.round(Number(raw));
+  return (Number.isFinite(n) && n >= 1) ? Math.min(99, n) : null;
+}
+
+function getTargetBackroomQtyForRow(row, backTarget = getBackroomReorderTarget(S)) {
+  if (!row) return 0;
+  return backTarget === null ? row.slotCap : backTarget;
+}
+
+function setBackroomReorderTarget(val, rerenderModal = false) {
+  if (!S || !S.settings) return;
+  if (val === null || val === undefined || val === "" || val === "slot") {
+    S.settings.backroomReorderTarget = null;
+  } else {
+    const n = Math.round(Number(val));
+    if (!Number.isFinite(n) || n < 1) {
+      return showToast("Enter a Backroom target between 1 and 99 (or tap 1× Slot).");
+    }
+    S.settings.backroomReorderTarget = Math.min(99, n);
+  }
+  saveState();
+  if (rerenderModal && UI.reorderModalOpen) renderSlottedReorderModal();
+  else renderMain();
+}
+
+function getReorderQtyForRow(row, mode, backTarget = getBackroomReorderTarget(S)) {
   if (!row || !row.licensed) return 0;
-  if (mode === "backroom") return row.buyBackroomOnly;
-  if (mode === "both") return row.buyBoth;
+  if (mode === "shelves") return row.buyShelvesOnly;
+  const bkGoal = getTargetBackroomQtyForRow(row, backTarget);
+  if (mode === "backroom") return Math.max(0, bkGoal - row.inBack);
+  if (mode === "both") {
+    const backPull = Math.min(row.shelfNeed, row.inBack);
+    const remShelfNeed = Math.max(0, row.shelfNeed - backPull);
+    const remBackAfterPull = Math.max(0, row.inBack - backPull);
+    const bkNeed = Math.max(0, bkGoal - remBackAfterPull);
+    return remShelfNeed + bkNeed;
+  }
   return row.buyShelvesOnly;
+}
+
+function quickReorderSkuBackroomToTarget(sku) {
+  const parsed = parseSku(sku);
+  if (!parsed) return;
+  const reqLic = getRequiredLicenseForSku(sku);
+  if (reqLic && !hasDistLicense(reqLic)) {
+    const lic = DIST_LICENSES.find(l => l.id === reqLic);
+    return showToast(`🔒 Unlock ${lic ? lic.name : reqLic} in Order → Licenses first!`);
+  }
+  const row = getPinnedShelfSummary(S).find(r => r.sku === sku);
+  if (!row) return;
+  const bkTarget = getBackroomReorderTarget(S);
+  const bkGoal = getTargetBackroomQtyForRow(row, bkTarget);
+  const need = Math.max(0, bkGoal - row.inBack);
+  if (need <= 0) return showToast(`Backroom already has ${row.inBack} (target ${bkGoal})!`);
+  const uc = getItemWholesale(sku);
+  const buyQ = Math.min(need, Math.floor(S.cash / uc));
+  if (buyQ <= 0) return showToast(`Need ${fmtMoney(uc)} cash to order ${parsed.short || parsed.name}.`);
+  orderItem(sku, buyQ, true);
 }
 
 function getShelfReorderSummary(itemUid, st = S) {
@@ -5390,8 +5446,10 @@ function quickReorderSkuAllSlots(sku) {
   }
 
   if (midShift) {
-    const need = row.buyBackroomOnly;
-    if (need <= 0) return showToast("Backroom already holds a full shelf-load buffer for this SKU!");
+    const bkTarget = getBackroomReorderTarget(S);
+    const bkGoal = getTargetBackroomQtyForRow(row, bkTarget);
+    const need = Math.max(0, bkGoal - row.inBack);
+    if (need <= 0) return showToast(`Backroom already holds ${row.inBack} (target ${bkGoal})!`);
     const buyQ = Math.min(need, Math.floor(S.cash / unitCost));
     if (buyQ <= 0) return showToast(`Need ${fmtMoney(unitCost)} cash.`);
     return orderItem(sku, buyQ, true);
@@ -5421,10 +5479,19 @@ function quickReorderSkuAllSlots(sku) {
   orderItem(sku, buyQ, false);
 }
 
-function openSlottedReorderModal(preferredMode = null) {
+function openSlottedReorderModal(preferredMode = null, customTarget = undefined) {
   const rows = getPinnedShelfSummary(S);
   if (!rows.length) {
     return showToast("No products are assigned to display shelves yet — tap a shelf on the Floor map to assign slots!");
+  }
+  if (customTarget !== undefined) {
+    if (customTarget === null || customTarget === "" || customTarget === "slot") {
+      S.settings.backroomReorderTarget = null;
+    } else {
+      const n = Math.round(Number(customTarget));
+      if (Number.isFinite(n) && n >= 1) S.settings.backroomReorderTarget = Math.min(99, n);
+    }
+    saveState();
   }
   if (S.phase === "open" && !UI.simPaused) {
     UI.simPaused = true;
@@ -5467,13 +5534,14 @@ function renderSlottedReorderModal() {
   const midShift = S.phase === "open";
   if (midShift) UI.reorderMode = "backroom";
   const mode = UI.reorderMode || "shelves";
+  const bkTarget = getBackroomReorderTarget(S);
   const rows = getPinnedShelfSummary(S);
 
   let totalBuyUnits = 0, totalCost = 0, totalBackPull = 0, selectedCount = 0;
   rows.forEach(r => {
     const isChecked = r.licensed && !UI.reorderUnchecked?.[r.sku];
     if (!isChecked) return;
-    const q = getReorderQtyForRow(r, mode);
+    const q = getReorderQtyForRow(r, mode, bkTarget);
     const backPull = (mode === "shelves" || mode === "both") ? Math.min(r.shelfNeed, r.inBack) : 0;
     if (q > 0 || backPull > 0) {
       selectedCount++;
@@ -5486,11 +5554,29 @@ function renderSlottedReorderModal() {
   const cashAfter = +(S.cash - totalCost).toFixed(2);
   const canAfford = cashAfter >= 0;
 
+  const targetLbl = bkTarget === null ? "1× Slot Cap" : `${bkTarget} each`;
   const modeDesc = mode === "shelves"
     ? "Pulls existing Backroom stock onto shelves first, then buys only the shortfall straight onto pinned slots."
     : mode === "backroom"
-    ? `Orders up to 1× full shelf-load buffer into Backroom / Loading Dock so ${esc(getStaffName("stocker"))} can restock your floor!`
-    : "Fills every pinned shelf slot to 100% AND stocks a 1× full shelf-load backup buffer in Backroom!";
+    ? `Tops up Backroom to <b>${targetLbl}</b> for every checked slotted item (delivers to Backroom / Loading Dock for ${esc(getStaffName("stocker"))}).`
+    : `Fills every pinned shelf slot to 100% AND brings Backroom up to <b>${targetLbl}</b>!`;
+
+  const bkTargetBarHtml = (mode === "backroom" || mode === "both") ? `
+    <div class="stat-box" style="padding:8px 9px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">
+        <span style="font-size:11px;font-weight:900;">📦 Backroom Target (Slotted Items):</span>
+        <span class="badge amber">${bkTarget === null ? "1× Slot" : `To ${bkTarget}`}</span>
+      </div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+        <button class="btn xs ${bkTarget===null?'primary':''}" onclick="setBackroomReorderTarget('slot',true)">1× Slot</button>
+        ${[3, 5, 10, 15, 20].map(n => `<button class="btn xs ${bkTarget===n?'primary':''}" onclick="setBackroomReorderTarget(${n},true)">${n}</button>`).join("")}
+        <div style="display:flex;gap:3px;align-items:center;margin-left:auto;">
+          <input id="bk-target-modal-in" class="input" type="number" inputmode="numeric" min="1" max="99" value="${bkTarget !== null ? bkTarget : 10}" style="width:52px;padding:3px 6px;font-size:12px;text-align:center;min-height:27px;" onchange="setBackroomReorderTarget(this.value,true)" onkeydown="if(event.key==='Enter'){setBackroomReorderTarget(this.value,true);}">
+          <button class="btn xs amber" onclick="setBackroomReorderTarget(document.getElementById('bk-target-modal-in').value,true)">Set</button>
+        </div>
+      </div>
+    </div>
+  ` : "";
 
   document.getElementById("modal-root").innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
@@ -5514,6 +5600,7 @@ function renderSlottedReorderModal() {
           <button class="btn xs ${mode==='backroom'?'primary':''}" onclick="setSlottedReorderMode('backroom')">📦 Backroom Only</button>
           <button class="btn xs ${mode==='both'?'primary':''}" onclick="setSlottedReorderMode('both')" ${midShift ? "disabled" : ""}>🏪 Shelves + Back</button>
         </div>
+        ${bkTargetBarHtml}
         <div class="list-meta" style="margin-bottom:8px;">${modeDesc}</div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -5524,9 +5611,10 @@ function renderSlottedReorderModal() {
           </div>
         </div>
 
-        <div style="max-height:275px;overflow-y:auto;margin-bottom:10px;">
+        <div style="max-height:265px;overflow-y:auto;margin-bottom:10px;">
           ${rows.map(r => {
-            const buyQ = getReorderQtyForRow(r, mode);
+            const buyQ = getReorderQtyForRow(r, mode, bkTarget);
+            const bkGoal = getTargetBackroomQtyForRow(r, bkTarget);
             const backPull = (mode === "shelves" || mode === "both") ? Math.min(r.shelfNeed, r.inBack) : 0;
             const checked = r.licensed && !UI.reorderUnchecked?.[r.sku];
             const rowCost = +(buyQ * r.unitCost).toFixed(2);
@@ -5535,6 +5623,14 @@ function renderSlottedReorderModal() {
               : r.isLow
               ? `<span class="badge amber">Low</span>`
               : `<span class="badge green">Full</span>`;
+            const backAfter = mode === "backroom"
+              ? r.inBack + buyQ
+              : mode === "both"
+              ? Math.max(r.inBack - backPull, bkGoal)
+              : Math.max(0, r.inBack - backPull);
+            const backMeta = (mode === "backroom" || mode === "both") && r.licensed && backAfter !== r.inBack
+              ? `Back: <b>${r.inBack}→${backAfter}</b>`
+              : `Back: <b>${r.inBack}</b>${(mode === "backroom" || mode === "both") ? `/${bkGoal}` : ""}`;
             const actionTxt = !r.licensed
               ? `<span class="badge amber">🔒 ${r.reqLicId === "oop" ? "OOP Lic" : "Lic"}</span>`
               : buyQ > 0
@@ -5552,7 +5648,7 @@ function renderSlottedReorderModal() {
                       ${statusBadge}
                     </div>
                     <div class="list-meta" style="margin-top:2px;">
-                      Shelf: <b>${r.onShelf}/${r.slotCap}</b> · Back: <b>${r.inBack}</b> · Wholesale ${fmtMoney(r.unitCost)}
+                      Shelf: <b>${r.onShelf}/${r.slotCap}</b> · ${backMeta} · Wholesale ${fmtMoney(r.unitCost)}
                     </div>
                   </div>
                 </label>
@@ -5595,11 +5691,12 @@ function renderSlottedReorderModal() {
 function confirmSlottedReorder() {
   const midShift = S.phase === "open";
   const mode = midShift ? "backroom" : (UI.reorderMode || "shelves");
+  const bkTarget = getBackroomReorderTarget(S);
   const rows = getPinnedShelfSummary(S).filter(r => r.licensed && !UI.reorderUnchecked?.[r.sku]);
 
   let totalCost = 0;
   const plan = rows.map(r => {
-    const buyQ = getReorderQtyForRow(r, mode);
+    const buyQ = getReorderQtyForRow(r, mode, bkTarget);
     const backPull = (mode === "shelves" || mode === "both") ? Math.min(r.shelfNeed, r.inBack) : 0;
     totalCost += buyQ * r.unitCost;
     return { row: r, buyQ, backPull };
@@ -9678,7 +9775,8 @@ function defaultState() {
       daysPerShift: 7, // 7 (1w), 14 (2w), 30 (1mo), 90 (3mo)
       sandboxAll: false,
       metaMode: "historical", // "historical" | "random"
-      cubeStops: "always"
+      cubeStops: "always",
+      backroomReorderTarget: null // null = 1x Slot Cap, or integer 1..99
     },
     upgrades: { shelves: 0, singlesCase: 0, tables: 0, online: 0, vaultClimate: 0 },
     shopClass: "cozy_local",
@@ -9854,6 +9952,12 @@ function loadState() {
       merged.backroomGrid = null;
     }
     merged.settings = { ...def.settings, ...(parsed.settings || {}) };
+    if (merged.settings.backroomReorderTarget !== null && merged.settings.backroomReorderTarget !== undefined) {
+      const bt = Math.round(Number(merged.settings.backroomReorderTarget));
+      merged.settings.backroomReorderTarget = (Number.isFinite(bt) && bt >= 1) ? Math.min(99, bt) : null;
+    } else {
+      merged.settings.backroomReorderTarget = null;
+    }
     merged.stats = { ...def.stats, ...(parsed.stats || {}) };
     merged.pricing = { ...def.pricing, ...(parsed.pricing || {}) };
     merged.binder = parsed.binder || {};
@@ -13696,7 +13800,7 @@ function viewShopFloor() {
   const tStep = activeTutStep(S);
   const pinnedSum = getPinnedShelfSummary(S);
   const lowReorderCnt = pinnedSum.filter(r => r.licensed && r.buyShelvesOnly > 0).length;
-  const lowBackReorderCnt = pinnedSum.filter(r => r.licensed && r.buyBackroomOnly > 0).length;
+  const lowBackReorderCnt = pinnedSum.filter(r => r.licensed && getReorderQtyForRow(r, "backroom") > 0).length;
   if (S.phase === "morning") {
     shiftCtrl = `
       <div class="btn-row">
@@ -14363,7 +14467,11 @@ function viewStockManager() {
   const bgCap = getBgShelfCap(), rpgCap = getRpgShelfCap();
   const icoFor = (g) => g === "pokemon" ? "🃏" : g === "mtg" ? "🧙" : g === "bg" ? "🎲" : g === "rpg" ? "📖" : "🎒";
   const midShift = S.phase === "open";
-  const lowCnt = pinnedRows.filter(r => r.licensed && (midShift ? r.buyBackroomOnly > 0 : r.buyShelvesOnly > 0)).length;
+  const bkTarget = getBackroomReorderTarget(S);
+  const lowShelfCnt = pinnedRows.filter(r => r.licensed && r.buyShelvesOnly > 0).length;
+  const lowBackCnt = pinnedRows.filter(r => r.licensed && getReorderQtyForRow(r, "backroom", bkTarget) > 0).length;
+  const lowCnt = midShift ? lowBackCnt : lowShelfCnt;
+  const targetShortLbl = bkTarget === null ? "1× Slot" : `${bkTarget}`;
 
   const renderStockRow = (sku, pinRow) => {
     const it = parseSku(sku);
@@ -14375,7 +14483,9 @@ function viewStockManager() {
     const licOk = !reqLic || hasDistLicense(reqLic);
     const uc = getItemWholesale(sku);
     const bulkQty = (it.game === "acc" || (!it.isFlgs && it.packs === 1)) ? 5 : 3;
-    const fillNeed = pinRow ? (midShift ? pinRow.buyBackroomOnly : pinRow.buyShelvesOnly) : 0;
+    const fillShelfNeed = pinRow ? pinRow.buyShelvesOnly : 0;
+    const bkNeedTarget = pinRow ? getReorderQtyForRow(pinRow, "backroom", bkTarget) : 0;
+    const bkGoal = pinRow ? getTargetBackroomQtyForRow(pinRow, bkTarget) : 0;
     const statusPill = pinRow
       ? (pinRow.isOut ? `<span class="badge red">OUT</span>` : pinRow.isLow ? `<span class="badge amber">Low</span>` : `<span class="badge green">Full</span>`)
       : `<span class="badge">Unassigned</span>`;
@@ -14394,7 +14504,8 @@ function viewStockManager() {
           </div>
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;">
-          ${licOk && fillNeed > 0 ? `<button class="btn xs amber" onclick="quickReorderSkuAllSlots('${sku}')">🛒 ${midShift ? `+${fillNeed} Back` : `+Fill ${fillNeed}`} (${fmtMoney(fillNeed * uc)})</button>` : ""}
+          ${licOk && !midShift && fillShelfNeed > 0 ? `<button class="btn xs amber" onclick="quickReorderSkuAllSlots('${sku}')">🛒 +Fill ${fillShelfNeed} (${fmtMoney(fillShelfNeed * uc)})</button>` : ""}
+          ${licOk && pinRow && bkNeedTarget > 0 && (midShift || fillShelfNeed === 0) ? `<button class="btn xs amber" onclick="quickReorderSkuBackroomToTarget('${sku}')">📦 Back→${bkGoal} (+${bkNeedTarget} · ${fmtMoney(bkNeedTarget * uc)})</button>` : ""}
           ${licOk ? `<button class="btn xs" onclick="orderItem('${sku}',1,${midShift})">+1 (${fmtMoney(uc)})</button>` : `<span class="badge amber">🔒 ${reqLic === "oop" ? "OOP Lic" : "Lic"}</span>`}
           ${licOk ? `<button class="btn xs" onclick="orderItem('${sku}',${bulkQty},${midShift})">+${bulkQty}</button>` : ""}
           ${bk > 0 ? `<button class="btn xs primary" onclick="putBackroomSkuOnShelf('${sku}')">📦 Shelf</button>` : ""}
@@ -14418,6 +14529,21 @@ function viewStockManager() {
           <button class="btn xs primary" onclick="autoFillShelves(false, true)">📦 Fill Shelves</button>
         </div>
       </div>
+
+      ${pinnedRows.length ? `
+        <div class="stat-box" style="padding:8px 9px;margin-bottom:9px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;flex-wrap:wrap;">
+            <span style="font-size:11.5px;font-weight:900;">📦 Reorder All Slotted Backroom to Target</span>
+            <span class="badge ${lowBackCnt > 0 ? 'amber' : 'green'}">${lowBackCnt > 0 ? `${lowBackCnt} below ${targetShortLbl}` : `All at ${targetShortLbl} ✓`}</span>
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+            <button class="btn xs ${bkTarget===null?'primary':''}" onclick="setBackroomReorderTarget('slot',false)">1× Slot</button>
+            ${[3, 5, 10, 15, 20].map(n => `<button class="btn xs ${bkTarget===n?'primary':''}" onclick="setBackroomReorderTarget(${n},false)">${n}</button>`).join("")}
+            <input id="stock-bk-target-in" class="input" type="number" inputmode="numeric" min="1" max="99" value="${bkTarget !== null ? bkTarget : ''}" placeholder="Qty" style="width:52px;padding:3px 6px;font-size:12px;text-align:center;min-height:27px;" onchange="setBackroomReorderTarget(this.value,false)" onkeydown="if(event.key==='Enter'){openSlottedReorderModal('backroom',this.value||'slot');}">
+            <button class="btn xs amber" style="margin-left:auto;" onclick="openSlottedReorderModal('backroom',(document.getElementById('stock-bk-target-in')?.value||'slot'))">🛒 Review → ${targetShortLbl}</button>
+          </div>
+        </div>
+      ` : ""}
 
       ${midShift ? `
         <div style="font-size:11px;font-weight:800;padding:5px 9px;border-radius:9px;background:var(--accent2-light);color:var(--accent2);margin-bottom:8px;">
