@@ -777,6 +777,7 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
 .g-tile.cat-bg { background: rgba(234,88,12,0.20); border-color: #ea580c; }
 .g-tile.cat-rpg { background: rgba(124,58,237,0.22); border-color: #7c3aed; }
 .g-tile.cat-acc { background: rgba(13,148,136,0.20); border-color: #0d9488; }
+.g-tile.cat-bar { background: rgba(180,83,9,0.22); border-color: #b45309; }
 .g-dept-tag.bg { background: #ea580c; color: #fff; }
 .g-dept-tag.rpg { background: #7c3aed; color: #fff; }
 
@@ -1096,8 +1097,8 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v4.2";
-// v4.2: Layout Unstock All button (moves all shelf product to Backroom storage while keeping fixtures)
+const APP_VERSION = "v4.3";
+// v4.3: Tabletop Hotness Meta, Café/Tavern Furniture + Passive Bar Income, Distributor Gross Margin & Sorting
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1976,6 +1977,7 @@ function applyClassStarterSetup(st, classId) {
   st.grid = makeStarterGridForState(st);
   distributeShelfPoolIntoGrid(st, starter.shelf);
   UI.distGame = cls.id === "bg_cafe" ? "bg" : cls.id === "rpg_tavern" ? "rpg" : "pokemon";
+  UI.metaGame = cls.id === "bg_cafe" ? "bg" : cls.id === "rpg_tavern" ? "rpg" : "all";
   UI.skillCluster = 1;
   UI.skillSelectedId = cls.clusters?.[0]?.nodes?.[0]?.id || null;
 }
@@ -2942,16 +2944,179 @@ function setMetaMode(mode, rerollNow = false) {
     if (rerollNow || !Array.isArray(S.randomMetaEras) || !S.randomMetaEras.length) {
       S.randomMetaEras = [];
       S.seenBans = [];
+      S.tabletopHotness = { bg: null, rpg: null };
     }
     ensureRandomMetaErasForDate(getEffectiveDate(), S);
+    getTabletopHotnessWave("bg", getEffectiveDate(), S);
+    getTabletopHotnessWave("rpg", getEffectiveDate(), S);
   }
   rollMorningNews(S);
   saveState();
   renderAll();
   showToast(target === "random"
-    ? (rerollNow ? "🎲 Rerolled fresh Alternate History Metas & B&R!" : "🎲 Switched to Alternate History (Random Meta & B&R)!")
+    ? (rerollNow ? "🎲 Rerolled fresh Alternate History Metas, Hotness & B&R!" : "🎲 Switched to Alternate History (Random Meta & B&R)!")
     : "🕰️ Switched to Historical 1999–2026 Pro Meta & B&R!");
 }
+
+// =====================================================================
+// TABLETOP HOTNESS ENGINE: BOARD GAMES & TTRPGs (v4.3)
+// =====================================================================
+const TT_TREND_TAGS_BG = ["🔥 Viral Buzz", "🎥 Tabletop Stream Hit", "🏆 Game Night Craze", "📣 Café Favorite"];
+const TT_TREND_TAGS_RPG = ["🔥 Viral Campaign", "🎙️ Actual-Play Hit", "🐉 Tavern Craze", "📣 Indie Breakout"];
+
+function hashStr32(str) {
+  let h = 2166136261;
+  const s = String(str || "");
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function generateTabletopHotnessWave(gameKey, startIso, deterministic = false) {
+  const released = FLGS_CATALOG.filter(x => x.game === gameKey && (S?.settings?.sandboxAll || x.date <= startIso));
+  if (!released.length) return { start: startIso, end: addDaysToIso(startIso, 75), picks: [] };
+
+  const durDays = deterministic ? 75 : (60 + Math.floor(Math.random() * 31));
+  const endIso = addDaysToIso(startIso, durDays);
+  const windowSeed = deterministic ? hashStr32(`${gameKey}_${Math.floor(daysBetween("1999-01-01", startIso) / 75)}`) : 0;
+  let rngState = (windowSeed || 1) >>> 0;
+  const nextRand = () => {
+    if (!deterministic) return Math.random();
+    rngState = (Math.imul(rngState, 1664525) + 1013904223) >>> 0;
+    return rngState / 4294967296;
+  };
+
+  // Weight candidates toward fresh launches, award winners & top-ranked titles (broader in Random Meta mode)
+  const scored = released.map(x => {
+    const isOop = !!(x.oopDate && startIso >= x.oopDate);
+    const ageMo = monthsBetween(x.date, startIso);
+    let w = 1.0;
+    if (!isOop && ageMo >= 0 && ageMo <= 12) w *= deterministic ? 4.2 : 2.6;
+    else if (!isOop && ageMo <= 24) w *= 2.0;
+    if (x.award) w *= 1.8;
+    if (x.rank && x.rank <= (gameKey === "bg" ? 80 : 25)) w *= 2.2;
+    else if (x.rank && x.rank <= (gameKey === "bg" ? 250 : 75)) w *= 1.5;
+    if (isOop && (x.scarcity || 0) >= 3) w *= 1.35;
+    w *= (0.45 + nextRand() * 1.45);
+    return { x, w };
+  }).sort((a, b) => b.w - a.w);
+
+  const count = Math.min(4, scored.length);
+  const tags = gameKey === "bg" ? TT_TREND_TAGS_BG : TT_TREND_TAGS_RPG;
+  const picks = scored.slice(0, count).map((entry, idx) => {
+    const r1 = nextRand();
+    const mult = +(1.15 + r1 * 0.10).toFixed(2);       // +15% to +25% live market value
+    const weight = +(1.50 + r1 * 0.50).toFixed(2);     // 1.50x to 2.00x shopper pick weight
+    const tag = tags[Math.floor(nextRand() * tags.length) % tags.length];
+    return { id: entry.x.id, mult, weight, tag, rank: idx + 1 };
+  });
+
+  return { start: startIso, end: endIso, picks };
+}
+
+function getTabletopHotnessWave(gameKey, refIso = getEffectiveDate(), st = S) {
+  if (isRandomMetaMode(st)) {
+    if (!st.tabletopHotness || typeof st.tabletopHotness !== "object") st.tabletopHotness = { bg: null, rpg: null };
+    const cur = st.tabletopHotness[gameKey];
+    if (!cur || !Array.isArray(cur.picks) || refIso < cur.start || refIso > cur.end) {
+      st.tabletopHotness[gameKey] = generateTabletopHotnessWave(gameKey, refIso, false);
+    }
+    return st.tabletopHotness[gameKey];
+  }
+  const winIdx = Math.max(0, Math.floor(daysBetween("1999-01-01", refIso) / 75));
+  const winStart = addDaysToIso("1999-01-01", winIdx * 75);
+  return generateTabletopHotnessWave(gameKey, winStart, true);
+}
+
+function getFlgsHotnessInfo(item, refIso = getEffectiveDate(), waveCache = null) {
+  if (!item || (item.game !== "bg" && item.game !== "rpg")) {
+    return { score: 0, isTrending: false, priceMult: 1.0, weightMult: 1.0, reason: "" };
+  }
+  const wave = waveCache || getTabletopHotnessWave(item.game, refIso, S);
+  const hit = wave?.picks?.find(p => p.id === item.id) || null;
+  const status = getFlgsItemStatus(item);
+  const ageMo = monthsBetween(item.date, refIso);
+
+  let score = 20;
+  const r = Number(item.rank) || 999;
+  if (r <= (item.game === "bg" ? 25 : 10)) score += 34;
+  else if (r <= (item.game === "bg" ? 100 : 30)) score += 26;
+  else if (r <= (item.game === "bg" ? 300 : 80)) score += 18;
+  else if (r <= (item.game === "bg" ? 700 : 200)) score += 11;
+  else score += 5;
+
+  if (item.award) score += 11;
+  if (status === "inprint") {
+    if (ageMo >= 0 && ageMo <= 3) score += 26;
+    else if (ageMo >= 0 && ageMo <= 12) score += 19;
+    else if (ageMo >= 0 && ageMo <= 24) score += 8;
+  } else if (status === "oop") {
+    if ((item.scarcity || 0) >= 3) score += 20;
+    else if ((item.scarcity || 0) === 2) score += 13;
+    else score += 6;
+  }
+
+  let isTrending = false, priceMult = 1.0, weightMult = 1.0, reason = "⭐ Evergreen";
+  if (hit) {
+    isTrending = true;
+    priceMult = hit.mult || 1.20;
+    weightMult = hit.weight || 1.75;
+    score += 24 + Math.round((priceMult - 1.15) * 80);
+    reason = hit.tag || "🔥 Viral Buzz";
+  } else if (status === "inprint" && ageMo >= 0 && ageMo <= 12) {
+    reason = "🆕 New Launch";
+  } else if (status === "oop" && (item.scarcity || 0) >= 3) {
+    reason = "🏺 OOP Grail";
+  } else if (item.award) {
+    reason = "🏅 Award Hit";
+  } else if (status === "oop") {
+    reason = "🔒 OOP Classic";
+  }
+
+  score = Math.max(15, Math.min(100, Math.round(score)));
+  return { score, isTrending, priceMult, weightMult, reason };
+}
+
+function getTopTabletopHotness(gameKey, limit = 6, refIso = getEffectiveDate()) {
+  const wave = getTabletopHotnessWave(gameKey, refIso, S);
+  const released = FLGS_CATALOG.filter(x => x.game === gameKey && isFlgsItemReleased(x));
+  return released
+    .map(item => ({ item, hot: getFlgsHotnessInfo(item, refIso, wave) }))
+    .sort((a, b) => (b.hot.isTrending ? 1 : 0) - (a.hot.isTrending ? 1 : 0) || b.hot.score - a.hot.score || (a.item.rank || 9999) - (b.item.rank || 9999))
+    .slice(0, limit);
+}
+
+function getSkuProfitMetrics(sku) {
+  const cost = getItemWholesale(sku);
+  const sell = getItemLivePrice(sku, true); // Uses active department pricing preset!
+  const profit = +(sell - cost).toFixed(2);
+  const marginPct = sell > 0 ? Math.round((profit / sell) * 100) : 0;
+  const cls = marginPct >= 45 ? "green" : marginPct < 30 ? "amber" : "";
+  return { cost, sell, profit, marginPct, cls };
+}
+
+function renderProfitMetaHtml(sku, deptKey) {
+  const m = getSkuProfitMetrics(sku);
+  const preset = S?.pricing?.[deptKey] || 1;
+  const pTag = Math.abs(preset - 1) >= 0.005 ? ` (${formatPricePresetLabel(preset)})` : "";
+  const sign = m.profit >= 0 ? "+" : "-";
+  return `Buy <b>${fmtMoney(m.cost)}</b> → <b>${fmtMoney(m.sell)}</b>${pTag} · <span class="badge ${m.cls}">${sign}${fmtMoney(Math.abs(m.profit))} (${m.marginPct}%)</span>`;
+}
+
+function jumpToFlgsOrder(sku) {
+  const x = FLGS_BY_SKU[sku];
+  if (!x) return;
+  UI.orderSub = "dist";
+  UI.distGame = x.game;
+  UI.distStatus = "all";
+  UI.distGenre = "all";
+  UI.distSearch = x.name;
+  UI.distPage = 1;
+  switchTab("order");
+}
+
 
 function getMetaCardPrimarySetId(cardName, era = null) {
   if (era && Array.isArray(era.cards)) {
@@ -3686,6 +3851,18 @@ const GRID_CATALOG = [
     slotCount: 7, slotSpace: 12, shelfCap: 0, bgCap: 0, rpgCap: 42, singlesCap: 0, tables: 0, vibe: 6,
     desc: "4-tile T-shaped RPG centerpiece (7 slots · up to 42 hardcovers, +14% TTRPG demand, +6 Vibe)!"
   },
+  {
+    id: "bg_demo_wall", minRep: 3, cat: "tabletop", styleCat: "bg", name: "Demo Game Library Wall (3×1 I)", short: "Demo", icon: "📚",
+    cost: 330, cells: [[0,0],[1,0],[2,0]], walkable: false, isBgShelf: true, bgAura: 0.10, tableAura: 0.10,
+    slotCount: 4, slotSpace: 18, shelfCap: 0, bgCap: 24, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 5,
+    desc: "3×1 open-play Café Demo Library (4 BG slots · up to 24 games, +10% BG demand, +10% Table fees & +5 Vibe)!"
+  },
+  {
+    id: "dice_mini_case", minRep: 2, cat: "tabletop", styleCat: "acc", name: "Dice & Miniatures Case (2×1)", short: "Dice", icon: "🎲",
+    cost: 240, cells: [[0,0],[1,0]], walkable: false, isSpinner: true, rpgAura: 0.08, accAttachAura: 0.06,
+    slotCount: 3, slotSpace: 12, shelfCap: 36, bgCap: 0, rpgCap: 0, singlesCap: 0, tables: 0, vibe: 4,
+    desc: "2×1 illuminated tabletop gear case (3 Accessory slots · +8% RPG demand, +6% Dice/Acc attach & +4 Vibe)!"
+  },
 
   // PLAY HALL
   {
@@ -3713,10 +3890,40 @@ const GRID_CATALOG = [
     desc: "4-tile L-shaped private campaign table (+1.35 Play Table power, +15% TTRPG demand & +5 Vibe)!"
   },
   {
-    id: "soda_cooler", minRep: 2, cat: "play", styleCat: "play", name: "Soda & Snack Cooler (1×1)", short: "Soda", icon: "🥤",
-    cost: 180, cells: [[0,0]], walkable: false, isCooler: true,
+    id: "cafe_bistro", minRep: 2, classFreeRep: "bg_cafe", cat: "play", styleCat: "play", name: "Café Bistro Table (2×1)", short: "Bistro", icon: "🛋️",
+    cost: 220, cells: [[0,0],[1,0]], walkable: false, isTable: true, minSeatAdj: 3, bgAura: 0.06,
+    shelfCap: 0, singlesCap: 0, tables: 0.85, vibe: 3,
+    desc: "Cozy 2×1 wooden café table (+0.85 Play Table power, +6% BG demand, +3 Vibe; Rep Lv.1 for Board Game Café!)."
+  },
+  {
+    id: "battle_table", minRep: 3, cat: "play", styleCat: "play", name: "Recessed Battle-Map Table (2×2 O)", short: "VaultTbl", icon: "🗺️",
+    cost: 360, cells: [[0,0],[1,0],[0,1],[1,1]], walkable: false, isTable: true, minSeatAdj: 4, rpgAura: 0.12,
+    shelfCap: 0, singlesCap: 0, tables: 1.30, vibe: 5,
+    desc: "2×2 vaulted RPG table with DM screen (+1.30 Play Table power, +12% RPG demand & +5 Vibe; 4+ open seats)!"
+  },
+  {
+    id: "espresso_bar", minRep: 2, cat: "play", styleCat: "bar", name: "Espresso & Café Bar (2×1)", short: "Café", icon: "☕",
+    cost: 260, cells: [[0,0],[1,0]], walkable: false, isCooler: true, isBar: true, barKind: "cafe", barBase: 2.55, bgAura: 0.08,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 5,
+    desc: "2×1 coffee & latte bar! Passive Bar sales (~$18–$28+/shift, scales with crowd & tables), +12% near-table fees, +8% BG & +5 Vibe!"
+  },
+  {
+    id: "tavern_tap", minRep: 2, cat: "play", styleCat: "bar", name: "Tavern Tap & Ale Bar (2×1)", short: "Tap", icon: "🍺",
+    cost: 260, cells: [[0,0],[1,0]], walkable: false, isCooler: true, isBar: true, barKind: "tavern", barBase: 2.55, rpgAura: 0.08,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 5,
+    desc: "2×1 cozy tavern drink bar! Passive Bar sales (~$18–$28+/shift, scales with crowd & tables), +12% near-table fees, +8% RPG & +5 Vibe!"
+  },
+  {
+    id: "pastry_case", minRep: 2, cat: "play", styleCat: "bar", name: "Café Pastry Case (1×1)", short: "Pastry", icon: "🥐",
+    cost: 170, cells: [[0,0]], walkable: false, isBar: true, barKind: "pastry", barBase: 1.35, trafficAura: 0.04,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
-    desc: "1×1 refreshment cooler. Place within 2 tiles of a Play Table for +12% seat fees & +4 Vibe!"
+    desc: "1×1 warm baked-goods case! Passive snack sales (~$9–$15+/shift), +4% Walk-In Traffic & +4 Vibe (pairs great with a Bar!)."
+  },
+  {
+    id: "soda_cooler", minRep: 2, cat: "play", styleCat: "bar", name: "Soda & Snack Cooler (1×1)", short: "Soda", icon: "🥤",
+    cost: 180, cells: [[0,0]], walkable: false, isCooler: true, isBar: true, barKind: "soda", barBase: 1.15,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
+    desc: "1×1 refreshment cooler! Passive drink sales (~$8–$13+/shift) + place within 2 tiles of a Play Table for +12% seat fees & +4 Vibe!"
   },
 
   // BACKROOM STORAGE, WALLS & WORKSTATIONS (v3.9)
@@ -3883,6 +4090,54 @@ const GRID_CATALOG = [
     cost: 420, cells: [[0,0]], walkable: false, gameAura: "pokemon", auraAmt: 0.10, tableAura: 0.06, unlockYear: 2025,
     shelfCap: 0, singlesCap: 0, tables: 0, vibe: 11,
     desc: "Era Unlock (2025): 1×1 Worlds Champion display (+11 Vibe, +10% Pokémon & +6% Play Tables)!"
+  },
+  {
+    id: "meeple_statue", minRep: 2, cat: "decor", styleCat: "decor", name: "Giant Wooden Meeple Statue (1×1)", short: "Meeple", icon: "♟️",
+    cost: 190, cells: [[0,0]], walkable: false, bgAura: 0.08,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 7,
+    desc: "1×1 handcrafted Board Game Café centerpiece (+7 Vibe & +8% Board Game demand)!"
+  },
+  {
+    id: "tavern_hearth", minRep: 2, cat: "decor", styleCat: "decor", name: "Tavern Hearth & Keg (1×1)", short: "Hearth", icon: "🔥",
+    cost: 190, cells: [[0,0]], walkable: false, rpgAura: 0.08,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 7,
+    desc: "1×1 cozy glowing RPG Tavern hearth (+7 Vibe & +8% TTRPG demand)!"
+  },
+  {
+    id: "poster_bg", minRep: 2, cat: "decor", styleCat: "decor", name: "Classic Board Game Poster (1×1)", short: "BG Art", icon: "🖼️",
+    cost: 130, cells: [[0,0]], walkable: false, bgAura: 0.06,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
+    desc: "1×1 framed tabletop Euro art poster (+4 Vibe & +6% Board Game buzz)."
+  },
+  {
+    id: "poster_rpg", minRep: 2, cat: "decor", styleCat: "decor", name: "Framed World Map Banner (1×1)", short: "RPG Map", icon: "🗺️",
+    cost: 130, cells: [[0,0]], walkable: false, rpgAura: 0.06,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 4,
+    desc: "1×1 vintage fantasy realm map (+4 Vibe & +6% TTRPG buzz)."
+  },
+  {
+    id: "cafe_rug", minRep: 2, cat: "decor", styleCat: "walk", name: "Cozy Café / Tavern Rug (2×2 Walkable)", short: "Lounge", icon: "🪵",
+    cost: 200, cells: [[0,0],[1,0],[0,1],[1,1]], walkable: true,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 6,
+    desc: "Walkable 2×2 warm woven tabletop rug (+6 Vibe, never blocks aisles!)."
+  },
+  {
+    id: "era_train_plaque", minRep: 3, cat: "decor", styleCat: "decor", name: "2004 Spiel Train Plaque (1×1)", short: "Trains", icon: "🚂",
+    cost: 250, cells: [[0,0]], walkable: false, bgAura: 0.08, unlockYear: 2004,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 8,
+    desc: "Era Unlock (2004): 1×1 golden route-building trophy plaque (+8 Vibe & +8% Board Game demand)!"
+  },
+  {
+    id: "era_red_dragon", minRep: 3, cat: "decor", styleCat: "decor", name: "2014 Red Dragon Bust (1×1)", short: "Wyrm", icon: "🐉",
+    cost: 320, cells: [[0,0]], walkable: false, rpgAura: 0.10, tableAura: 0.05, unlockYear: 2014,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 9,
+    desc: "Era Unlock (2014): 1×1 modern RPG Boom centerpiece (+9 Vibe, +10% TTRPG & +5% Play Tables)!"
+  },
+  {
+    id: "era_birdhouse", minRep: 3, cat: "decor", styleCat: "decor", name: "2019 Wingspan Birdhouse (1×1)", short: "Avian", icon: "🐦",
+    cost: 340, cells: [[0,0]], walkable: false, bgAura: 0.10, trafficAura: 0.05, unlockYear: 2019,
+    shelfCap: 0, singlesCap: 0, tables: 0, vibe: 10,
+    desc: "Era Unlock (2019): 1×1 Kennerspiel nature centerpiece (+10 Vibe, +10% Board Games & +5% Traffic)!"
   }
 ];
 const GRID_ITEM_BY_ID = {};
@@ -6408,7 +6663,7 @@ const BP_DEFAULT_NAMES = ["Retail Rush", "Tournament Hall", "Custom"];
 
 function getGridItemLockReason(def) {
   if (!def || S?.settings?.sandboxAll) return null;
-  const reqRep = def.minRep || 1;
+  const reqRep = (def.classFreeRep && S?.shopClass === def.classFreeRep) ? 1 : (def.minRep || 1);
   if ((S?.repLevel || 1) < reqRep) return `Lv.${reqRep}`;
   if (def.unlockYear) {
     const curYr = Number(String(getEffectiveDate() || "1999").slice(0, 4)) || 1999;
@@ -6874,6 +7129,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
       score: 72, grade: "B", gradeCls: "flow-B",
       trafficMult: 1.0, singlesMult: 1.0, tableMult: 1.0, markupTol: 1.0,
       pkAura: 1.0, mtgAura: 1.0, oopAura: 1.0, bgAura: 1.0, rpgAura: 1.0, spinnerBonus: 0,
+      barPower: 0, barCount: 0, barNearTable: false, barKinds: [],
       vaultBonus: 1.0, winInfo: null, winSetId: null, winGame: null, hasWindowCase: false, windowFront: false,
       shelfCap: 80, bgCap: 0, rpgCap: 0, singlesCap: 12, singlesCaseCount: 1, tablesCount: 0,
       reachableUids: new Set(), blockedCount: 0, walkableSet: new Set(), curation: evaluateTabletopCuration(null),
@@ -6934,6 +7190,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
   let rawVibe = 0;
   const decorCounts = {};
   const tableItems = [];
+  const barItems = [];
 
   (g.items || []).forEach(it => {
     const def = GRID_ITEM_BY_ID[it.id];
@@ -6976,7 +7233,12 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
       if (cells.some(([cx, cy]) => cx >= Math.floor(w * 0.62) && cy >= Math.floor(h * 0.45))) singlesPrime = true;
     }
     if (def.isSpinner) {
-      spinnerBonus = Math.min(0.18, +(spinnerBonus + 0.06).toFixed(2));
+      spinnerBonus = Math.min(0.24, +(spinnerBonus + (def.accAttachAura || 0.06)).toFixed(2));
+    } else if (def.accAttachAura) {
+      spinnerBonus = Math.min(0.24, +(spinnerBonus + def.accAttachAura).toFixed(2));
+    }
+    if (def.isBar && (def.barBase || 0) > 0) {
+      barItems.push({ base: def.barBase, kind: def.barKind || "cafe", cells });
     }
     if (def.isTable) {
       tableCount++;
@@ -7150,7 +7412,16 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
       }
     }
   });
-  if (spinnerNearCounter) spinnerBonus = Math.min(0.22, +(spinnerBonus + 0.04).toFixed(2));
+  if (spinnerNearCounter) spinnerBonus = Math.min(0.26, +(spinnerBonus + 0.04).toFixed(2));
+  // Passive Bar Power: 1st station 100%, 2nd station 50%, 3rd+ Vibe/aura only (anti-spam!)
+  barItems.sort((a, b) => b.base - a.base);
+  const barPower = barItems.length
+    ? +(barItems[0].base + (barItems[1] ? barItems[1].base * 0.50 : 0)).toFixed(2)
+    : 0;
+  const barNearTable = !!(barItems.length && tableItems.length && barItems.slice(0, 2).some(bi =>
+    bi.cells.some(([bx, by]) => tableItems.some(tb => tb.cells.some(([tx, ty]) => Math.abs(bx - tx) + Math.abs(by - ty) <= 2)))
+  ));
+  const barKinds = [...new Set(barItems.slice(0, 2).map(b => b.kind))];
 
   const tips = [];
   // 1. Entrance & Reachability (0-28)
@@ -7260,7 +7531,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     tips.push("✨ Move your Neon Sign to the front two rows to draw +8% extra walk-ins!");
   }
   if (tableCount > 0 && !coolerNearTable) {
-    tips.push("🥤 Place a Soda Cooler within 2 tiles of a Play Table for +12% seat fees!");
+    tips.push("☕ Place an Espresso Bar, Tavern Tap, or Soda Cooler within 2 tiles of a Play Table for +12% seat fees + passive Bar income!");
   }
 
   const score = Math.max(15, Math.min(100, sReach + sAisle + sZone + vibePts + Math.round(getSkillBonuses(st).flowScoreBonus || 0)));
@@ -7281,6 +7552,7 @@ function evaluateShopFloorplan(st = S, lightCheck = false) {
     sReach, sAisle, sZone, vibePts, rawVibe: Math.round(rawVibe),
     trafficMult, singlesMult, tableMult, markupTol,
     pkAura, mtgAura, oopAura, bgAura, rpgAura, spinnerBonus,
+    barPower, barCount: barItems.length, barNearTable, barKinds,
     vaultBonus, neonFront, coolerNearTable,
     hasWindowCase, windowFront, winInfo, winSetId, winGame, winTrafficBoost,
     shelfCap, bgCap, rpgCap, singlesCap, singlesCaseCount, tablesCount,
@@ -7897,10 +8169,14 @@ function getItemLivePrice(sku, applyShopPreset = true) {
     const st = getFlgsItemStatus(it.flgs);
     let m = (S.deptMults[it.game] || 1) * getFlgsOopMult(it.flgs);
     if (st === "oop" && S.news.some(n => n.target === "oop")) m *= 1.22;
-    // 1-year launch hype (+15%) on brand-new Board Games & RPG books!
-    if ((it.game === "bg" || it.game === "rpg") && st === "inprint") {
-      const ageMo = monthsBetween(it.flgs.date, getEffectiveDate());
-      if (ageMo >= 0 && ageMo <= 12) m *= 1.15;
+    // 1-year launch hype (+15%) + Active Tabletop Hotness Viral Spotlight (+15%–+25%)!
+    if (it.game === "bg" || it.game === "rpg") {
+      if (st === "inprint") {
+        const ageMo = monthsBetween(it.flgs.date, getEffectiveDate());
+        if (ageMo >= 0 && ageMo <= 12) m *= 1.15;
+      }
+      const hotInfo = getFlgsHotnessInfo(it.flgs);
+      if (hotInfo.isTrending) m *= hotInfo.priceMult;
     }
     const skP = getSkillBonuses(S);
     const skM = it.game === "bg" ? (1 + (skP.bgPriceBonus || 0)) : it.game === "rpg" ? (1 + (skP.rpgPriceBonus || 0)) : 1.0;
@@ -8066,6 +8342,7 @@ function defaultState() {
     news: [],
     newReleases: [],
     newFlgsReleases: [],
+    tabletopHotness: null,
     marketSeed: 202,
     typeSurge: null,
     hotSingles: [],
@@ -8122,6 +8399,7 @@ let UI = {
   distSeries: "all",
   distGenre: "all",
   distSort: "newest",
+  distTcgSort: "newest",
   distSearch: "",
   distPage: 1,
   ripSub: "rip",
@@ -8248,6 +8526,7 @@ function loadState() {
     merged.postedHitIds = Array.isArray(parsed.postedHitIds) ? parsed.postedHitIds : [];
     merged.weeklyCubeUsed = !!parsed.weeklyCubeUsed;
     merged.newFlgsReleases = Array.isArray(parsed.newFlgsReleases) ? parsed.newFlgsReleases : [];
+    merged.tabletopHotness = (parsed.tabletopHotness && typeof parsed.tabletopHotness === "object") ? parsed.tabletopHotness : null;
     if (!merged.grid || !Array.isArray(merged.grid.items) || !merged.grid.w) {
       merged.grid = makeStarterGridForState(merged);
     } else {
@@ -9218,7 +9497,7 @@ function openShopDay(forceEmpty = false) {
   UI.shelfModalAutoPaused = false;
   S.dailyLog = [];
   UI.simHour = 10;
-  UI.shiftStats = { pokemon: 0, mtg: 0, bg: 0, rpg: 0, acc: 0, singles: 0, online: 0, tables: 0, customers: 0, boxesSold: 0, bgSold: 0, rpgSold: 0 };
+  UI.shiftStats = { pokemon: 0, mtg: 0, bg: 0, rpg: 0, acc: 0, singles: 0, online: 0, tables: 0, bar: 0, customers: 0, boxesSold: 0, bgSold: 0, rpgSold: 0 };
   maybeRollDailyPrompt();
   saveState();
   if (activeTutStep(S) === 3) { getTutState(S).step = 4; saveState(); }
@@ -9362,6 +9641,7 @@ function skipToClose() {
 }
 
 function simulateOneHour() {
+  const custStartOfHour = UI.shiftStats?.customers || 0;
   const wd = weekdayInfo();
   const loc = getCurrentLocation();
   const draw = getCustomerDrawSummary();
@@ -9588,6 +9868,8 @@ function simulateOneHour() {
           if (x.msrp >= 70 && skB.ttBigBoxBonus) w *= (1 + skB.ttBigBoxBonus);
           if (getFlgsItemStatus(x) === "oop") w *= (0.90 * loc.oopMult * (flow.oopAura || 1.0) * (1 + (skB.ttOopBonus || 0)));
           else if (monthsBetween(x.date, getEffectiveDate()) <= 12) w *= (1.35 + (skB.ttLaunchHype || 0));
+          const ttHot = getFlgsHotnessInfo(x);
+          if (ttHot.isTrending) w *= ttHot.weightMult;
         }
         return { sk, w };
       });
@@ -9721,6 +10003,8 @@ function simulateOneHour() {
           if (x.genre && bgCur.themeDemandBoosts[x.genre]) w *= (1 + bgCur.themeDemandBoosts[x.genre]);
           if (getFlgsItemStatus(x) === "oop") w *= (0.85 * loc.oopMult * (flow.oopAura || 1.0));
           else if (monthsBetween(x.date, getEffectiveDate()) <= 12) w *= 1.35;
+          const bgHot = getFlgsHotnessInfo(x);
+          if (bgHot.isTrending) w *= bgHot.weightMult;
         }
         return { sk, w };
       });
@@ -9772,6 +10056,8 @@ function simulateOneHour() {
           if (x.genre && rpgCur.themeDemandBoosts[x.genre]) w *= (1 + rpgCur.themeDemandBoosts[x.genre]);
           if (getFlgsItemStatus(x) === "oop") w *= (0.85 * loc.oopMult * (flow.oopAura || 1.0));
           else if (monthsBetween(x.date, getEffectiveDate()) <= 12) w *= 1.35;
+          const rpgHot = getFlgsHotnessInfo(x);
+          if (rpgHot.isTrending) w *= rpgHot.weightMult;
         }
         return { sk, w };
       });
@@ -9857,6 +10143,31 @@ function simulateOneHour() {
     }
   }
 
+
+  // 3B. Passive Café, Tavern & Refreshment Bar Income (scales with real shoppers & seated Play Tables; 100% 1st, 50% 2nd)
+  const hourCustNow = Math.max(0, (UI.shiftStats?.customers || 0) - custStartOfHour);
+  if ((flow.barPower || 0) > 0 && (hourCustNow > 0 || tables > 0)) {
+    const crowdFactor = Math.min(2.2, 0.72 + (loc.trafficMult - 1) * 0.85 + Math.min(0.65, (hourCustNow + tables * 1.2) * 0.08));
+    const nearMult = flow.barNearTable ? 1.15 : 1.0;
+    const barRev = +(flow.barPower * (0.85 + Math.random() * 0.35) * crowdFactor * nearMult).toFixed(2);
+    if (barRev > 0) {
+      S.cash = +(S.cash + barRev).toFixed(2);
+      UI.shiftStats.bar = (UI.shiftStats.bar || 0) + barRev;
+      S.stats.totalRev += barRev;
+      if (Math.random() < 0.28) {
+        const cust = randChoice(CUSTOMER_NAMES);
+        const kind = randChoice(flow.barKinds?.length ? flow.barKinds : ["cafe"]);
+        const barMsgs = kind === "tavern"
+          ? [`🍺 ${cust} ordered a tavern tankard & warm pretzels`, `🍺 ${cust} bought a round of spiced root beer for the campaign table`]
+          : kind === "pastry"
+          ? [`🥐 ${cust} picked up a warm croissant & brownie`, `🥐 ${cust} grabbed a bakery muffin at the counter`]
+          : kind === "soda"
+          ? [`🥤 ${cust} grabbed a chilled soda & snack pack`, `🥤 ${cust} picked up cold drinks for their pod`]
+          : [`☕ ${cust} ordered an oat latte & espresso at the bar`, `☕ ${cust} grabbed a cold brew for the game table`];
+        S.dailyLog.unshift({ msg: randChoice(barMsgs), amt: `+${fmtMoney(barRev)}`, hit: false });
+      }
+    }
+  }
   // 4. Online Storefront Hourly Check (scales to multiple orders/hr at Online Lv.2+ & with Shipping Desks!)
   if (S.upgrades.online > 0) {
     const onlChecks = 1 + Math.floor(S.upgrades.online / 2) + (bkInfo.shippingDeskCount || 0) + Math.round(skB.onlineChecksBonus || 0);
@@ -9904,8 +10215,8 @@ function closeShopDay() {
   S.conventionToday = false;
   S.releaseParty = null;
 
-  const st = UI.shiftStats || { pokemon:0, mtg:0, bg:0, rpg:0, acc:0, singles:0, online:0, tables:0, customers:0 };
-  const gross = (st.pokemon || 0) + (st.mtg || 0) + (st.bg || 0) + (st.rpg || 0) + (st.acc || 0) + (st.singles || 0) + (st.online || 0) + (st.tables || 0);
+  const st = UI.shiftStats || { pokemon:0, mtg:0, bg:0, rpg:0, acc:0, singles:0, online:0, tables:0, bar:0, customers:0 };
+  const gross = (st.pokemon || 0) + (st.mtg || 0) + (st.bg || 0) + (st.rpg || 0) + (st.acc || 0) + (st.singles || 0) + (st.online || 0) + (st.tables || 0) + (st.bar || 0);
   S.dailySummary = {
     day: S.day, weekday: weekdayInfo().full, simDate: S.simDate,
     locName: loc.name, locIcon: loc.icon, wasConv, partyShort,
@@ -11258,7 +11569,7 @@ function viewLayoutTab() {
             <span class="badge">${g.w}×${g.h} (${g.w*g.h} tiles)</span>
           </div>
           <div class="list-meta">
-            Crowd <b>${flowTrafficPct >= 0 ? "+" : ""}${flowTrafficPct}%</b> · Singles <b>+${flowSinglesPct}%</b> · Tables <b>+${flowTablesPct}%</b> · Vibe <b>${flow.rawVibe}</b>
+            Crowd <b>${flowTrafficPct >= 0 ? "+" : ""}${flowTrafficPct}%</b> · Singles <b>+${flowSinglesPct}%</b> · Tables <b>+${flowTablesPct}%</b> · Vibe <b>${flow.rawVibe}</b>${flow.barPower > 0 ? ` · ☕ <b>Bar ${flow.barCount >= 2 ? "2×" : "1×"}</b>` : ""}
           </div>
         </div>
       </div>
@@ -11700,31 +12011,71 @@ function viewPromoteTab() {
 function viewMetaTab() {
   const refIso = getEffectiveDate();
   const isRand = isRandomMetaMode(S);
-  const activeEras = getActiveMetaEras(refIso).filter(e => UI.metaGame === "all" || e.game === UI.metaGame);
-  const rumors = getActiveBanRumors(refIso);
-  const recentBans = getRecentActiveBans(refIso);
-  const upcoming = isRand ? [] : PRO_META_ERAS
+  const showTcg = ["all", "mtg", "pokemon"].includes(UI.metaGame);
+  const showBg = UI.metaGame === "all" || UI.metaGame === "bg";
+  const showRpg = UI.metaGame === "all" || UI.metaGame === "rpg";
+  const activeEras = showTcg ? getActiveMetaEras(refIso).filter(e => UI.metaGame === "all" || e.game === UI.metaGame) : [];
+  const rumors = showTcg ? getActiveBanRumors(refIso).filter(r => UI.metaGame === "all" || r.game === UI.metaGame) : [];
+  const recentBans = showTcg ? getRecentActiveBans(refIso).filter(b => UI.metaGame === "all" || b.game === UI.metaGame) : [];
+  const upcoming = (isRand || !showTcg) ? [] : PRO_META_ERAS
     .filter(e => e.start > refIso && (UI.metaGame === "all" || e.game === UI.metaGame))
     .sort((a,b) => a.start.localeCompare(b.start))
     .slice(0, 3);
 
-  return `
-    <div class="subtabs">
-      <button class="pill ${UI.metaGame==='all'?'active':''}" onclick="UI.metaGame='all';renderMain()">🏆 Both Games</button>
-      <button class="pill ${UI.metaGame==='mtg'?'active':''}" onclick="UI.metaGame='mtg';renderMain()">🧙 MTG Pro Tour</button>
-      <button class="pill ${UI.metaGame==='pokemon'?'active':''}" onclick="UI.metaGame='pokemon';renderMain()">🃏 Pokémon Worlds</button>
-    </div>
-
-    <div class="card" style="padding:10px 12px;background:var(--card2);">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <div>
-          <div style="font-weight:800;font-size:12.5px;">${isRand ? "🎲 Alternate History (Random Meta &amp; B&amp;R)" : "🕰️ Historical 1999–2026 Pro Meta &amp; B&amp;R"}</div>
-          <div class="list-meta">${isRand ? "Breakout cards &amp; emergency bans roll dynamically from released sets — no spoilers!" : "Follows real-life Pro Tour, Pokémon Worlds &amp; Banned/Restricted history."}</div>
+  const renderTabletopHotnessCard = (gKey) => {
+    const isBg = gKey === "bg";
+    const wave = getTabletopHotnessWave(gKey, refIso, S);
+    const top = getTopTabletopHotness(gKey, 6, refIso);
+    const licOk = hasDistLicense(gKey);
+    const accent = isBg ? "#d97706" : "#7c3aed";
+    return `
+      <div class="card" style="border-top:4px solid ${accent};">
+        <div class="card-hd" style="margin-bottom:4px;">
+          <div>
+            <div class="card-title">${isBg ? "🎲 Board Game Hotness" : "📖 Tabletop RPG Hotness"}</div>
+            <div class="card-sub">Live ${formatPrettyDate(refIso, false)} wave · Rotates ${formatPrettyDate(wave.end)} · Trending titles +15%–25% value &amp; 1.5×–2× buyer draw!</div>
+          </div>
+          <span class="badge amber">🔥 TOP 6</span>
         </div>
-        ${isRand ? `<span class="badge amber">RANDOM</span>` : `<span class="badge green">HISTORICAL</span>`}
+        ${!licOk ? `
+          <div style="font-size:11px;padding:6px 8px;border-radius:9px;background:var(--card2);border:1px solid var(--border);margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span>🔒 Unlock <b>${isBg ? "Board Game Distributor" : "TTRPG Publisher Account"}</b> in Order → Licenses to stock these!</span>
+            <button class="btn xs amber" onclick="UI.orderSub='licenses';switchTab('order')">📜</button>
+          </div>
+        ` : ""}
+        ${top.length ? top.map(({ item, hot }, idx) => {
+          const sku = `${gKey}::${item.id}`;
+          const own = (S.shelf[sku] || 0) + (S.backroom[sku] || 0);
+          const surgePct = hot.isTrending ? Math.round((hot.priceMult - 1) * 100) : 0;
+          const heatPill = hot.isTrending
+            ? `<span class="badge amber">${hot.reason} +${surgePct}%</span>`
+            : `<span class="badge ${hot.reason.includes("Launch") ? "green" : ""}">${hot.reason}</span>`;
+          return `
+            <div class="list-row" style="padding:7px 0;">
+              <div class="list-left">
+                <div class="list-name" style="font-size:13px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <span class="badge ${idx < 3 ? "amber" : ""}">#${idx + 1} · 🔥 ${hot.score}</span>
+                  <span>${esc(item.name)}</span>
+                  <span style="font-size:11px;color:var(--muted);">(${item.year})</span>
+                  ${own > 0 ? `<span class="badge green">Own x${own}</span>` : ""}
+                </div>
+                <div class="list-meta" style="margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  ${heatPill}
+                  ${item.genre ? `<span class="theme-pill">${getThemeMeta(item.genre).icon} ${esc(item.genre)}</span>` : ""}
+                </div>
+                <div class="list-meta" style="margin-top:3px;">${renderProfitMetaHtml(sku, gKey)}</div>
+              </div>
+              <button class="btn xs primary" style="flex-shrink:0;" onclick="jumpToFlgsOrder('${sku}')">🛒 Order</button>
+            </div>
+          `;
+        }).join("") : `<div class="list-meta">Advance your calendar to unlock more released ${isBg ? "Board Games" : "TTRPGs"}!</div>`}
       </div>
-    </div>
+    `;
+  };
 
+  const tabletopHtml = (showBg ? renderTabletopHotnessCard("bg") : "") + (showRpg ? renderTabletopHotnessCard("rpg") : "");
+
+  const tcgHtml = showTcg ? `
     ${rumors.map(r => `
       <div class="card" style="border:2px solid var(--accent2);background:var(--accent2-light);">
         <div class="card-hd" style="margin-bottom:4px;">
@@ -11804,14 +12155,38 @@ function viewMetaTab() {
           ${hiddenCount > 0 ? `<div class="list-meta" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);font-style:italic;">🔒 +${hiddenCount} more meta card${hiddenCount > 1 ? "s" : ""} will unlock as upcoming sets release.</div>` : ""}
         </div>
       `;
-    }).join("") : `
+    }).join("") : (UI.metaGame !== "all" ? `
       <div class="card" style="text-align:center;padding:18px;">
         <div class="card-title">No Active Meta Filter Matches</div>
-        <div class="card-sub">Switch to Both Games or advance days to enter the next Pro Tour / Worlds season!</div>
+        <div class="card-sub">Switch to All or advance days to enter the next Pro Tour / Worlds season!</div>
       </div>
-    `}
+    ` : "")}
+  ` : "";
 
-    ${isRand ? `
+  const tabletopFirst = isTabletopOriginClass(S);
+
+  return `
+    <div class="subtabs">
+      <button class="pill ${UI.metaGame==='all'?'active':''}" onclick="UI.metaGame='all';renderMain()">🏆 All</button>
+      <button class="pill ${UI.metaGame==='mtg'?'active':''}" onclick="UI.metaGame='mtg';renderMain()">🧙 MTG</button>
+      <button class="pill ${UI.metaGame==='pokemon'?'active':''}" onclick="UI.metaGame='pokemon';renderMain()">🃏 Pokémon</button>
+      <button class="pill ${UI.metaGame==='bg'?'active':''}" onclick="UI.metaGame='bg';renderMain()">🎲 BG Hotness</button>
+      <button class="pill ${UI.metaGame==='rpg'?'active':''}" onclick="UI.metaGame='rpg';renderMain()">📖 RPG Hotness</button>
+    </div>
+
+    <div class="card" style="padding:10px 12px;background:var(--card2);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div>
+          <div style="font-weight:800;font-size:12.5px;">${isRand ? "🎲 Alternate History (Random Meta &amp; Hotness)" : "🕰️ Historical 1999–2026 Meta &amp; Tabletop Hotness"}</div>
+          <div class="list-meta">${isRand ? "TCG breakouts, B&amp;R bans &amp; Tabletop Hotness waves roll dynamically from released catalogs!" : "Real-life Pro Tour / Worlds metas + era-accurate Board Game &amp; TTRPG Hotness waves."}</div>
+        </div>
+        ${isRand ? `<span class="badge amber">RANDOM</span>` : `<span class="badge green">HISTORICAL</span>`}
+      </div>
+    </div>
+
+    ${tabletopFirst ? (tabletopHtml + tcgHtml) : (tcgHtml + tabletopHtml)}
+
+    ${(isRand && showTcg) ? `
       <div class="card" style="background:var(--card2);">
         <div class="card-title" style="font-size:13px;margin-bottom:4px;">🔮 Future Metas Hidden (Alternate History)</div>
         <div class="list-meta">Nobody knows which card will break out next season — or which top meta staple will get hit by a surprise B&amp;R ban!</div>
@@ -12036,8 +12411,19 @@ function viewShopFloor() {
         const eras = getActiveMetaEras();
         if (bans.length) return `<div class="ticker-line" style="color:var(--danger);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>🚨</span><span>${esc(bans[0].ban.note)} (Tap Meta tab →)</span></div>`;
         if (rumors.length) return `<div class="ticker-line" style="color:var(--accent2);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>💬</span><span>B&amp;R Rumor Watch: ${rumors[0].ban.cards.filter(bn => isMetaCardReleased(bn, rumors[0])).slice(0,2).map(esc).join(", ")} could face bans soon! (Tap Meta →)</span></div>`;
-        if (eras.length) return `<div class="ticker-line" style="color:var(--accent);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>🏆</span><span>Pro Meta Live: ${eras.map(e => esc(e.title)).join(" · ")} (Tap Meta →)</span></div>`;
+        if (eras.length && !isTabletopOriginClass(S)) return `<div class="ticker-line" style="color:var(--accent);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>🏆</span><span>Pro Meta Live: ${eras.map(e => esc(e.title)).join(" · ")} (Tap Meta →)</span></div>`;
         return "";
+      })()}
+      ${(() => {
+        const showBgT = S.shopClass === "bg_cafe" || fl.bgCap > 0;
+        const showRpgT = S.shopClass === "rpg_tavern" || fl.rpgCap > 0;
+        if (!showBgT && !showRpgT) return "";
+        const hotNames = [];
+        if (showBgT) { const bTop = getTopTabletopHotness("bg", 1)[0]; if (bTop) hotNames.push(`🎲 ${esc(bTop.item.short)} (🔥${bTop.hot.score})`); }
+        if (showRpgT) { const rTop = getTopTabletopHotness("rpg", 1)[0]; if (rTop) hotNames.push(`📖 ${esc(rTop.item.short)} (🔥${rTop.hot.score})`); }
+        if (!hotNames.length) return "";
+        const targetMeta = (showBgT && !showRpgT) ? "bg" : (!showBgT && showRpgT) ? "rpg" : (S.shopClass === "rpg_tavern" ? "rpg" : "bg");
+        return `<div class="ticker-line" style="color:var(--accent2);font-weight:800;cursor:pointer;" onclick="UI.metaGame='${targetMeta}';UI.shopSub='meta';renderMain()"><span>🔥</span><span>Tabletop Hotness: ${hotNames.join(" · ")} (Tap Meta →)</span></div>`;
       })()}
       ${(() => {
         const d = getCustomerDrawSummary();
@@ -12292,7 +12678,26 @@ function viewDistributor() {
       return true;
     });
 
-    if (UI.distSort === "ranked") {
+    const hotWaveNow = (gKey === "bg" || gKey === "rpg") ? getTabletopHotnessWave(gKey, getEffectiveDate(), S) : null;
+    if (UI.distSort === "hotness" && (gKey === "bg" || gKey === "rpg")) {
+      list.sort((a, b) => {
+        const ha = getFlgsHotnessInfo(a, getEffectiveDate(), hotWaveNow);
+        const hb = getFlgsHotnessInfo(b, getEffectiveDate(), hotWaveNow);
+        return (hb.isTrending ? 1 : 0) - (ha.isTrending ? 1 : 0) || hb.score - ha.score || (a.rank || 9999) - (b.rank || 9999);
+      });
+    } else if (UI.distSort === "profit_usd") {
+      list.sort((a, b) => {
+        const ma = getSkuProfitMetrics(`${a.game}::${a.id}`);
+        const mb = getSkuProfitMetrics(`${b.game}::${b.id}`);
+        return mb.profit - ma.profit || mb.marginPct - ma.marginPct;
+      });
+    } else if (UI.distSort === "margin_pct") {
+      list.sort((a, b) => {
+        const ma = getSkuProfitMetrics(`${a.game}::${a.id}`);
+        const mb = getSkuProfitMetrics(`${b.game}::${b.id}`);
+        return mb.marginPct - ma.marginPct || mb.profit - ma.profit;
+      });
+    } else if (UI.distSort === "ranked") {
       list.sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
     } else if (UI.distSort === "vintage") {
       list.sort((a, b) => (b.scarcity || 0) - (a.scarcity || 0) || a.year - b.year);
@@ -12339,9 +12744,12 @@ function viewDistributor() {
           </div>
           <div class="subtabs" style="margin-bottom:8px;">
             <button class="pill ${UI.distSort==='newest'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='newest';UI.distPage=1;renderMain()">📅 Newest</button>
-            <button class="pill ${UI.distSort==='ranked'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='ranked';UI.distPage=1;renderMain()">🏆 Top Ranked</button>
-            <button class="pill ${UI.distSort==='awards'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='awards';UI.distPage=1;renderMain()">🏅 Awards &amp; Grails</button>
-            <button class="pill ${UI.distSort==='vintage'?'active':''}" onclick="UI.distSort='vintage';UI.distStatus='all';UI.distPage=1;renderMain()">🕰️ Pre-'99 Vintage</button>
+            <button class="pill ${UI.distSort==='hotness'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='hotness';UI.distPage=1;renderMain()">🔥 Hottest</button>
+            <button class="pill ${UI.distSort==='profit_usd'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='profit_usd';UI.distPage=1;renderMain()">💰 Profit ($)</button>
+            <button class="pill ${UI.distSort==='margin_pct'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='margin_pct';UI.distPage=1;renderMain()">📈 Margin (%)</button>
+            <button class="pill ${UI.distSort==='ranked'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='ranked';UI.distPage=1;renderMain()">🏆 Ranked</button>
+            <button class="pill ${UI.distSort==='awards'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='awards';UI.distPage=1;renderMain()">🏅 Awards</button>
+            <button class="pill ${UI.distSort==='vintage'?'active':''}" onclick="UI.distSort='vintage';UI.distStatus='all';UI.distPage=1;renderMain()">🕰️ Pre-'99</button>
           </div>
           <div class="grid2" style="margin-bottom:8px;">
             <select class="input" style="font-size:12px;padding:8px;" ${tut8Order ? 'data-tut="allow"' : ""} onchange="UI.distGenre=this.value;UI.distPage=1;renderMain()">
@@ -12351,35 +12759,43 @@ function viewDistributor() {
             <input class="input" style="font-size:12px;padding:8px;" ${tut8Order ? 'data-tut="allow"' : ""} placeholder="Search title or year..." value="${esc(UI.distSearch)}" oninput="UI.distSearch=this.value;UI.distPage=1;renderMain()">
           </div>
         ` : `
+          <div class="subtabs" style="margin-bottom:8px;">
+            <button class="pill ${!['profit_usd','margin_pct'].includes(UI.distSort)?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='newest';UI.distPage=1;renderMain()">📅 Default</button>
+            <button class="pill ${UI.distSort==='profit_usd'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='profit_usd';UI.distPage=1;renderMain()">💰 Profit ($)</button>
+            <button class="pill ${UI.distSort==='margin_pct'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distSort='margin_pct';UI.distPage=1;renderMain()">📈 Margin (%)</button>
+          </div>
           <input class="input" style="font-size:12.5px;padding:8px;margin-bottom:8px;" ${tut8Order ? 'data-tut="allow"' : ""} placeholder="Search accessory..." value="${esc(UI.distSearch)}" oninput="UI.distSearch=this.value;UI.distPage=1;renderMain()">
         `}
 
         ${pageItems.length ? pageItems.map(item => {
           const sku = `${item.game}::${item.id}`;
           const st = getFlgsItemStatus(item);
-          const cost = getItemWholesale(sku);
-          const msrp = getItemLivePrice(sku, false);
           const own = (S.shelf[sku] || 0) + (S.backroom[sku] || 0);
           const reqLicId = getRequiredLicenseForSku(sku);
           const canOrder = !reqLicId || hasDistLicense(reqLicId);
           const reqLicObj = reqLicId ? DIST_LICENSES.find(l => l.id === reqLicId) : null;
           const isNewLaunch = (item.game === "bg" || item.game === "rpg") && st === "inprint" && monthsBetween(item.date, getEffectiveDate()) <= 12;
           const oopM = getFlgsOopMult(item);
+          const hotInfo = (item.game === "bg" || item.game === "rpg") ? getFlgsHotnessInfo(item, getEffectiveDate(), hotWaveNow) : null;
+          const hotBadge = hotInfo?.isTrending
+            ? `<span class="badge amber">🔥 ${hotInfo.score} (+${Math.round((hotInfo.priceMult - 1) * 100)}%)</span>`
+            : (hotInfo && UI.distSort === "hotness" ? `<span class="badge">🔥 ${hotInfo.score}</span>` : "");
           const scBadge = st === "oop"
             ? `<span class="badge ${item.scarcity >= 3 ? "mythic" : "amber"}">${item.scarcity >= 3 ? "👑 GRAIL " : "OOP "}${oopM}x</span>`
             : isNewLaunch
-            ? `<span class="badge green">🔥 Launch +15%</span>`
+            ? `<span class="badge green">🆕 Launch +15%</span>`
             : (item.award ? `<span class="badge">🏅</span>` : "");
           const szTag = getFriendlySizeTag(sku);
           return `
             <div class="set-card-row" style="border-left-color:${item.accent};${canOrder ? "" : "opacity:0.68;"}">
               <div class="list-row" style="padding:2px 0;">
                 <div class="list-left">
-                  <div style="font-weight:800;font-size:13px;">
-                    ${esc(item.name)} <span style="font-size:11px;color:var(--muted);">(${item.year})</span>
-                    ${scBadge}
+                  <div style="font-weight:800;font-size:13px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                    <span>${esc(item.name)} <span style="font-size:11px;color:var(--muted);">(${item.year})</span></span>
+                    ${hotBadge} ${scBadge}
                   </div>
-                  <div class="list-meta">${esc(item.sub || item.genre || "")}${szTag ? ` · <span class="size-pill">${esc(szTag)}</span>` : ""} · Buy <b>${fmtMoney(cost)}</b> → Mkt ${fmtMoney(msrp)} · Own: <b>${own}</b></div>
+                  <div class="list-meta">${esc(item.sub || item.genre || "")}${szTag ? ` · <span class="size-pill">${esc(szTag)}</span>` : ""} · Own: <b>${own}</b></div>
+                  <div class="list-meta" style="margin-top:2px;">${renderProfitMetaHtml(sku, gKey)}</div>
                 </div>
                 ${canOrder ? `
                   <div style="display:flex;gap:4px;flex-shrink:0;">
@@ -12410,6 +12826,21 @@ function viewDistributor() {
   if (UI.distSeries !== "all" && !seriesList.includes(UI.distSeries)) UI.distSeries = "all";
 
   const q = UI.distSearch.trim().toLowerCase();
+  const getSetBestMarginMetric = (setObj, key) => {
+    const fmts = getFormatsForSet(setObj);
+    const licFmts = fmts.filter(f => {
+      const r = getRequiredLicenseForSku(makeSku(setObj.id, f.fmt));
+      return !r || hasDistLicense(r);
+    });
+    const useFmts = licFmts.length ? licFmts : fmts;
+    let best = -999999;
+    useFmts.forEach(f => {
+      const m = getSkuProfitMetrics(makeSku(setObj.id, f.fmt));
+      const v = key === "margin_pct" ? m.marginPct : m.profit;
+      if (v > best) best = v;
+    });
+    return best;
+  };
   let filtered = releasedGame.filter(s => {
     const st = getSetStatus(s);
     if (UI.distStatus === "inprint" && st !== "inprint") return false;
@@ -12417,7 +12848,14 @@ function viewDistributor() {
     if (UI.distSeries !== "all" && s.series !== UI.distSeries) return false;
     if (q && !(s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q) || String(s.year).includes(q))) return false;
     return true;
-  }).sort((a,b) => b.date.localeCompare(a.date));
+  });
+  if (UI.distTcgSort === "profit_usd") {
+    filtered.sort((a, b) => getSetBestMarginMetric(b, "profit_usd") - getSetBestMarginMetric(a, "profit_usd") || b.date.localeCompare(a.date));
+  } else if (UI.distTcgSort === "margin_pct") {
+    filtered.sort((a, b) => getSetBestMarginMetric(b, "margin_pct") - getSetBestMarginMetric(a, "margin_pct") || getSetBestMarginMetric(b, "profit_usd") - getSetBestMarginMetric(a, "profit_usd"));
+  } else {
+    filtered.sort((a, b) => b.date.localeCompare(a.date));
+  }
 
   const perPage = 6;
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
@@ -12432,10 +12870,15 @@ function viewDistributor() {
         <div class="card-title">${UI.distGame === "pokemon" ? "🃏 Pokémon" : "🧙 MTG"} Distributor (${formatPrettyDate(getEffectiveDate())})</div>
         ${discActive ? `<span class="badge green">🏷️ 10% Off In-Print!</span>` : `<span class="badge">${filtered.length} sets</span>`}
       </div>
-      <div class="subtabs" style="margin-bottom:8px;">
-        <button class="pill ${UI.distStatus==='inprint'?'active':''}" onclick="UI.distStatus='inprint';UI.distPage=1;renderMain()">🟢 In Print</button>
+      <div class="subtabs" style="margin-bottom:6px;">
+        <button class="pill ${UI.distStatus==='inprint'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distStatus='inprint';UI.distPage=1;renderMain()">🟢 In Print</button>
         <button class="pill ${UI.distStatus==='oop'?'active':''}" onclick="UI.distStatus='oop';UI.distPage=1;renderMain()">🔒 Out of Print</button>
-        <button class="pill ${UI.distStatus==='all'?'active':''}" onclick="UI.distStatus='all';UI.distPage=1;renderMain()">All Released</button>
+        <button class="pill ${UI.distStatus==='all'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distStatus='all';UI.distPage=1;renderMain()">All Released</button>
+      </div>
+      <div class="subtabs" style="margin-bottom:8px;">
+        <button class="pill ${UI.distTcgSort==='newest'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distTcgSort='newest';UI.distPage=1;renderMain()">📅 Newest</button>
+        <button class="pill ${UI.distTcgSort==='profit_usd'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distTcgSort='profit_usd';UI.distPage=1;renderMain()">💰 Profit ($)</button>
+        <button class="pill ${UI.distTcgSort==='margin_pct'?'active':''}" ${tut8Order ? 'data-tut="allow"' : ""} onclick="UI.distTcgSort='margin_pct';UI.distPage=1;renderMain()">📈 Margin (%)</button>
       </div>
       <div class="grid2" style="margin-bottom:8px;">
         <select class="input" style="font-size:12.5px;padding:8px;" ${tut8Order ? 'data-tut="allow"' : ""} onchange="UI.distSeries=this.value;UI.distPage=1;renderMain()">
@@ -12464,8 +12907,6 @@ function viewDistributor() {
             </div>
             ${fmts.map(f => {
               const sku = makeSku(s.id, f.fmt);
-              const cost = getItemWholesale(sku);
-              const msrp = getItemLivePrice(sku, false);
               const own = (S.shelf[sku] || 0) + (S.backroom[sku] || 0);
               const reqLicId = getRequiredLicenseForSku(sku);
               const licensed = !reqLicId || hasDistLicense(reqLicId);
@@ -12473,8 +12914,8 @@ function viewDistributor() {
               return `
                 <div class="list-row" style="padding:5px 0;${licensed ? "" : "opacity:0.65;"}">
                   <div class="list-left">
-                    <div style="font-weight:700;font-size:12.5px;">${f.col ? "🌟 " : ""}${esc(f.label)} ${!licensed && reqLicObj ? `<span class="badge">🔒 ${esc(reqLicObj.name.split(" ")[0])} (Lv.${reqLicObj.minRep})</span>` : ""}</div>
-                    <div class="list-meta">Buy <b>${fmtMoney(cost)}</b> → Mkt ${fmtMoney(msrp)} · Own: ${own}</div>
+                    <div style="font-weight:700;font-size:12.5px;">${f.col ? "🌟 " : ""}${esc(f.label)} <span style="font-size:11px;color:var(--muted);font-weight:700;">· Own: ${own}</span> ${!licensed && reqLicObj ? `<span class="badge">🔒 ${esc(reqLicObj.name.split(" ")[0])} (Lv.${reqLicObj.minRep})</span>` : ""}</div>
+                    <div class="list-meta" style="margin-top:2px;">${renderProfitMetaHtml(sku, s.game)}</div>
                   </div>
                   ${licensed ? `
                     <div style="display:flex;gap:4px;">
@@ -13716,6 +14157,7 @@ function openClosingModal() {
         ${(s.acc || 0) > 0 ? `<div class="list-row"><span>🎒 Accessories (Sleeves &amp; Dice)</span><b>${fmtMoney(s.acc)}</b></div>` : ""}
         <div class="list-row"><span>💎 Glass Singles & Online</span><b>${fmtMoney(s.singles + s.online)}</b></div>
         <div class="list-row"><span>🏆 Play Table Seat Fees</span><b>${fmtMoney(s.tables)}</b></div>
+        ${(s.bar || 0) > 0 ? `<div class="list-row"><span>☕ Café &amp; Tavern Bar</span><b>${fmtMoney(s.bar)}</b></div>` : ""}
         <div class="list-row" style="color:var(--muted);"><span>${esc(s.locIcon || "🏘️")} ${esc(s.locName || "Shop")} Rent, Utilities &amp; Wages</span><span>-${fmtMoney((s.rent || 0) + s.utilities + s.wages)}</span></div>
         <div class="divider"></div>
         <div style="display:flex;justify-content:space-between;font-size:17px;font-weight:900;margin-bottom:14px;">
@@ -14392,6 +14834,7 @@ function setStartTheme(th) { S.theme = th; applyTheme(); saveState(); renderStar
 function enterGameFromStart() {
   UI.onStartScreen = false;
   UI.distGame = S.shopClass === "bg_cafe" ? "bg" : S.shopClass === "rpg_tavern" ? "rpg" : "pokemon";
+  UI.metaGame = S.shopClass === "bg_cafe" ? "bg" : S.shopClass === "rpg_tavern" ? "rpg" : "all";
   checkSkillMilestones(S, true);
   if (UI._rescuedTrappedItems > 0) {
     const n = UI._rescuedTrappedItems;
@@ -14441,6 +14884,7 @@ function importSaveFromTitle() {
     S = loadState();
     UI.onStartScreen = false;
     UI.distGame = S.shopClass === "bg_cafe" ? "bg" : S.shopClass === "rpg_tavern" ? "rpg" : "pokemon";
+    UI.metaGame = S.shopClass === "bg_cafe" ? "bg" : S.shopClass === "rpg_tavern" ? "rpg" : "all";
     applyTheme();
     renderAll();
     showToast(`📥 Loaded ${S.shopName}!`);
