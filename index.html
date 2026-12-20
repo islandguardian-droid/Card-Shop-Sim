@@ -1101,8 +1101,8 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v4.4";
-// v4.4: Class-Tailored Weekly Rhythms (Interactive 7-Day Preview), 5-Slot Class Staff w/ Random Name Pool, 240 Class-Specific Random Shop Names
+const APP_VERSION = "v4.5";
+// v4.5: Slotted Shelf Quick-Reorder (Shelf Drawer, Stock & Shelves, Reorder Sheet Modal w/ Shelves/Backroom/Both + Mid-Shift Backroom-Only Rule)
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -5065,6 +5065,518 @@ function autoAssignEmptyShelfSlots(itemUid) {
   showToast(moved > 0 ? `✨ Stocked ${moved} item${moved > 1 ? "s" : ""} from Backroom!` : "No compatible Backroom stock available to add.");
 }
 
+// =====================================================================
+// SLOTTED SHELF QUICK-REORDER ENGINE & REORDER SHEET MODAL (v4.5)
+// =====================================================================
+function getPinnedShelfSummary(st = S) {
+  const map = {};
+  (st?.grid?.items || []).forEach(it => {
+    const def = GRID_ITEM_BY_ID[it.id];
+    if (!isDisplayShelfDef(def)) return;
+    ensureFixtureSlots(it).forEach(sl => {
+      if (!sl.sku) return;
+      const parsed = parseSku(sl.sku);
+      if (!parsed) return;
+      if (!map[sl.sku]) {
+        const reqLicId = getRequiredLicenseForSku(sl.sku);
+        const licensed = !reqLicId || hasDistLicense(reqLicId);
+        map[sl.sku] = {
+          sku: sl.sku,
+          parsed,
+          slotCount: 0,
+          slotCap: 0,
+          onShelf: 0,
+          inBack: Number(st.backroom?.[sl.sku]) || 0,
+          unitCost: getItemWholesale(sl.sku),
+          reqLicId,
+          licensed
+        };
+      }
+      map[sl.sku].slotCount++;
+      map[sl.sku].slotCap += getSlotMaxQtyForSku(def, sl.sku);
+      map[sl.sku].onShelf += Math.max(0, Number(sl.qty) || 0);
+    });
+  });
+
+  return Object.values(map).map(row => {
+    const shelfNeed = Math.max(0, row.slotCap - row.onShelf);
+    const buyShelvesOnly = Math.max(0, shelfNeed - row.inBack);
+    const buyBackroomOnly = Math.max(0, row.slotCap - row.inBack);
+    const buyBoth = Math.max(0, (row.slotCap * 2) - (row.onShelf + row.inBack));
+    const fillRatio = row.slotCap > 0 ? row.onShelf / row.slotCap : 1;
+    return {
+      ...row,
+      shelfNeed,
+      buyShelvesOnly,
+      buyBackroomOnly,
+      buyBoth,
+      fillRatio,
+      isOut: row.onShelf <= 0,
+      isLow: row.onShelf < row.slotCap
+    };
+  }).sort((a, b) =>
+    (b.isOut ? 1 : 0) - (a.isOut ? 1 : 0) ||
+    a.fillRatio - b.fillRatio ||
+    ((st?.skuSalesVel?.[b.sku] || 0) - (st?.skuSalesVel?.[a.sku] || 0)) ||
+    a.parsed.name.localeCompare(b.parsed.name)
+  );
+}
+
+function getReorderQtyForRow(row, mode) {
+  if (!row || !row.licensed) return 0;
+  if (mode === "backroom") return row.buyBackroomOnly;
+  if (mode === "both") return row.buyBoth;
+  return row.buyShelvesOnly;
+}
+
+function getShelfReorderSummary(itemUid, st = S) {
+  const it = st?.grid?.items?.find(i => i.uid === itemUid);
+  if (!it) return { units: 0, cost: 0, slotsNeeding: 0, midShift: st?.phase === "open" };
+  const def = GRID_ITEM_BY_ID[it.id];
+  if (!isDisplayShelfDef(def)) return { units: 0, cost: 0, slotsNeeding: 0, midShift: st?.phase === "open" };
+  const midShift = st?.phase === "open";
+  const slots = ensureFixtureSlots(it);
+  const bySku = {};
+  slots.forEach(sl => {
+    if (!sl.sku || !parseSku(sl.sku)) return;
+    const reqLicId = getRequiredLicenseForSku(sl.sku);
+    if (reqLicId && !hasDistLicense(reqLicId)) return;
+    if (!bySku[sl.sku]) bySku[sl.sku] = { cap: 0, onShelf: 0, inBack: Number(st.backroom?.[sl.sku]) || 0 };
+    bySku[sl.sku].cap += getSlotMaxQtyForSku(def, sl.sku);
+    bySku[sl.sku].onShelf += Math.max(0, Number(sl.qty) || 0);
+  });
+  let units = 0, cost = 0, slotsNeeding = 0;
+  Object.entries(bySku).forEach(([sku, info]) => {
+    const need = midShift
+      ? Math.max(0, info.cap - info.inBack)
+      : Math.max(0, (info.cap - info.onShelf) - info.inBack);
+    if (need > 0) {
+      units += need;
+      cost += getItemWholesale(sku) * need;
+      slotsNeeding++;
+    }
+  });
+  return { units, cost: +cost.toFixed(2), slotsNeeding, midShift };
+}
+
+function reorderSlotQuick(itemUid, slotIdx) {
+  const it = S.grid?.items?.find(i => i.uid === itemUid);
+  if (!it) return;
+  const def = GRID_ITEM_BY_ID[it.id];
+  const sl = ensureFixtureSlots(it)[slotIdx];
+  if (!sl || !sl.sku) return;
+  const parsed = parseSku(sl.sku);
+  if (!parsed) return;
+  const reqLic = getRequiredLicenseForSku(sl.sku);
+  if (reqLic && !hasDistLicense(reqLic)) {
+    const lic = DIST_LICENSES.find(l => l.id === reqLic);
+    return showToast(`🔒 Unlock ${lic ? lic.name : reqLic} in Order → Licenses first!`);
+  }
+  const maxQ = getSlotMaxQtyForSku(def, sl.sku);
+  const unitCost = getItemWholesale(sl.sku);
+  const midShift = S.phase === "open";
+
+  if (midShift) {
+    const inBack = S.backroom[sl.sku] || 0;
+    const need = Math.max(0, maxQ - inBack);
+    if (need <= 0) return showToast("Backroom already has a full slot buffer for this item!");
+    const afford = Math.min(need, Math.floor(S.cash / unitCost));
+    if (afford <= 0) return showToast(`Need ${fmtMoney(unitCost)} cash to order 1x ${parsed.short || parsed.name}.`);
+    const spent = +(afford * unitCost).toFixed(2);
+    S.cash = +(S.cash - spent).toFixed(2);
+    const bkRes = addToBackroomStorage(sl.sku, afford, S);
+    saveState();
+    renderTopbar();
+    if (UI.shelfModalUid === itemUid) renderShelfDrawerModal();
+    else renderMain();
+    showToast(`📦 Ordered ${afford}x ${parsed.short || parsed.name} → ${bkRes.toDock > 0 ? "Loading Dock" : "Backroom"} (-${fmtMoney(spent)}) for ${getStaffName("stocker")}!`);
+    return;
+  }
+
+  // Morning / After Hours: pull any Backroom stock into this slot first, then buy shortfall straight onto slot!
+  const pulled = refillSlotFromBackroom(itemUid, slotIdx, true);
+  const need = Math.max(0, maxQ - sl.qty);
+  if (need <= 0) {
+    saveState();
+    renderTopbar();
+    if (UI.shelfModalUid === itemUid) renderShelfDrawerModal();
+    else renderMain();
+    return showToast(`📦 Filled slot from Backroom (+${pulled}) — $0 spent!`);
+  }
+  const afford = Math.min(need, Math.floor(S.cash / unitCost));
+  if (afford <= 0) {
+    saveState();
+    renderTopbar();
+    if (UI.shelfModalUid === itemUid) renderShelfDrawerModal();
+    else renderMain();
+    return showToast(`Need ${fmtMoney(unitCost)} cash to order ${parsed.short || parsed.name}.`);
+  }
+  const spent = +(afford * unitCost).toFixed(2);
+  S.cash = +(S.cash - spent).toFixed(2);
+  sl.qty += afford;
+  syncGlobalShelfFromGrid(S);
+  saveState();
+  renderTopbar();
+  if (UI.shelfModalUid === itemUid) renderShelfDrawerModal();
+  else renderMain();
+  showToast(`🛒 Ordered +${afford} ${parsed.short || parsed.name} onto shelf (-${fmtMoney(spent)})${pulled > 0 ? ` + ${pulled} from Backroom` : ""}!`);
+}
+
+function reorderEntireShelf(itemUid) {
+  const it = S.grid?.items?.find(i => i.uid === itemUid);
+  if (!it) return;
+  const def = GRID_ITEM_BY_ID[it.id];
+  if (!isDisplayShelfDef(def)) return;
+  const midShift = S.phase === "open";
+  const slots = ensureFixtureSlots(it);
+  let totalBought = 0, totalSpent = 0, totalPulled = 0, skippedCash = 0;
+
+  if (midShift) {
+    // Mid-Shift: order Backroom buffer for pinned items on this shelf only (never bypasses Stocker!)
+    const bySku = {};
+    slots.forEach(sl => {
+      if (!sl.sku || !parseSku(sl.sku)) return;
+      const reqLic = getRequiredLicenseForSku(sl.sku);
+      if (reqLic && !hasDistLicense(reqLic)) return;
+      if (!bySku[sl.sku]) bySku[sl.sku] = { cap: 0, onShelf: 0 };
+      bySku[sl.sku].cap += getSlotMaxQtyForSku(def, sl.sku);
+      bySku[sl.sku].onShelf += Math.max(0, Number(sl.qty) || 0);
+    });
+    const orderList = Object.entries(bySku).sort((a, b) => a[1].onShelf - b[1].onShelf);
+    orderList.forEach(([sku, info]) => {
+      const need = Math.max(0, info.cap - (S.backroom[sku] || 0));
+      if (need <= 0) return;
+      const uc = getItemWholesale(sku);
+      const buyQ = Math.min(need, Math.floor(S.cash / uc));
+      if (buyQ < need) skippedCash++;
+      if (buyQ <= 0) return;
+      const cost = +(buyQ * uc).toFixed(2);
+      S.cash = +(S.cash - cost).toFixed(2);
+      addToBackroomStorage(sku, buyQ, S);
+      totalBought += buyQ;
+      totalSpent = +(totalSpent + cost).toFixed(2);
+    });
+    saveState();
+    renderAll();
+    if (UI.shelfModalUid === itemUid) renderShelfDrawerModal();
+    if (totalBought <= 0) return showToast(skippedCash > 0 ? "Not enough cash to reorder this shelf." : "Backroom is already buffered for every slot on this shelf!");
+    return showToast(`📦 Ordered ${totalBought} items → Backroom (-${fmtMoney(totalSpent)})${skippedCash ? " (partial — cash cap)" : ""}!`);
+  }
+
+  // Morning / After Hours: pull Backroom stock onto shelf first, then buy remaining shortfall straight onto slots!
+  totalPulled = refillSingleShelf(itemUid, true);
+  const lowSlots = slots
+    .map((sl, idx) => ({ sl, idx, maxQ: sl.sku ? getSlotMaxQtyForSku(def, sl.sku) : 0 }))
+    .filter(x => x.sl.sku && parseSku(x.sl.sku) && x.sl.qty < x.maxQ && (!getRequiredLicenseForSku(x.sl.sku) || hasDistLicense(getRequiredLicenseForSku(x.sl.sku))))
+    .sort((a, b) => a.sl.qty - b.sl.qty);
+
+  lowSlots.forEach(({ sl, maxQ }) => {
+    const need = Math.max(0, maxQ - sl.qty);
+    if (need <= 0) return;
+    const uc = getItemWholesale(sl.sku);
+    const buyQ = Math.min(need, Math.floor(S.cash / uc));
+    if (buyQ < need) skippedCash++;
+    if (buyQ <= 0) return;
+    const cost = +(buyQ * uc).toFixed(2);
+    S.cash = +(S.cash - cost).toFixed(2);
+    sl.qty += buyQ;
+    totalBought += buyQ;
+    totalSpent = +(totalSpent + cost).toFixed(2);
+  });
+  syncGlobalShelfFromGrid(S);
+  saveState();
+  renderAll();
+  if (UI.shelfModalUid === itemUid) renderShelfDrawerModal();
+  if (totalBought <= 0 && totalPulled <= 0) {
+    return showToast(skippedCash > 0 ? "Not enough cash to reorder this shelf." : "Every licensed slot on this shelf is already full!");
+  }
+  showToast(totalBought > 0
+    ? `🛒 Reordered ${totalBought} items onto shelf (-${fmtMoney(totalSpent)})${totalPulled > 0 ? ` + ${totalPulled} from Backroom` : ""}${skippedCash ? " (partial)" : ""}!`
+    : `📦 Topped off ${totalPulled} items from Backroom ($0 spent)!`);
+}
+
+function quickReorderSkuAllSlots(sku) {
+  const parsed = parseSku(sku);
+  if (!parsed) return;
+  const reqLic = getRequiredLicenseForSku(sku);
+  if (reqLic && !hasDistLicense(reqLic)) {
+    const lic = DIST_LICENSES.find(l => l.id === reqLic);
+    return showToast(`🔒 Unlock ${lic ? lic.name : reqLic} in Order → Licenses first!`);
+  }
+  const row = getPinnedShelfSummary(S).find(r => r.sku === sku);
+  const midShift = S.phase === "open";
+  const unitCost = getItemWholesale(sku);
+
+  if (!row) {
+    const defQty = parsed.game === "acc" || (!parsed.isFlgs && parsed.packs === 1) ? 5 : 3;
+    return orderItem(sku, defQty, midShift);
+  }
+
+  if (midShift) {
+    const need = row.buyBackroomOnly;
+    if (need <= 0) return showToast("Backroom already holds a full shelf-load buffer for this SKU!");
+    const buyQ = Math.min(need, Math.floor(S.cash / unitCost));
+    if (buyQ <= 0) return showToast(`Need ${fmtMoney(unitCost)} cash.`);
+    return orderItem(sku, buyQ, true);
+  }
+
+  // Morning / After Hours: pull Backroom into pinned slots first, then buy remaining shortfall onto shelves
+  let pulled = 0;
+  if (row.shelfNeed > 0 && (S.backroom[sku] || 0) > 0) {
+    const res = takeFromBackroomStorage(sku, row.shelfNeed, S, false);
+    if (res.taken > 0) {
+      addToPinnedShelfSlots(sku, res.taken);
+      pulled = res.taken;
+    }
+  }
+  const remNeed = Math.max(0, row.shelfNeed - pulled);
+  if (remNeed <= 0) {
+    saveState();
+    renderAll();
+    return showToast(`📦 Filled pinned slots from Backroom (+${pulled}) — $0 spent!`);
+  }
+  const buyQ = Math.min(remNeed, Math.floor(S.cash / unitCost));
+  if (buyQ <= 0) {
+    saveState();
+    renderAll();
+    return showToast(`Need ${fmtMoney(unitCost)} cash to reorder ${parsed.short || parsed.name}.`);
+  }
+  orderItem(sku, buyQ, false);
+}
+
+function openSlottedReorderModal(preferredMode = null) {
+  const rows = getPinnedShelfSummary(S);
+  if (!rows.length) {
+    return showToast("No products are assigned to display shelves yet — tap a shelf on the Floor map to assign slots!");
+  }
+  if (S.phase === "open" && !UI.simPaused) {
+    UI.simPaused = true;
+    UI.shelfModalAutoPaused = true;
+  }
+  UI.reorderModalOpen = true;
+  UI.reorderMode = S.phase === "open" ? "backroom" : (preferredMode || UI.reorderMode || "shelves");
+  if (S.phase === "open") UI.reorderMode = "backroom";
+  UI.reorderUnchecked = {};
+  renderTopbar();
+  renderSlottedReorderModal();
+}
+
+function setSlottedReorderMode(mode) {
+  if (S.phase === "open" && mode !== "backroom") {
+    return showToast("⏸ Mid-shift deliveries go to Backroom only so your Stocker handles floor restocks!");
+  }
+  UI.reorderMode = mode;
+  renderSlottedReorderModal();
+}
+
+function toggleReorderSkuCheck(sku) {
+  if (!UI.reorderUnchecked) UI.reorderUnchecked = {};
+  if (UI.reorderUnchecked[sku]) delete UI.reorderUnchecked[sku];
+  else UI.reorderUnchecked[sku] = true;
+  renderSlottedReorderModal();
+}
+
+function setAllReorderChecks(checked) {
+  const rows = getPinnedShelfSummary(S);
+  UI.reorderUnchecked = {};
+  if (!checked) {
+    rows.forEach(r => { UI.reorderUnchecked[r.sku] = true; });
+  }
+  renderSlottedReorderModal();
+}
+
+function renderSlottedReorderModal() {
+  if (!UI.reorderModalOpen) return;
+  const midShift = S.phase === "open";
+  if (midShift) UI.reorderMode = "backroom";
+  const mode = UI.reorderMode || "shelves";
+  const rows = getPinnedShelfSummary(S);
+
+  let totalBuyUnits = 0, totalCost = 0, totalBackPull = 0, selectedCount = 0;
+  rows.forEach(r => {
+    const isChecked = r.licensed && !UI.reorderUnchecked?.[r.sku];
+    if (!isChecked) return;
+    const q = getReorderQtyForRow(r, mode);
+    const backPull = (mode === "shelves" || mode === "both") ? Math.min(r.shelfNeed, r.inBack) : 0;
+    if (q > 0 || backPull > 0) {
+      selectedCount++;
+      totalBuyUnits += q;
+      totalCost += q * r.unitCost;
+      totalBackPull += backPull;
+    }
+  });
+  totalCost = +totalCost.toFixed(2);
+  const cashAfter = +(S.cash - totalCost).toFixed(2);
+  const canAfford = cashAfter >= 0;
+
+  const modeDesc = mode === "shelves"
+    ? "Pulls existing Backroom stock onto shelves first, then buys only the shortfall straight onto pinned slots."
+    : mode === "backroom"
+    ? `Orders up to 1× full shelf-load buffer into Backroom / Loading Dock so ${esc(getStaffName("stocker"))} can restock your floor!`
+    : "Fills every pinned shelf slot to 100% AND stocks a 1× full shelf-load backup buffer in Backroom!";
+
+  document.getElementById("modal-root").innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <div class="card-hd" style="margin-bottom:6px;">
+          <div>
+            <div class="modal-title" style="font-size:16.5px;margin:0;">🛒 Slotted Shelf Reorder Sheet</div>
+            <div class="card-sub">${rows.length} slotted SKU${rows.length === 1 ? "" : "s"} · Cash: <b style="color:var(--accent);">${fmtMoney(S.cash)}</b></div>
+          </div>
+          <button class="btn xs" onclick="closeModal()">✕</button>
+        </div>
+
+        ${midShift ? `
+          <div style="font-size:11px;font-weight:800;padding:6px 9px;border-radius:9px;background:var(--accent2-light);border:1px solid var(--accent2);color:var(--accent2);margin-bottom:8px;">
+            ⏸ Mid-Shift Paused: Reorders go to <b>Backroom only</b> so your hired Stocker handles floor restocks!
+          </div>
+        ` : ""}
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;">
+          <button class="btn xs ${mode==='shelves'?'primary':''}" onclick="setSlottedReorderMode('shelves')" ${midShift ? "disabled" : ""}>🪵 Shelves Only</button>
+          <button class="btn xs ${mode==='backroom'?'primary':''}" onclick="setSlottedReorderMode('backroom')">📦 Backroom Only</button>
+          <button class="btn xs ${mode==='both'?'primary':''}" onclick="setSlottedReorderMode('both')" ${midShift ? "disabled" : ""}>🏪 Shelves + Back</button>
+        </div>
+        <div class="list-meta" style="margin-bottom:8px;">${modeDesc}</div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:11px;font-weight:800;color:var(--muted);">Uncheck any item to skip:</span>
+          <div style="display:flex;gap:4px;">
+            <button class="btn xs" onclick="setAllReorderChecks(true)">Check All</button>
+            <button class="btn xs" onclick="setAllReorderChecks(false)">Uncheck All</button>
+          </div>
+        </div>
+
+        <div style="max-height:275px;overflow-y:auto;margin-bottom:10px;">
+          ${rows.map(r => {
+            const buyQ = getReorderQtyForRow(r, mode);
+            const backPull = (mode === "shelves" || mode === "both") ? Math.min(r.shelfNeed, r.inBack) : 0;
+            const checked = r.licensed && !UI.reorderUnchecked?.[r.sku];
+            const rowCost = +(buyQ * r.unitCost).toFixed(2);
+            const statusBadge = r.isOut
+              ? `<span class="badge red">OUT</span>`
+              : r.isLow
+              ? `<span class="badge amber">Low</span>`
+              : `<span class="badge green">Full</span>`;
+            const actionTxt = !r.licensed
+              ? `<span class="badge amber">🔒 ${r.reqLicId === "oop" ? "OOP Lic" : "Lic"}</span>`
+              : buyQ > 0
+              ? `<b style="color:var(--accent);">+${buyQ} (${fmtMoney(rowCost)})</b>`
+              : backPull > 0
+              ? `<span class="badge green">📦 +${backPull} from Back</span>`
+              : `<span class="list-meta">Stocked ✓</span>`;
+            return `
+              <div class="list-row" style="padding:7px 0;${!r.licensed ? "opacity:0.6;" : ""}">
+                <label style="display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0;cursor:${r.licensed ? "pointer" : "not-allowed"};">
+                  <input type="checkbox" ${checked ? "checked" : ""} ${!r.licensed ? "disabled" : ""} onchange="toggleReorderSkuCheck('${r.sku}')" style="margin-top:3px;width:16px;height:16px;accent-color:var(--accent);flex-shrink:0;">
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-weight:800;font-size:12.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                      <span>${getSkuIcon(r.sku)} ${esc(r.parsed.name)}</span>
+                      ${statusBadge}
+                    </div>
+                    <div class="list-meta" style="margin-top:2px;">
+                      Shelf: <b>${r.onShelf}/${r.slotCap}</b> · Back: <b>${r.inBack}</b> · Wholesale ${fmtMoney(r.unitCost)}
+                    </div>
+                  </div>
+                </label>
+                <div style="text-align:right;font-size:11.5px;flex-shrink:0;margin-left:6px;">
+                  ${actionTxt}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+
+        <div class="stat-box" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;">
+            <span>Order Total (${totalBuyUnits} unit${totalBuyUnits === 1 ? "" : "s"}${totalBackPull > 0 ? ` + ${totalBackPull} from Back` : ""})</span>
+            <span style="color:${canAfford ? "var(--accent)" : "var(--danger)"};">${fmtMoney(totalCost)}</span>
+          </div>
+          <div class="list-meta" style="display:flex;justify-content:space-between;margin-top:2px;">
+            <span>Cash After Order</span>
+            <b style="color:${canAfford ? "var(--ink)" : "var(--danger)"};">${fmtMoney(cashAfter)}</b>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn sm" onclick="closeModal()">Cancel</button>
+          <button class="btn sm primary" onclick="confirmSlottedReorder()" ${(totalBuyUnits <= 0 && totalBackPull <= 0) || !canAfford ? "disabled" : ""}>
+            ${!canAfford
+              ? `Need ${fmtMoney(Math.abs(cashAfter))} more`
+              : totalBuyUnits > 0
+              ? `🛒 Confirm Order (${fmtMoney(totalCost)})`
+              : totalBackPull > 0
+              ? `📦 Fill from Backroom (Free)`
+              : "Nothing to Reorder"}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function confirmSlottedReorder() {
+  const midShift = S.phase === "open";
+  const mode = midShift ? "backroom" : (UI.reorderMode || "shelves");
+  const rows = getPinnedShelfSummary(S).filter(r => r.licensed && !UI.reorderUnchecked?.[r.sku]);
+
+  let totalCost = 0;
+  const plan = rows.map(r => {
+    const buyQ = getReorderQtyForRow(r, mode);
+    const backPull = (mode === "shelves" || mode === "both") ? Math.min(r.shelfNeed, r.inBack) : 0;
+    totalCost += buyQ * r.unitCost;
+    return { row: r, buyQ, backPull };
+  }).filter(p => p.buyQ > 0 || p.backPull > 0);
+
+  totalCost = +totalCost.toFixed(2);
+  if (!plan.length) return showToast("All checked items are already stocked!");
+  if (S.cash < totalCost) return showToast(`Need ${fmtMoney(totalCost)} cash — uncheck a few items or switch mode.`);
+
+  S.cash = +(S.cash - totalCost).toFixed(2);
+  let boughtUnits = 0, pulledUnits = 0, toDockUnits = 0;
+
+  plan.forEach(({ row, buyQ, backPull }) => {
+    const sku = row.sku;
+    if (mode === "backroom") {
+      if (buyQ > 0) {
+        const bkRes = addToBackroomStorage(sku, buyQ, S);
+        boughtUnits += buyQ;
+        toDockUnits += bkRes.toDock || 0;
+      }
+      return;
+    }
+    // Shelves Only or Shelves + Backroom (Morning / After Hours)
+    if (backPull > 0) {
+      const taken = takeFromBackroomStorage(sku, backPull, S, false);
+      if (taken.taken > 0) {
+        addToPinnedShelfSlots(sku, taken.taken);
+        pulledUnits += taken.taken;
+      }
+    }
+    if (buyQ > 0) {
+      const placed = addToPinnedShelfSlots(sku, buyQ);
+      const remBack = buyQ - placed;
+      if (remBack > 0) {
+        const bkRes = addToBackroomStorage(sku, remBack, S);
+        toDockUnits += bkRes.toDock || 0;
+      }
+      boughtUnits += buyQ;
+    }
+  });
+
+  syncGlobalShelfFromGrid(S);
+  saveState();
+  closeModal();
+  renderAll();
+  if (mode === "backroom") {
+    showToast(`📦 Ordered ${boughtUnits} items → ${toDockUnits > 0 ? "Backroom/Dock" : "Backroom"} (-${fmtMoney(totalCost)})!`);
+  } else if (boughtUnits > 0) {
+    showToast(`🛒 Reordered ${boughtUnits} items (-${fmtMoney(totalCost)})${pulledUnits > 0 ? ` + ${pulledUnits} from Backroom` : ""}${mode === "both" ? " (Shelves + Backroom!)" : "!"}`);
+  } else {
+    showToast(`📦 Restocked ${pulledUnits} items onto shelves from Backroom ($0 spent)!`);
+  }
+}
+
 function openShelfDrawer(itemUid) {
   const it = S.grid?.items.find(i => i.uid === itemUid);
   if (!it) return;
@@ -5172,16 +5684,28 @@ function renderShelfDrawerModal() {
           </div>
         ` : ""}
 
-        <div class="btn-row" style="margin-bottom:10px;">
-          <button class="btn sm primary shelf-act-btn" ${tut8Stock && canTopOff ? 'data-tut="spot"' : ""} onclick="refillSingleShelf('${it.uid}')" ${canTopOff ? "" : "disabled"}>
-            <span>📦 Top Off Slots</span>
-            <span class="shelf-act-sub">Restocks items already assigned here</span>
-          </button>
-          <button class="btn sm amber shelf-act-btn" ${tut8Stock && canFillOpen && !canTopOff ? 'data-tut="spot"' : ""} onclick="autoAssignEmptyShelfSlots('${it.uid}')" ${canFillOpen ? "" : "disabled"}>
-            <span>✨ Fill Open Slots</span>
-            <span class="shelf-act-sub">Tops off + puts Backroom items in blank slots</span>
-          </button>
-        </div>
+        ${(() => {
+          const sr = getShelfReorderSummary(it.uid, S);
+          return `
+            <div class="btn-row" style="margin-bottom:7px;">
+              <button class="btn sm primary shelf-act-btn" ${tut8Stock && canTopOff ? 'data-tut="spot"' : ""} onclick="refillSingleShelf('${it.uid}')" ${canTopOff ? "" : "disabled"}>
+                <span>📦 Top Off Slots</span>
+                <span class="shelf-act-sub">Restocks items from Backroom</span>
+              </button>
+              <button class="btn sm amber shelf-act-btn" ${tut8Stock && canFillOpen && !canTopOff ? 'data-tut="spot"' : ""} onclick="autoAssignEmptyShelfSlots('${it.uid}')" ${canFillOpen ? "" : "disabled"}>
+                <span>✨ Fill Open Slots</span>
+                <span class="shelf-act-sub">Tops off + fills blank slots</span>
+              </button>
+            </div>
+            ${sr.units > 0 ? `
+              <button class="btn sm block" style="margin-bottom:10px;border-color:var(--accent);background:var(--accent-light);color:var(--accent);" onclick="reorderEntireShelf('${it.uid}')">
+                ${sr.midShift
+                  ? `🛒 Order Shelf Buffer → Backroom (+${sr.units} · ${fmtMoney(sr.cost)})`
+                  : `🛒 Reorder Entire Shelf (+${sr.units} · ${fmtMoney(sr.cost)})`}
+              </button>
+            ` : ""}
+          `;
+        })()}
 
         ${st.slots.map((sl, idx) => {
           const parsed = sl.sku ? parseSku(sl.sku) : null;
@@ -5206,8 +5730,27 @@ function renderShelfDrawerModal() {
                       : esc(getEmptySlotHint(def))}
                   </div>
                 </div>
-                <div style="display:flex;gap:4px;flex-shrink:0;">
+                <div style="display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
                   ${sl.sku && sl.qty < maxQ && bkQty > 0 ? `<button class="btn xs primary" onclick="refillSlotFromBackroom('${it.uid}',${idx})">+Fill</button>` : ""}
+                  ${(() => {
+                    if (!sl.sku || !parsed) return "";
+                    const reqLic = getRequiredLicenseForSku(sl.sku);
+                    const licOk = !reqLic || hasDistLicense(reqLic);
+                    const uc = getItemWholesale(sl.sku);
+                    if (S.phase === "open") {
+                      const bkNeed = Math.max(0, maxQ - bkQty);
+                      if (bkNeed <= 0) return "";
+                      if (!licOk) return `<span class="badge amber" style="font-size:9.5px;">🔒 Lic</span>`;
+                      const buyQ = Math.min(bkNeed, Math.max(1, Math.floor(S.cash / uc)));
+                      return `<button class="btn xs amber" onclick="reorderSlotQuick('${it.uid}',${idx})" title="Order into Backroom for your Stocker">🛒 +${buyQ} Bk (${fmtMoney(buyQ * uc)})</button>`;
+                    } else {
+                      const shNeed = Math.max(0, (maxQ - sl.qty) - bkQty);
+                      if (shNeed <= 0) return "";
+                      if (!licOk) return `<span class="badge amber" style="font-size:9.5px;">🔒 Lic</span>`;
+                      const buyQ = Math.min(shNeed, Math.max(1, Math.floor(S.cash / uc)));
+                      return `<button class="btn xs amber" onclick="reorderSlotQuick('${it.uid}',${idx})" title="Buy wholesale straight onto this slot">🛒 +${buyQ} (${fmtMoney(buyQ * uc)})</button>`;
+                    }
+                  })()}
                   <button class="btn xs ${isPicking ? "amber" : ""}" ${needSwapForTut8 && pickIdx === null ? 'data-tut="spot"' : ""} onclick="UI.shelfPickSlot=${isPicking ? "null" : idx};renderShelfDrawerModal()">${sl.sku ? "Swap" : "Assign"}</button>
                   ${sl.sku ? `<button class="btn xs" onclick="clearShelfSlot('${it.uid}',${idx})" title="Clear slot & return to Backroom">✕</button>` : ""}
                 </div>
@@ -8931,6 +9474,9 @@ let UI = {
   shopSub: "floor",
   metaGame: "all",
   previewWeekdayIdx: null,
+  reorderModalOpen: false,
+  reorderMode: "shelves",
+  reorderUnchecked: {},
   orderSub: "dist",
   distGame: "pokemon",
   distStatus: "inprint",
@@ -11087,7 +11633,7 @@ function finalizeAuctionLot() {
   renderTopbar();
 }
 
-function orderItem(sku, qty) {
+function orderItem(sku, qty, forceBackroom = false) {
   const it = parseSku(sku);
   if (!it) return;
   const reqLic = getRequiredLicenseForSku(sku);
@@ -11099,7 +11645,8 @@ function orderItem(sku, qty) {
   if (S.cash < total) return showToast(`Need ${fmtMoney(total)} cash.`);
   S.cash = +(S.cash - total).toFixed(2);
   const isTut8Order = activeTutStep(S) === 8 && getStep8Subphase(S) === "order";
-  const toShelf = isTut8Order ? 0 : addToPinnedShelfSlots(sku, qty);
+  const midShiftOnlyBack = S.phase === "open";
+  const toShelf = (isTut8Order || forceBackroom || midShiftOnlyBack) ? 0 : addToPinnedShelfSlots(sku, qty);
   const toBack = qty - toShelf;
   let bkRes = { binned: 0, toDock: 0 };
   if (toBack > 0) bkRes = addToBackroomStorage(sku, toBack, S);
@@ -11110,7 +11657,9 @@ function orderItem(sku, qty) {
     showToast(`📦 Ordered ${qty}x ${it.name} → Backroom! Now head to 🏪 Shop → Floor to stock a shelf!`);
     return;
   }
-  if (toShelf > 0 && toBack > 0) {
+  if (midShiftOnlyBack) {
+    showToast(`📦 Mid-shift delivery: ${qty}x ${it.name} → ${bkRes.toDock > 0 ? "🚚 Loading Dock" : "Backroom"} (-${fmtMoney(total)}) for ${getStaffName("stocker")}!`);
+  } else if (toShelf > 0 && toBack > 0) {
     showToast(`Ordered ${qty}x ${it.name} (${toShelf} shelf, ${bkRes.toDock > 0 ? `${bkRes.toDock} Loading Dock` : `${toBack} Backroom`})`);
   } else if (toShelf > 0) {
     showToast(`Ordered ${qty}x ${it.name} straight onto pinned shelf (-${fmtMoney(total)})`);
@@ -12873,11 +13422,15 @@ function viewShopFloor() {
 
   let shiftCtrl = "";
   const tStep = activeTutStep(S);
+  const pinnedSum = getPinnedShelfSummary(S);
+  const lowReorderCnt = pinnedSum.filter(r => r.licensed && r.buyShelvesOnly > 0).length;
+  const lowBackReorderCnt = pinnedSum.filter(r => r.licensed && r.buyBackroomOnly > 0).length;
   if (S.phase === "morning") {
     shiftCtrl = `
       <div class="btn-row">
         <button class="btn primary" ${tStep === 3 ? 'data-tut="spot"' : ""} onclick="openShopDay()">▶ Open Shop (10 AM – 7 PM)</button>
         ${backCount > 0 ? `<button class="btn" style="flex:0 0 auto" ${tStep === 8 && getStep8Subphase(S) === "stock" ? 'data-tut="allow"' : ""} onclick="autoFillShelves(false, true)">📦 Fill</button>` : ""}
+        ${lowReorderCnt > 0 ? `<button class="btn amber" style="flex:0 0 auto" onclick="openSlottedReorderModal('shelves')">🛒 Reorder (${lowReorderCnt})</button>` : ""}
       </div>
     `;
   } else if (S.phase === "open") {
@@ -12893,9 +13446,12 @@ function viewShopFloor() {
         <button class="btn sm" ${s4 ? 'data-tut="allow"' : ""} onclick="skipToClose()">⏩</button>
       </div>
       ${UI.simPaused ? `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:7px;padding:6px 9px;border-radius:10px;background:var(--accent2-light);border:1px solid var(--accent2);font-size:11.5px;font-weight:800;">
-          <span>⏸ Paused — tap any shelf below to stock/refill!</span>
-          ${backCount > 0 ? `<button class="btn xs primary" ${s4 ? 'data-tut="allow"' : ""} onclick="autoFillShelves()">📦 Refill All</button>` : ""}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;padding:6px 9px;border-radius:10px;background:var(--accent2-light);border:1px solid var(--accent2);font-size:11.5px;font-weight:800;">
+          <span>⏸ Paused — tap any shelf below or restock Backroom!</span>
+          <div style="display:flex;gap:4px;">
+            ${lowBackReorderCnt > 0 ? `<button class="btn xs amber" onclick="openSlottedReorderModal('backroom')">🛒 Backroom (${lowBackReorderCnt})</button>` : ""}
+            ${backCount > 0 ? `<button class="btn xs primary" ${s4 ? 'data-tut="allow"' : ""} onclick="autoFillShelves()">📦 Refill All</button>` : ""}
+          </div>
         </div>
       ` : ""}
     `;
@@ -12903,10 +13459,11 @@ function viewShopFloor() {
     const nextDate = addDaysToIso(S.simDate, S.settings.daysPerShift || 7);
     shiftCtrl = `
       <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
-        🌙 After Hours — rip packs, grade slabs, or order new releases before advancing to <b>${formatPrettyDate(nextDate)}</b>!
+        🌙 After Hours — rip packs, grade slabs, or reorder slotted shelves before advancing to <b>${formatPrettyDate(nextDate)}</b>!
       </div>
       <div class="btn-row">
         <button class="btn primary" ${tStep === 7 ? 'data-tut="spot"' : ""} onclick="startNextDay()">🌅 Next Day (${formatPrettyDate(nextDate)})</button>
+        ${lowReorderCnt > 0 ? `<button class="btn" style="flex:0 0 auto" onclick="openSlottedReorderModal('shelves')">🛒 Reorder (${lowReorderCnt})</button>` : ""}
         <button class="btn amber" style="flex:0 0 auto" ${tStep === 6 && getStep6Subphase(S) === "rip" ? 'data-tut="spot"' : ""} onclick="switchTab('rip')">✨ Rip</button>
       </div>
     `;
@@ -13523,40 +14080,90 @@ function viewDistributor() {
 }
 
 function viewStockManager() {
-  const allSkus = new Set([...Object.keys(S.shelf), ...Object.keys(S.backroom)]);
-  const rows = [...allSkus].filter(sku => ((S.shelf[sku] || 0) + (S.backroom[sku] || 0)) > 0 && parseSku(sku));
+  const pinnedRows = getPinnedShelfSummary(S);
+  const pinnedBySku = {};
+  pinnedRows.forEach(r => { pinnedBySku[r.sku] = r; });
+
+  const extraOwned = [...new Set([...Object.keys(S.shelf || {}), ...Object.keys(S.backroom || {})])]
+    .filter(sku => !pinnedBySku[sku] && ((S.shelf[sku] || 0) + (S.backroom[sku] || 0)) > 0 && parseSku(sku))
+    .sort((a, b) => ((S.shelf[b] || 0) + (S.backroom[b] || 0)) - ((S.shelf[a] || 0) + (S.backroom[a] || 0)));
+
   const bgCap = getBgShelfCap(), rpgCap = getRpgShelfCap();
   const icoFor = (g) => g === "pokemon" ? "🃏" : g === "mtg" ? "🧙" : g === "bg" ? "🎲" : g === "rpg" ? "📖" : "🎒";
+  const midShift = S.phase === "open";
+  const lowCnt = pinnedRows.filter(r => r.licensed && (midShift ? r.buyBackroomOnly > 0 : r.buyShelvesOnly > 0)).length;
+
+  const renderStockRow = (sku, pinRow) => {
+    const it = parseSku(sku);
+    const sh = S.shelf[sku] || 0, bk = S.backroom[sku] || 0;
+    const ripSrc = bk > 0 ? "backroom" : "shelf";
+    const canRip = !it.isFlgs && (sh + bk) > 0;
+    const canVault = (!it.isFlgs || it.game === "rpg" || it.game === "bg") && (sh + bk) > 0;
+    const reqLic = getRequiredLicenseForSku(sku);
+    const licOk = !reqLic || hasDistLicense(reqLic);
+    const uc = getItemWholesale(sku);
+    const bulkQty = (it.game === "acc" || (!it.isFlgs && it.packs === 1)) ? 5 : 3;
+    const fillNeed = pinRow ? (midShift ? pinRow.buyBackroomOnly : pinRow.buyShelvesOnly) : 0;
+    const statusPill = pinRow
+      ? (pinRow.isOut ? `<span class="badge red">OUT</span>` : pinRow.isLow ? `<span class="badge amber">Low</span>` : `<span class="badge green">Full</span>`)
+      : `<span class="badge">Unassigned</span>`;
+
+    return `
+      <div class="list-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div class="list-left">
+            <div class="list-name" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+              <span>${icoFor(it.game)} ${esc(it.name)}</span>
+              ${statusPill}
+            </div>
+            <div class="list-meta" style="margin-top:2px;">
+              Shelf: <b>${pinRow ? `${sh}/${pinRow.slotCap}` : sh}</b> · Backroom: <b>${bk}</b>${hasBackroomAnnex(S) && (S.backroomGrid.dock?.[sku] || 0) > 0 ? ` (<b style="color:var(--accent2);">🚚${S.backroomGrid.dock[sku]} Dock</b>)` : ""} · Buy <b>${fmtMoney(uc)}</b> · Mkt ${fmtMoney(getItemLivePrice(sku, false))}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          ${licOk && fillNeed > 0 ? `<button class="btn xs amber" onclick="quickReorderSkuAllSlots('${sku}')">🛒 ${midShift ? `+${fillNeed} Back` : `+Fill ${fillNeed}`} (${fmtMoney(fillNeed * uc)})</button>` : ""}
+          ${licOk ? `<button class="btn xs" onclick="orderItem('${sku}',1,${midShift})">+1 (${fmtMoney(uc)})</button>` : `<span class="badge amber">🔒 ${reqLic === "oop" ? "OOP Lic" : "Lic"}</span>`}
+          ${licOk ? `<button class="btn xs" onclick="orderItem('${sku}',${bulkQty},${midShift})">+${bulkQty}</button>` : ""}
+          ${bk > 0 ? `<button class="btn xs primary" onclick="putBackroomSkuOnShelf('${sku}')">📦 Shelf</button>` : ""}
+          ${canRip ? `<button class="btn xs amber" onclick="startRip('${sku}','${ripSrc}')">✨ Rip</button>` : ""}
+          ${canRip && it.packs === 1 && (sh + bk) >= 2 ? `<button class="btn xs primary" onclick="openMultiRipPicker('${sku}','owned')">📦 X</button>` : ""}
+          ${canVault ? `<button class="btn xs" onclick="moveStockToVault('${sku}','${ripSrc}')">🔐</button>` : ""}
+        </div>
+      </div>
+    `;
+  };
+
   return `
     <div class="card">
-      <div class="card-hd">
+      <div class="card-hd" style="flex-wrap:wrap;">
         <div>
           <div class="card-title">Shelves &amp; Backroom Inventory</div>
           <div class="card-sub">🪵 Cards/Acc: ${getShelfUsed()}/${getShelfCap()}${bgCap ? ` · 🎲 BG: ${getShelfUsedByBucket("bg")}/${bgCap}` : ""}${rpgCap ? ` · 📖 RPG: ${getShelfUsedByBucket("rpg")}/${rpgCap}` : ""}</div>
         </div>
-        <button class="btn xs primary" onclick="autoFillShelves(false, true)">📦 Fill Shelves</button>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          ${pinnedRows.length ? `<button class="btn xs amber" onclick="openSlottedReorderModal('${midShift ? "backroom" : "shelves"}')">🛒 Reorder Slotted${lowCnt ? ` (${lowCnt})` : ""}</button>` : ""}
+          <button class="btn xs primary" onclick="autoFillShelves(false, true)">📦 Fill Shelves</button>
+        </div>
       </div>
-      ${rows.length ? rows.map(sku => {
-        const it = parseSku(sku);
-        const sh = S.shelf[sku] || 0, bk = S.backroom[sku] || 0;
-        const ripSrc = bk > 0 ? "backroom" : "shelf";
-        const canRip = !it.isFlgs;
-        const canVault = !it.isFlgs || it.game === "rpg" || it.game === "bg";
-        return `
-          <div class="list-row">
-            <div class="list-left">
-              <div class="list-name">${icoFor(it.game)} ${esc(it.name)}</div>
-              <div class="list-meta">Shelf: <b>${sh}</b> · Backroom: <b>${bk}</b>${hasBackroomAnnex(S) && (S.backroomGrid.dock?.[sku] || 0) > 0 ? ` (<b style="color:var(--accent2);">🚚${S.backroomGrid.dock[sku]} Dock</b>)` : ""} · Mkt ${fmtMoney(getItemLivePrice(sku, false))}</div>
-            </div>
-            <div style="display:flex;gap:4px;">
-              ${bk > 0 ? `<button class="btn xs primary" onclick="putBackroomSkuOnShelf('${sku}')">📦 Shelf</button>` : ""}
-              ${canRip ? `<button class="btn xs amber" onclick="startRip('${sku}','${ripSrc}')">✨ Rip</button>` : ""}
-              ${canRip && it.packs === 1 && (sh + bk) >= 2 ? `<button class="btn xs primary" onclick="openMultiRipPicker('${sku}','owned')">📦 X</button>` : ""}
-              ${canVault ? `<button class="btn xs" onclick="moveStockToVault('${sku}','${ripSrc}')">🔐</button>` : ""}
-            </div>
-          </div>
-        `;
-      }).join("") : `<div style="text-align:center;color:var(--muted);padding:16px;">No inventory yet — order sets in Distributor!</div>`}
+
+      ${midShift ? `
+        <div style="font-size:11px;font-weight:800;padding:5px 9px;border-radius:9px;background:var(--accent2-light);color:var(--accent2);margin-bottom:8px;">
+          ⏸ Mid-Shift: Reorder buttons deliver to <b>Backroom only</b> so ${esc(getStaffName("stocker"))} handles floor restocks!
+        </div>
+      ` : ""}
+
+      ${pinnedRows.length ? `
+        <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.4px;color:var(--accent);margin-bottom:4px;">📌 Slotted on Display Shelves (${pinnedRows.length})</div>
+        ${pinnedRows.map(r => renderStockRow(r.sku, r)).join("")}
+      ` : ""}
+
+      ${extraOwned.length ? `
+        <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.4px;color:var(--muted);margin-top:${pinnedRows.length ? "10px" : "0"};margin-bottom:4px;">📦 Unassigned Backroom Stock (${extraOwned.length})</div>
+        ${extraOwned.map(sku => renderStockRow(sku, null)).join("")}
+      ` : ""}
+
+      ${!pinnedRows.length && !extraOwned.length ? `<div style="text-align:center;color:var(--muted);padding:16px;">No inventory yet — order sets in Distributor!</div>` : ""}
     </div>
   `;
 }
@@ -14423,7 +15030,8 @@ function closeModal() {
   const wasClosingModal = !!UI._closingModalOpen;
   UI._hadRipSessionBeforeClose = false;
   UI._closingModalOpen = false;
-  const wasShelfModal = !!(UI.shelfModalUid || UI.bkRackModalUid || UI.floorStorageModalUid || UI.caseModalUid);
+  const wasShelfModal = !!(UI.shelfModalUid || UI.bkRackModalUid || UI.floorStorageModalUid || UI.caseModalUid || UI.reorderModalOpen);
+  UI.reorderModalOpen = false;
   UI.shelfModalUid = null;
   UI.bkRackModalUid = null;
   UI.floorStorageModalUid = null;
