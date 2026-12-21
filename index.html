@@ -1104,8 +1104,8 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 
 <script>
-const APP_VERSION = "v4.7";
-// v4.7: Slotted Backroom Par-Level Reorder Target (Presets + Custom 1–99 in Stock & Shelves and Reorder Sheet Modal)
+const APP_VERSION = "v4.8";
+// v4.8: Living Shop Loop — Smart 50/50 Demo-Pitch vs. Buy-Back, Class-Tailored Encounters & News, Tabletop Release Calendar & Non-TCG Community Nights
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -1377,15 +1377,20 @@ function rerollStaffCandidateName(slotId) {
 }
 
 const NEWS_POOL = [
-  { text:"Regional Pokémon Championship hype — Pokémon sealed & singles +25%!", target:"pokemon", mult:1.25 },
-  { text:"Pro Tour Top 8 decklist breaks out — MTG sealed & singles +25%!", target:"mtg", mult:1.25 },
-  { text:"Spiel des Jahres buzz! Designer Board Games +25% demand today!", target:"bg", mult:1.25 },
-  { text:"New RPG campaign livestream trends — Tabletop RPG books & Dice +25%!", target:"rpg", mult:1.25 },
-  { text:"Vintage nostalgia surge! Out-of-Print packs, RPG books & holos +22% today!", target:"oop", mult:1.22 },
-  { text:"Collector meetup in town — Glass Singles Case & Graded Slabs +35%!", target:"singles", mult:1.35 },
-  { text:"Rainy cozy weekend forecast — extra foot traffic & full Play Tables!", target:"traffic", mult:1.25 },
-  { text:"Distributor Overstock Rebate — 10% off In-Print wholesale orders today!", target:"inprint_disc", mult:0.90 },
-  { text:"Dual-TCG Pack-Cracking Streamer visits town — Booster Boxes +30%!", target:"both", mult:1.30 }
+  { text:"Regional Pokémon Championship hype — Pokémon sealed & singles +25%!", target:"pokemon", mult:1.25, depts:["tcg"] },
+  { text:"Pro Tour Top 8 decklist breaks out — MTG sealed & singles +25%!", target:"mtg", mult:1.25, depts:["tcg"] },
+  { text:"Collector meetup in town — Glass Singles Case & Graded Slabs +35%!", target:"singles", mult:1.35, depts:["tcg"] },
+  { text:"Dual-TCG Pack-Cracking Streamer visits town — Booster Boxes +30%!", target:"both", mult:1.30, depts:["tcg"] },
+  { text:"Spiel des Jahres buzz! Designer Board Games +25% demand today!", target:"bg", mult:1.25, depts:["bg"] },
+  { text:"Local newspaper spotlights board game nights — Board Games +22% & Sleeves +20%!", target:"bg", mult:1.22, bonusTarget:"acc", bonusMult:1.20, depts:["bg"] },
+  { text:"Cozy Café & Espresso guide features your street — Café Bar +30% & Board Games +15%!", target:"bar", mult:1.30, bonusTarget:"bg", bonusMult:1.15, depts:["bg","bar"] },
+  { text:"New RPG campaign livestream trends — Tabletop RPG books & Dice +25%!", target:"rpg", mult:1.25, depts:["rpg"] },
+  { text:"Session Zero fever across town — TTRPG Core Books +22% & Polyhedral Dice +30%!", target:"rpg", mult:1.22, bonusTarget:"acc", bonusMult:1.30, depts:["rpg"] },
+  { text:"Tavern Night & Campaign Marathon buzz — Tavern Bar +30% & TTRPG Books +15%!", target:"bar", mult:1.30, bonusTarget:"rpg", bonusMult:1.15, depts:["rpg","bar"] },
+  { text:"Card-protection & dice craze — Sleeves, Binders & Polyhedral Dice +30% today!", target:"acc", mult:1.30, depts:["all"] },
+  { text:"Vintage nostalgia surge! Out-of-Print classics & grails +22% today!", target:"oop", mult:1.22, depts:["oop"] },
+  { text:"Rainy cozy forecast — extra foot traffic (+25%) & full Play Tables!", target:"traffic", mult:1.25, depts:["all"] },
+  { text:"Distributor Overstock Rebate — 10% off In-Print wholesale orders today!", target:"inprint_disc", mult:0.90, depts:["all"] }
 ];
 
 
@@ -3827,10 +3832,17 @@ function getActiveReleaseParty() {
   return rp;
 }
 
+function getActiveCriticBuzz() {
+  const cb = S?.criticBuzz;
+  if (!cb || (cb.daysLeft || 0) <= 0) return null;
+  return cb;
+}
+
 function getCustomerDrawSummary() {
   const ad = getActiveAdBonus();
   const wh = getActiveWallHype();
   const rp = getActiveReleaseParty();
+  const cb = getActiveCriticBuzz();
   const skD = getSkillBonuses(S);
   const maxRegs = MAX_COMMUNITY_REGS + Math.round(skD.maxRegularsBonus || 0) + (evaluateBackroomAnnex(S).maxRegularsBonus || 0);
   const regs = Math.min(maxRegs, Number(S?.communityRegs) || 0);
@@ -3841,6 +3853,7 @@ function getCustomerDrawSummary() {
   const trafficMult =
     (ad ? ad.trafficMult : 1.0) *
     (wh ? 1.20 : 1.0) *
+    (cb ? (cb.trafficMult || 1.18) : 1.0) *
     (rp ? (isPreEvt ? 1.45 : 1.55) : 1.0) *
     (loyaltyOn ? 1.18 : 1.0) *
     (1 + regs * 0.02) *
@@ -3863,7 +3876,7 @@ function getCustomerDrawSummary() {
   const highTicketBonus = ad ? ad.highMult : 1.0;
 
   return {
-    ad, wh, rp, regs, bulkToday, loyaltyOn,
+    ad, wh, rp, cb, regs, bulkToday, loyaltyOn,
     trafficMult: +trafficMult.toFixed(2),
     singlesMult: +singlesMult.toFixed(2),
     tableMult: +tableMult.toFixed(2),
@@ -3968,52 +3981,113 @@ function postOwnedSingleToWall(singleUid) {
   postCardToWallOfHits(s, s.grade, `single:${s.uid}`);
 }
 
+const TT_LAUNCH_FEE = 100;
+
+function hasDistLicenseForState(licId, st = S) {
+  if (!st) return false;
+  if (st.settings?.sandboxAll) return true;
+  return !!(st.licenses && st.licenses[licId]);
+}
+
+function isMajorTabletopRelease(item) {
+  if (!item || item.game === "acc" || !item.date) return false;
+  if (item.award) return true;
+  const r = Number(item.rank) || 9999;
+  return item.game === "bg" ? r <= 120 : r <= 40;
+}
+
 function getReleaseCalendarInfo(st = S) {
   const refIso = st?.simDate || "1999-01-15";
   const pace = st?.settings?.daysPerShift || 7;
-  const preWin = Math.max(14, pace);   // 2 historical weeks before street date (widens if Time Pace > 2w)
-  const relWin = Math.max(30, pace);   // 1 historical month after street date (widens if Time Pace > 1mo)
+  const preWin = Math.max(14, pace);
+  const relWin = Math.max(30, pace);
   const hostedPre = new Set(st?.hostedEvents?.prerelease || []);
   const hostedRel = new Set(st?.hostedEvents?.release || []);
+
+  const showTcg = hasDistLicenseForState("tcg_packs", st) || !isTabletopOriginClass(st);
+  const showBg = hasDistLicenseForState("bg", st) || st?.shopClass === "bg_cafe";
+  const showRpg = hasDistLicenseForState("rpg", st) || st?.shopClass === "rpg_tavern";
+
   const prereleases = [];
   const releases = [];
   const upcoming = [];
 
-  for (const s of SETS_LIST) {
-    if (!s || !s.date) continue;
-    const dUntil = daysBetween(refIso, s.date);
-    if (dUntil >= 1) {
-      const entry = {
-        set: s, daysUntil: dUntil,
-        preOpensIn: Math.max(0, dUntil - preWin),
-        hosted: hostedPre.has(s.id)
-      };
-      if (dUntil <= preWin) prereleases.push(entry);
-      else upcoming.push(entry);
-    } else {
-      const dSince = -dUntil;
-      if (dSince <= relWin) {
-        releases.push({
-          set: s, daysSince: dSince,
-          daysLeft: Math.max(0, relWin - dSince),
-          hosted: hostedRel.has(s.id)
+  if (showTcg) {
+    for (const s of SETS_LIST) {
+      if (!s || !s.date) continue;
+      const dUntil = daysBetween(refIso, s.date);
+      if (dUntil >= 1) {
+        const entry = {
+          kind: "tcg", set: s, daysUntil: dUntil,
+          preOpensIn: Math.max(0, dUntil - preWin),
+          hosted: hostedPre.has(s.id)
+        };
+        if (dUntil <= preWin) prereleases.push(entry);
+        else upcoming.push(entry);
+      } else {
+        const dSince = -dUntil;
+        if (dSince <= relWin) {
+          releases.push({
+            kind: "tcg", set: s, daysSince: dSince,
+            daysLeft: Math.max(0, relWin - dSince),
+            hosted: hostedRel.has(s.id)
+          });
+        }
+      }
+    }
+  }
+
+  // Major Historical Board Game & TTRPG Launches!
+  if (showBg || showRpg) {
+    for (const x of FLGS_CATALOG) {
+      if (x.game === "bg" && !showBg) continue;
+      if (x.game === "rpg" && !showRpg) continue;
+      if (!isMajorTabletopRelease(x)) continue;
+      const sku = `${x.game}::${x.id}`;
+      const dUntil = daysBetween(refIso, x.date);
+      if (dUntil >= 1) {
+        upcoming.push({
+          kind: "tt", item: x, sku, daysUntil: dUntil,
+          hosted: hostedRel.has(sku)
         });
+      } else {
+        const dSince = -dUntil;
+        if (dSince <= relWin) {
+          releases.push({
+            kind: "tt", item: x, sku, daysSince: dSince,
+            daysLeft: Math.max(0, relWin - dSince),
+            hosted: hostedRel.has(sku)
+          });
+        }
       }
     }
   }
 
   prereleases.sort((a, b) => a.daysUntil - b.daysUntil || a.set.name.localeCompare(b.set.name));
-  releases.sort((a, b) => a.daysSince - b.daysSince || a.set.name.localeCompare(b.set.name));
-  upcoming.sort((a, b) => a.daysUntil - b.daysUntil || a.set.name.localeCompare(b.set.name));
+  releases.sort((a, b) => a.daysSince - b.daysSince || (a.kind === "tt" ? (a.item.rank || 999) : 50) - (b.kind === "tt" ? (b.item.rank || 999) : 50));
+  upcoming.sort((a, b) => a.daysUntil - b.daysUntil || (a.kind === "tt" ? (a.item.rank || 999) : 50) - (b.kind === "tt" ? (b.item.rank || 999) : 50));
 
-  // In Sandbox Unlock mode with no active calendar window, show top 3 newest sets for Release Events
   if (st?.settings?.sandboxAll && !releases.length) {
-    [...SETS_LIST].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3).forEach(s => {
-      releases.push({ set: s, daysSince: 0, daysLeft: 30, hosted: hostedRel.has(s.id), sandboxFallback: true });
-    });
+    if (showTcg) {
+      [...SETS_LIST].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2).forEach(s => {
+        releases.push({ kind: "tcg", set: s, daysSince: 0, daysLeft: 30, hosted: hostedRel.has(s.id), sandboxFallback: true });
+      });
+    }
+    if (showBg || showRpg) {
+      FLGS_CATALOG.filter(x => ((x.game === "bg" && showBg) || (x.game === "rpg" && showRpg)) && isMajorTabletopRelease(x))
+        .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3).forEach(x => {
+          const sku = `${x.game}::${x.id}`;
+          releases.push({ kind: "tt", item: x, sku, daysSince: 0, daysLeft: 30, hosted: hostedRel.has(sku), sandboxFallback: true });
+        });
+    }
   }
 
-  return { refIso, preWin, relWin, prereleases, releases, upcoming: upcoming.slice(0, 3) };
+  return {
+    refIso, preWin, relWin, showTcg, showBg, showRpg,
+    prereleases,
+    releases: releases.slice(0, 8),
+    upcoming: upcoming.slice(0, 5)
+  };
 }
 
 function fmtDaysCountdown(days) {
@@ -4065,7 +4139,7 @@ function hostReleaseParty(setId) {
   if (S.phase !== "morning") return showToast("Book Release Events during Morning before opening!");
   if (S.releaseParty) return showToast("You already have a launch event booked for today!");
   const cal = getReleaseCalendarInfo(S);
-  const entry = cal.releases.find(x => x.set.id === setId);
+  const entry = cal.releases.find(x => x.kind === "tcg" && x.set && x.set.id === setId);
   if (!entry) return showToast("Release Events can only run within 1 month of a set's launch date!");
   if (entry.hosted) return showToast(`You already hosted the ${entry.set.short} Release Event!`);
   const skRel = getSkillBonuses(S);
@@ -4083,6 +4157,100 @@ function hostReleaseParty(setId) {
   saveState();
   renderAll();
   showToast(`🎉 ${set.short} Release Event booked! Huge crowd & 2.25× set demand incoming!`);
+}
+
+
+function getTabletopLaunchFee(st = S) {
+  const sk = getSkillBonuses(st);
+  return Math.max(25, Math.round(TT_LAUNCH_FEE - (sk.eventFeeDisc || 0) - (getStaffStats(st).eventFeeDisc || 0) - (evaluateBackroomAnnex(st).eventFeeDisc || 0)));
+}
+
+function hostTabletopLaunchParty(sku) {
+  if (!S.settings.sandboxAll && (S.repLevel || 1) < 2) return showToast("🔒 Launch Parties unlock at Rep Lv.2!");
+  if (S.phase !== "morning") return showToast("Book Launch Parties during Morning before opening!");
+  if (S.releaseParty) return showToast("You already have a launch event booked for today!");
+  const item = FLGS_BY_SKU[sku];
+  if (!item || !isFlgsItemReleased(item)) return showToast("That title isn't released yet!");
+  if (!S.hostedEvents) S.hostedEvents = { prerelease: [], release: [] };
+  if (S.hostedEvents.release.includes(sku)) return showToast(`You already hosted the ${item.short} Launch Party!`);
+  const fee = getTabletopLaunchFee(S);
+  if (S.cash < fee) return showToast(`Need ${fmtMoney(fee)} cash for demo copies, snacks & setup.`);
+  S.cash = +(S.cash - fee).toFixed(2);
+  S.hostedEvents.release.push(sku);
+  S.releaseParty = {
+    kind: "tt_launch", sku, setId: sku, setName: item.name, setShort: item.short,
+    game: item.game, genre: item.genre || null, isFreshRelease: true
+  };
+  addRep(28);
+  saveState();
+  renderAll();
+  showToast(`🎉 ${item.short} Launch Party booked! +55% crowd, 2.25× title demand & +35% ${item.genre || "tabletop"} draw today!`);
+}
+
+function getCommunityNightInfo(st = S) {
+  const cls = st?.shopClass || "cozy_local";
+  const fl = evaluateShopFloorplan(st);
+  const bk = evaluateBackroomAnnex(st);
+  const maxRegs = MAX_COMMUNITY_REGS + Math.round(getSkillBonuses(st).maxRegularsBonus || 0) + (bk.maxRegularsBonus || 0);
+  const regs = Math.min(maxRegs, Number(st?.communityRegs) || 0);
+  const used = st?.bulkNightUsedDay === st?.day;
+
+  if (cls === "bg_cafe") {
+    const isFree = (fl.barKinds || []).some(k => k === "cafe" || k === "pastry") || (bk.demoBenchCount || 0) > 0;
+    return {
+      mode: "demo", icon: "♟️", title: "Open Demo Library Night",
+      cost: isFree ? 0 : 18, isFree, regs, maxRegs, used,
+      sub: isFree
+        ? "FREE with your Café Bar or Demo Library Bench! +18 Rep, +15% traffic today & +2% permanent traffic!"
+        : "Comp $18 in coffee & demo copies (FREE once you build an Espresso Bar or Demo Bench!) → +18 Rep, +15% traffic & +1 Regular!",
+      btnLabel: used ? "Hosted ✓" : isFree ? "Host Free ✓" : "Host ($18)"
+    };
+  }
+  if (cls === "rpg_tavern") {
+    const isFree = (fl.barKinds || []).includes("tavern") || (bk.gmWorkshopCount || 0) > 0;
+    return {
+      mode: "oneshot", icon: "🐉", title: "Intro One-Shot Tavern Night",
+      cost: isFree ? 0 : 18, isFree, regs, maxRegs, used,
+      sub: isFree
+        ? "FREE with your Tavern Tap or GM Prep Workshop! +18 Rep, +15% traffic today & +2% permanent traffic!"
+        : "Comp $18 in tavern snacks & pregens (FREE with a Tavern Tap or GM Workshop!) → +18 Rep, +15% traffic & +1 Regular!",
+      btnLabel: used ? "Hosted ✓" : isFree ? "Host Free ✓" : "Host ($18)"
+    };
+  }
+  const bulkNeed = getBulkNightCost(st);
+  const hasBulk = (st?.bulkCount || 0) >= bulkNeed;
+  if (cls === "cozy_local" && !hasBulk) {
+    return {
+      mode: "cozy_cash", icon: "🎲", title: "Community Game Night",
+      cost: 18, isFree: false, regs, maxRegs, used, bulkNeed,
+      sub: `Need ${bulkNeed} Bulk cards for free Learn-to-Play (have ${st?.bulkCount || 0}), or host a $18 Community Game Night → +18 Rep, +15% traffic & +1 Regular!`,
+      btnLabel: used ? "Hosted ✓" : "Host ($18)"
+    };
+  }
+  return {
+    mode: "bulk", icon: "🧒", title: "Bulk Learn-to-Play Night",
+    cost: 0, bulkNeed, hasBulk, regs, maxRegs, used,
+    sub: `Give away ${bulkNeed} Bulk Box cards (have ${st?.bulkCount || 0}) → +18 Rep, +15% traffic today & +2% permanent traffic!`,
+    btnLabel: used ? "Hosted ✓" : `Give ${bulkNeed} Bulk`
+  };
+}
+
+function hostCommunityNight() {
+  const info = getCommunityNightInfo(S);
+  if (info.mode === "bulk") return hostBulkLearnToPlayNight();
+  if (info.used) return showToast(`Already hosted ${info.title} today!`);
+  if (info.cost > 0 && S.cash < info.cost) return showToast(`Need ${fmtMoney(info.cost)} cash to host ${info.title}.`);
+  if (info.cost > 0) S.cash = +(S.cash - info.cost).toFixed(2);
+  S.bulkNightUsedDay = S.day;
+  const prevRegs = Number(S.communityRegs) || 0;
+  const gainedReg = prevRegs < info.maxRegs;
+  if (gainedReg) S.communityRegs = prevRegs + 1;
+  addRep(18);
+  saveState();
+  renderAll();
+  showToast(gainedReg
+    ? `${info.icon} Hosted ${info.title}! +18 Rep, +15% traffic today & +1 Permanent Regular (${S.communityRegs}/${info.maxRegs})!`
+    : `${info.icon} Hosted ${info.title}! +18 Rep & +15% traffic today!`);
 }
 
 function toggleLoyaltyProgram() {
@@ -6419,6 +6587,7 @@ function toggleSimPause() {
   if (S.phase !== "open") return;
   UI.simPaused = !UI.simPaused;
   UI.shelfModalAutoPaused = false;
+  UI.promptAutoPaused = false;
   renderTopbar();
   if (UI.tab === "shop") renderMain();
   showToast(UI.simPaused ? "⏸ Shift Paused — tap any shelf on the map to refill!" : "▶ Shift Resumed!");
@@ -9755,6 +9924,9 @@ function defaultState() {
     wallOfHits: [],
     wallHype: null,
     releaseParty: null,
+    featuredDemo: null,
+    counterStreak: { lastKind: null, count: 0 },
+    criticBuzz: null,
     hostedEvents: { prerelease: [], release: [] },
     earlyAccessSets: [],
     loyaltyOn: false,
@@ -9796,7 +9968,7 @@ function defaultState() {
     marketSeed: 202,
     typeSurge: null,
     hotSingles: [],
-    deptMults: { pokemon: 1, mtg: 1, singles: 1, bg: 1, rpg: 1, acc: 1 },
+    deptMults: { pokemon: 1, mtg: 1, singles: 1, bg: 1, rpg: 1, acc: 1, bar: 1 },
     weeklyAuctionUsed: false,
     weeklyCubeUsed: false,
     dailyLog: [],
@@ -9847,6 +10019,9 @@ let UI = {
   reorderModalOpen: false,
   reorderMode: "shelves",
   reorderUnchecked: {},
+  promptAutoPaused: false,
+  pitchModalOpen: false,
+  shiftPromptRolled: false,
   orderSub: "dist",
   distGame: "pokemon",
   distStatus: "inprint",
@@ -9976,6 +10151,13 @@ function loadState() {
     merged.wallOfHits = Array.isArray(parsed.wallOfHits) ? parsed.wallOfHits : [];
     merged.wallHype = parsed.wallHype || null;
     merged.releaseParty = parsed.releaseParty || null;
+    merged.featuredDemo = parsed.featuredDemo || null;
+    merged.counterStreak = (parsed.counterStreak && typeof parsed.counterStreak === "object")
+      ? { lastKind: parsed.counterStreak.lastKind || null, count: Math.max(0, Number(parsed.counterStreak.count) || 0) }
+      : { lastKind: null, count: 0 };
+    merged.criticBuzz = (parsed.criticBuzz && (Number(parsed.criticBuzz.daysLeft) || 0) > 0) ? parsed.criticBuzz : null;
+    if (!merged.deptMults) merged.deptMults = { pokemon: 1, mtg: 1, singles: 1, bg: 1, rpg: 1, acc: 1, bar: 1 };
+    if (merged.deptMults.bar === undefined) merged.deptMults.bar = 1;
     merged.hostedEvents = {
       prerelease: Array.isArray(parsed.hostedEvents?.prerelease) ? parsed.hostedEvents.prerelease : [],
       release: Array.isArray(parsed.hostedEvents?.release) ? parsed.hostedEvents.release : []
@@ -10249,32 +10431,67 @@ function addRep(amount) {
 }
 
 function rollMorningNews(st = S) {
-  st.deptMults = { pokemon: 1, mtg: 1, singles: 1, bg: 1, rpg: 1, acc: 1 };
+  st.deptMults = { pokemon: 1, mtg: 1, singles: 1, bg: 1, rpg: 1, acc: 1, bar: 1 };
   st.marketSeed = Math.floor(100 + Math.random() * 900000);
-  const picks = [...NEWS_POOL].sort(() => Math.random() - 0.5).slice(0, 2);
+
+  const hasTcg = hasDistLicenseForState("tcg_packs", st) || !isTabletopOriginClass(st);
+  const hasBg = hasDistLicenseForState("bg", st) || st.shopClass === "bg_cafe";
+  const hasRpg = hasDistLicenseForState("rpg", st) || st.shopClass === "rpg_tavern";
+  const hasOop = hasDistLicenseForState("oop", st) || (st.vault && st.vault.length > 0);
+  const flNews = st.grid ? evaluateShopFloorplan(st) : { barCount: 0 };
+  const hasBar = st.shopClass === "bg_cafe" || st.shopClass === "rpg_tavern" || (flNews.barCount || 0) > 0;
+
+  const isNewsEligible = (n) => {
+    const ds = n.depts || ["all"];
+    if (ds.includes("all")) return true;
+    return ds.every(d => {
+      if (d === "tcg") return hasTcg;
+      if (d === "bg") return hasBg;
+      if (d === "rpg") return hasRpg;
+      if (d === "oop") return hasOop;
+      if (d === "bar") return hasBar;
+      return true;
+    });
+  };
+
+  let eligiblePool = NEWS_POOL.filter(isNewsEligible);
+  if (eligiblePool.length < 2) eligiblePool = NEWS_POOL.filter(n => (n.depts || []).includes("all"));
+
+  // Strongly prioritize class-matching headlines first so pure BG Café / RPG Tavern always wake up to relevant news!
+  const primaryDept = st.shopClass === "bg_cafe" ? "bg" : st.shopClass === "rpg_tavern" ? "rpg" : "tcg";
+  const primaryPicks = eligiblePool.filter(n => (n.depts || []).includes(primaryDept)).sort(() => Math.random() - 0.5);
+  const otherPicks = eligiblePool.filter(n => !(n.depts || []).includes(primaryDept)).sort(() => Math.random() - 0.5);
+
+  const picks = [];
+  if (primaryPicks.length) picks.push(primaryPicks.shift());
+  const remainder = [...primaryPicks, ...otherPicks].sort(() => Math.random() - 0.5);
+  while (picks.length < 2 && remainder.length) picks.push(remainder.shift());
+
   st.news = picks;
-  picks.forEach(n => {
-    if (["pokemon","mtg","singles","bg","rpg","acc"].includes(n.target)) {
-      st.deptMults[n.target] = +(st.deptMults[n.target] * n.mult).toFixed(2);
-    } else if (n.target === "both") {
+  const applyDeptMult = (tgt, mult) => {
+    if (!tgt || !mult) return;
+    if (["pokemon","mtg","singles","bg","rpg","acc","bar"].includes(tgt)) {
+      st.deptMults[tgt] = +(st.deptMults[tgt] * mult).toFixed(2);
+    } else if (tgt === "both") {
       st.deptMults.pokemon = +(st.deptMults.pokemon * 1.15).toFixed(2);
       st.deptMults.mtg = +(st.deptMults.mtg * 1.15).toFixed(2);
     }
+  };
+  picks.forEach(n => {
+    applyDeptMult(n.target, n.mult);
+    if (n.bonusTarget) applyDeptMult(n.bonusTarget, n.bonusMult);
   });
 
   const randMeta = isRandomMetaMode(st);
-  // Daily Type or Mana Color Surge
   const surgePool = ["G","R","W","L","P","D","N","mW","mU","mB","mR","mG","mM","mA"];
   st.typeSurge = { type: randChoice(surgePool), mult: +(randMeta ? (1.22 + Math.random() * 0.20) : (1.20 + Math.random() * 0.12)).toFixed(2) };
 
-  // Daily Hot Singles Movers filtered strictly to released sets so timeline stays spoiler-free!
   const refDate = st.settings.sandboxAll ? (CATALOG_META?.builtAt || "2026-12-31") : (st.simDate || "1999-01-15");
   const eligible = CHASE_INDEX.filter(c => {
     const s = SETS_BY_ID[c[0]];
     return s && s.date <= refDate;
   }).map(c => ({ setId: c[0], num: String(c[1]), name: String(c[2]), rar: String(c[3]), type: String(c[4]), base: Number(c[5]) || 20 }));
 
-  // In Random Meta mode, also mix in sleeper cards from any loaded released sets & active random meta cards!
   if (randMeta) {
     Object.entries(SET_CARDS_CACHE).forEach(([sid, cards]) => {
       const sObj = SETS_BY_ID[sid];
@@ -10987,19 +11204,264 @@ function openShopDay(forceEmpty = false) {
   S.phase = "open";
   UI.simPaused = false;
   UI.shelfModalAutoPaused = false;
+  UI.promptAutoPaused = false;
+  UI.shiftPromptRolled = false;
+  S.dailyPrompt = null;
+  S.featuredDemo = null;
   S.dailyLog = [];
   UI.simHour = 10;
   UI.shiftStats = { pokemon: 0, mtg: 0, bg: 0, rpg: 0, acc: 0, singles: 0, online: 0, tables: 0, bar: 0, customers: 0, boxesSold: 0, bgSold: 0, rpgSold: 0 };
-  maybeRollDailyPrompt();
+  if (isTutorialGatedNow(S)) {
+    UI.shiftPromptRolled = true;
+    maybeRollDailyPrompt();
+  }
   saveState();
   if (activeTutStep(S) === 3) { getTutState(S).step = 4; saveState(); }
   renderAll();
   startSimLoop();
 }
 
+function getReachableShelfItemsForPitch(allowedGames) {
+  const fl = evaluateShopFloorplan(S);
+  const reachStock = getReachableShelfSkuStock(fl.reachableUids);
+  return Object.entries(reachStock)
+    .filter(([sku, q]) => q > 0)
+    .map(([sku, qty]) => {
+      const parsed = parseSku(sku);
+      if (!parsed || !allowedGames.includes(parsed.game)) return null;
+      return {
+        sku, qty, parsed,
+        genre: parsed.flgs?.genre || (parsed.game === "pokemon" ? "Pokémon TCG" : parsed.game === "mtg" ? "Magic: The Gathering" : "Accessories"),
+        price: getItemLivePrice(sku, true)
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.qty - a.qty || b.price - a.price);
+}
+
+function pickNextTabletopCounterKind(st = S) {
+  if (!st.counterStreak || typeof st.counterStreak !== "object") {
+    st.counterStreak = { lastKind: null, count: 0 };
+  }
+  const { lastKind, count } = st.counterStreak;
+  let nextKind;
+  if (lastKind && count >= 2) {
+    nextKind = lastKind === "demo_pitch" ? "buyback" : "demo_pitch";
+  } else {
+    nextKind = Math.random() < 0.5 ? "demo_pitch" : "buyback";
+  }
+  if (nextKind === lastKind) st.counterStreak.count = count + 1;
+  else { st.counterStreak.lastKind = nextKind; st.counterStreak.count = 1; }
+  return nextKind;
+}
+
+function buildTabletopDemoPitchPrompt(gameKey) {
+  const isBg = gameKey === "bg";
+  const stocked = getReachableShelfItemsForPitch([gameKey]);
+  if (!stocked.length) return null;
+  const stockedGenres = [...new Set(stocked.map(x => x.genre).filter(Boolean))];
+  const allGenres = isBg
+    ? ["Euro Strategy", "Abstract & Family", "Co-Op & Survival", "Dungeon & Ameri", "Sci-Fi & Space", "Deckbuilder", "Party & Social"]
+    : ["Classic Fantasy", "Horror & Cosmic", "OSR & Indie", "Sci-Fi & Cyberpunk", "Gothic & Urban", "Tactical & Action"];
+  const wantGenre = (stockedGenres.length && Math.random() < 0.78) ? randChoice(stockedGenres) : randChoice(allGenres);
+  const cust = randChoice(CUSTOMER_NAMES);
+  const tm = getThemeMeta(wantGenre);
+  const vibeLines = isBg
+    ? [
+        `${cust} and three friends just grabbed seats by the café bar! "Got a great ${wantGenre} board game we can demo at our table and take home?"`,
+        `${cust} is hosting game night this weekend: "Looking for a fun ${wantGenre} title to try on the Demo Table!"`,
+        `${cust} wanders over with lattes in hand: "Can you pull a standout ${wantGenre} box off your shelf for us to play?"`
+      ]
+    : [
+        `${cust}'s RPG group is starting a new campaign! "Got a ${wantGenre} rulebook we can flip through at the table tonight?"`,
+        `${cust} sits down with fresh dice: "Our group wants a killer ${wantGenre} system to try out — what's on your bookcases?"`,
+        `${cust} leans over the tavern counter: "Recommend us a ${wantGenre} RPG book for tonight's one-shot!"`
+      ];
+  return {
+    kind: "demo_pitch",
+    badge: isBg ? "♟️ Demo Table Day" : "🗺️ Campaign Demo Day",
+    pitchGames: [gameKey],
+    wantGenre,
+    cust,
+    title: isBg ? `♟️ Demo Table Pitch (${tm.icon} ${wantGenre})` : `🗺️ Tavern Table Pitch (${tm.icon} ${wantGenre})`,
+    body: randChoice(vibeLines),
+    opts: [
+      { label: `🎯 Pick a ${isBg ? "Board Game" : "RPG Book"} From My Shelves`, action: "open_pitch" },
+      { label: "💬 Chat & Recommend Next Time (+6 Rep)", cash: 0, rep: 6, msg: `Chatted games with ${cust} — they promised to come back soon!` }
+    ]
+  };
+}
+
+function buildTabletopBuyBackPrompt(gameKey) {
+  const isBg = gameKey === "bg";
+  const released = FLGS_CATALOG.filter(x => x.game === gameKey && isFlgsItemReleased(x));
+  if (!released.length) return null;
+  const oopPool = released.filter(x => getFlgsItemStatus(x) === "oop");
+  const inPool = released.filter(x => getFlgsItemStatus(x) === "inprint");
+  const wantOop = oopPool.length > 0 && (inPool.length === 0 || Math.random() < 0.45);
+  const pick = randChoice(wantOop ? oopPool : inPool);
+  const sku = `${pick.game}::${pick.id}`;
+  const mkt = getItemLivePrice(sku, false);
+  const cust = randChoice(CUSTOMER_NAMES);
+  const isMint = Math.random() < 0.50;
+  const stockedAny = getReachableShelfItemsForPitch([gameKey, "acc"]);
+  const tradeTarget = stockedAny.length ? randChoice(stockedAny) : null;
+
+  if (isMint) {
+    const cashOffer = +Math.max(5, Math.min(Math.max(12, S.cash * 0.55), mkt * 0.44)).toFixed(2);
+    const creditVal = +(mkt * 0.58).toFixed(2);
+    const opts = [
+      {
+        label: `💵 Offer ${fmtMoney(cashOffer)} Cash → Backroom (+12 Rep)`,
+        cost: cashOffer, rewardSku: sku, rep: 12,
+        msg: `Bought like-new ${pick.short} for ${fmtMoney(cashOffer)} (worth ${fmtMoney(mkt)}) into Backroom!`
+      }
+    ];
+    if (wantOop) {
+      opts.push({
+        label: `🔐 Offer ${fmtMoney(cashOffer)} Cash → OOP Vault (+14 Rep)`,
+        cost: cashOffer, rewardVaultSku: sku, vaultCost: cashOffer, rep: 14,
+        msg: `Vaulted vintage ${pick.short} for ${fmtMoney(cashOffer)} — ready to appreciate or Auction!`
+      });
+    }
+    if (tradeTarget) {
+      const shelfVal = tradeTarget.price;
+      const netDelta = +(shelfVal - creditVal).toFixed(2);
+      const netLbl = netDelta >= 0 ? `Net +${fmtMoney(netDelta)} cash` : `Pay ${fmtMoney(Math.abs(netDelta))} diff`;
+      opts.push({
+        label: `🎟️ Store Credit Trade (${netLbl} · Sells 1x ${tradeTarget.parsed.short} · +18 Rep)`,
+        cost: netDelta < 0 ? Math.abs(netDelta) : 0,
+        cash: netDelta > 0 ? netDelta : 0,
+        cashDept: tradeTarget.parsed.game,
+        consumeShelfSku: tradeTarget.sku,
+        rewardSku: sku,
+        rep: 18,
+        msg: `Store-credit trade! Scored ${pick.short} & ${cust} bought ${tradeTarget.parsed.short} off your shelf!`
+      });
+    }
+    opts.push({ label: "🤝 Give Honest Appraisal & Pass (+16 Rep)", cash: 0, rep: 16, msg: `${cust} loved your honest appraisal and told their game group!` });
+    return {
+      kind: "buyback",
+      badge: wantOop ? "🏺 OOP Buy-Back Day" : "📦 Buy-Back Day",
+      title: `📦 Used ${isBg ? "Game" : "Book"} Trade-In · ✨ Like New`,
+      body: `${cust} brings in a crisp, unpunched copy of ${pick.name} (${pick.year}${wantOop ? " · OOP Vintage!" : ""}) worth ~${fmtMoney(mkt)}!`,
+      opts
+    };
+  } else {
+    const rawBuy = +Math.max(4, Math.min(Math.max(10, S.cash * 0.45), mkt * 0.34)).toFixed(2);
+    const refurbCost = +(rawBuy + 4).toFixed(2);
+    const flipProfit = +Math.max(6, (mkt * 0.64 - rawBuy)).toFixed(2);
+    const opts = [
+      {
+        label: `🛠️ Buy & Refurb/Sleeve (${fmtMoney(refurbCost)}) → Backroom (Mint! +14 Rep)`,
+        cost: refurbCost, rewardSku: sku, rep: 14,
+        msg: `Refurbished & sleeved ${pick.short} for ${fmtMoney(refurbCost)} — restored to ${fmtMoney(mkt)} mint stock!`
+      },
+      {
+        label: `⚡ Buy & Quick-Flip As-Is (+${fmtMoney(flipProfit)} profit · +12 Rep)`,
+        cash: flipProfit, cashDept: gameKey, rep: 12,
+        msg: `Picked up & quick-flipped ${pick.short} to a bargain hunter for +${fmtMoney(flipProfit)} profit!`
+      },
+      { label: "🤝 Give Honest Appraisal & Pass (+16 Rep)", cash: 0, rep: 16, msg: `${cust} appreciated your fair advice and grabbed a flyer!` }
+    ];
+    return {
+      kind: "buyback",
+      badge: wantOop ? "🏺 OOP Buy-Back Day" : "📦 Buy-Back Day",
+      title: `📦 Used ${isBg ? "Game" : "Book"} Trade-In · 🧰 Gently Played`,
+      body: `${cust} offers a gently played copy of ${pick.name} (${pick.year}${wantOop ? " · OOP!" : ""}) with a scuffed box corner (mint value ~${fmtMoney(mkt)}).`,
+      opts
+    };
+  }
+}
+
 function maybeRollDailyPrompt() {
-  // Occasional Tournament Grinder Meta Request (~22% chance when you own an active surging Meta card!)
-  if (Math.random() < 0.22) {
+  const cls = S.shopClass || "cozy_local";
+  const fl = evaluateShopFloorplan(S);
+  const cust = randChoice(CUSTOMER_NAMES);
+
+  // 1. BOARD GAME CAFÉ — Smart 50/50 Demo-Pitch vs Buy-Back + Occasional Café Cameos!
+  if (cls === "bg_cafe") {
+    const canCameo = (S.counterStreak?.count || 0) < 2 && Math.random() < 0.14;
+    if (canCameo) {
+      const hasBar = (fl.barKinds || []).some(k => k === "cafe" || k === "pastry");
+      if (Math.random() < 0.50) {
+        const compCost = hasBar ? 0 : 14;
+        S.dailyPrompt = {
+          kind: "cameo", badge: "✨ Café Event",
+          title: "🎨 Indie Board Game Designer Playtest!",
+          body: `Local designer ${cust} asks to playtest their upcoming prototype at your café tables! Regulars are already crowding around.`,
+          opts: [
+            {
+              label: compCost > 0 ? `☕ Host Playtest & Comp Coffee (${fmtMoney(compCost)} · +24 Rep & 2d Buzz)` : "☕ Host Playtest — Free Café Comp! (+24 Rep & 2d Buzz)",
+              cost: compCost, rep: 24,
+              criticBuzz: { daysLeft: 2, label: "🎨 Designer Playtest Buzz", trafficMult: 1.18, barMult: 1.15 },
+              msg: `Playtest night was a smash! +24 Rep & 2-shift Café Buzz (+18% crowd, +15% Bar)!`
+            },
+            { label: "👍 Cheer Them On & Post Flyer (+12 Rep)", cash: 0, rep: 12, msg: `${cust} thanked you for supporting indie board game designers!` }
+          ]
+        };
+        return;
+      } else {
+        const tip = Math.round(18 + (fl.score >= 80 ? 18 : 8) + (hasBar ? 16 : 0));
+        S.dailyPrompt = {
+          kind: "cameo", badge: "⭐ Critic Visit",
+          title: "☕ Local Café & Game Critic Visits!",
+          body: `A popular city blog reviewer is sampling your ${hasBar ? "espresso bar & " : ""}board game library (Shop Flow ${fl.grade})!`,
+          opts: [
+            {
+              label: `🌟 Give VIP Guided Tour (+${fmtMoney(tip)} tab, +22 Rep & 2d Rave Buzz!)`,
+              cash: tip, cashDept: hasBar ? "bar" : "bg", rep: 22,
+              criticBuzz: { daysLeft: 2, label: "⭐ Critic Rave Review", trafficMult: 1.22, barMult: 1.20 },
+              msg: `Rave 5-star review published! +${fmtMoney(tip)} & 2-shift Critic Buzz (+22% crowd, +20% Bar)!`
+            },
+            { label: "☕ Treat Them Like Any Regular (+16 Rep)", cash: 10, cashDept: "bar", rep: 16, msg: `They loved your authentic neighborhood vibe! +16 Rep!` }
+          ]
+        };
+        return;
+      }
+    }
+    const slotKind = pickNextTabletopCounterKind(S);
+    if (slotKind === "demo_pitch") {
+      S.dailyPrompt = buildTabletopDemoPitchPrompt("bg") || buildTabletopBuyBackPrompt("bg");
+    } else {
+      S.dailyPrompt = buildTabletopBuyBackPrompt("bg") || buildTabletopDemoPitchPrompt("bg");
+    }
+    return;
+  }
+
+  // 2. RPG TAVERN — Smart 50/50 Campaign Demo-Pitch vs Used RPG Buy-Back + Tavern Cameos!
+  if (cls === "rpg_tavern") {
+    const canCameo = (S.counterStreak?.count || 0) < 2 && Math.random() < 0.14;
+    if (canCameo) {
+      const hasTap = (fl.barKinds || []).includes("tavern");
+      const compCost = hasTap ? 0 : 14;
+      S.dailyPrompt = {
+        kind: "cameo", badge: "🐉 Tavern Event",
+        title: "🐉 Traveling GM One-Shot Night!",
+        body: `Renowned local GM ${cust} offers to run an open-table dungeon crawl at your tavern tonight!`,
+        opts: [
+          {
+            label: compCost > 0 ? `🍺 Host One-Shot & Comp Tankards (${fmtMoney(compCost)} · +24 Rep & 2d Buzz)` : "🍺 Host One-Shot — Free Tavern Comp! (+24 Rep & 2d Buzz)",
+            cost: compCost, rep: 24,
+            criticBuzz: { daysLeft: 2, label: "🐉 Legendary One-Shot Buzz", trafficMult: 1.20, barMult: 1.20 },
+            msg: `The one-shot packed the tavern! +24 Rep & 2-shift Tavern Buzz (+20% crowd, +20% Bar)!`
+          },
+          { label: "🎲 Donate a Loaner Dice Tray (+14 Rep)", cash: 14, cashDept: "tables", rep: 14, msg: `The party cheered and tipped +$14 at the table!` }
+        ]
+      };
+      return;
+    }
+    const slotKind = pickNextTabletopCounterKind(S);
+    if (slotKind === "demo_pitch") {
+      S.dailyPrompt = buildTabletopDemoPitchPrompt("rpg") || buildTabletopBuyBackPrompt("rpg");
+    } else {
+      S.dailyPrompt = buildTabletopBuyBackPrompt("rpg") || buildTabletopDemoPitchPrompt("rpg");
+    }
+    return;
+  }
+
+  // 3. SHARED META GRINDER REQUEST (~24% for TCG / Tournament / Grail / Cozy when owning a surging Meta card!)
+  if (Math.random() < 0.24) {
     const ownedMeta = [];
     S.singles.filter(s => s.loc !== "auction").forEach(s => {
       const ms = getMetaStatusForCardName(s.name);
@@ -11013,30 +11475,140 @@ function maybeRollDailyPrompt() {
       const mult = +(1.22 + (getSkillBonuses(S).grinderOfferBonus || 0) + Math.random() * 0.13).toFixed(2);
       const offer = +(mkt * mult).toFixed(2);
       const pctBonus = Math.round((mult - 1) * 100);
-      const grinder = randChoice(CUSTOMER_NAMES);
       S.dailyPrompt = {
+        kind: "grinder", badge: "🏆 Pro Meta",
         title: `🏆 Grinder Meta Request (${pick.ms.era.format})`,
-        body: `${grinder} needs ${pick.card.name} for tonight's ${pick.ms.era.title} list and offers ${fmtMoney(offer)} (+${pctBonus}% over live meta market of ${fmtMoney(mkt)}!) right out of your ${pick.card.loc === "case" ? "Glass Case" : "Singles Tray"}!`,
+        body: `${cust} needs ${pick.card.name} for tonight's ${pick.ms.era.title} list and offers ${fmtMoney(offer)} (+${pctBonus}% over live meta market of ${fmtMoney(mkt)}!) right out of your ${pick.card.loc === "case" ? "Glass Case" : "Singles Tray"}!`,
         opts: [
-          { label: `Sell ${pick.card.name} for ${fmtMoney(offer)} (+16 Rep)`, cash: offer, consumeSingleUid: pick.uid, rep: 16, msg: `Sold ${pick.card.name} to ${grinder} for ${fmtMoney(offer)}!` },
-          { label: "Keep Card (+4 Rep for chatting)", cash: 0, rep: 4, msg: `${grinder} respected your collection and wished you luck!` }
+          { label: `Sell ${pick.card.name} for ${fmtMoney(offer)} (+16 Rep)`, cash: offer, consumeSingleUid: pick.uid, rep: 16, msg: `Sold ${pick.card.name} to ${cust} for ${fmtMoney(offer)}!` },
+          { label: "Keep Card (+4 Rep for chatting)", cash: 0, rep: 4, msg: `${cust} respected your collection and wished you luck!` }
         ]
       };
       return;
     }
   }
 
-  if (Math.random() > Math.min(0.85, 0.56 + (getSkillBonuses(S).estateChanceBonus || 0))) { S.dailyPrompt = null; return; }
+  // 4. GRAIL HUNTER — Raw Chase Single Buy-Counter & High-Roller Slab Offers!
+  if (cls === "grail_hunter") {
+    const gradedOwned = S.singles.filter(s => s.grade && s.grade >= 9 && s.loc !== "auction");
+    if (gradedOwned.length && Math.random() < 0.38) {
+      const pick = randChoice(gradedOwned);
+      const mkt = getCardLiveValue(pick, pick.grade, pick.foil);
+      const offer = +(mkt * 1.24).toFixed(2);
+      S.dailyPrompt = {
+        kind: "grail", badge: "💎 VIP Slab",
+        title: `💎 High-Roller Slab Offer (Grade ${pick.grade})`,
+        body: `Collector ${cust} spots your Grade ${pick.grade} ${pick.name} and offers ${fmtMoney(offer)} (+24% over market ${fmtMoney(mkt)}!) cash on the spot!`,
+        opts: [
+          { label: `💵 Sell Slab for ${fmtMoney(offer)} (+18 Rep)`, cash: offer, consumeSingleUid: pick.uid, rep: 18, msg: `Closed a VIP slab deal: ${pick.name} Grade ${pick.grade} for ${fmtMoney(offer)}!` },
+          { label: "💎 Keep in Personal Showcase (+6 Rep)", cash: 0, rep: 6, msg: `${cust} admired your glass gallery and left their card!` }
+        ]
+      };
+      return;
+    }
+    const refIso = getEffectiveDate();
+    const chases = CHASE_INDEX.filter(c => { const s = SETS_BY_ID[c[0]]; return s && s.date <= refIso; });
+    if (chases.length && Math.random() < 0.58) {
+      const c = randChoice(chases);
+      const cardObj = { setId: c[0], num: String(c[1]), name: String(c[2]), rar: String(c[3]), type: String(c[4]), base: Number(c[5]) || 15, foil: Math.random() < 0.25 };
+      const set = SETS_BY_ID[cardObj.setId];
+      const mkt = getCardLiveValue(cardObj, null, cardObj.foil);
+      const offer = +Math.max(4, Math.min(Math.max(15, S.cash * 0.50), mkt * 0.46)).toFixed(2);
+      S.dailyPrompt = {
+        kind: "buyback", badge: "💎 Buy Counter",
+        title: "💎 Walk-In Raw Chase Single!",
+        body: `${cust} pulls a crisp raw ${cardObj.name}${cardObj.foil ? " (Foil!)" : ""} from ${set ? set.short : cardObj.setId} out of their binder (worth ~${fmtMoney(mkt)}) and asks ${fmtMoney(offer)}!`,
+        opts: [
+          { label: `💵 Buy Raw for ${fmtMoney(offer)} → Singles Tray (+14 Rep)`, cost: offer, rewardSingle: cardObj, rep: 14, msg: `Scored raw ${cardObj.name} for ${fmtMoney(offer)} — ready for Grading or Glass Case!` },
+          { label: "🤝 Free Condition Appraisal (+18 Rep)", cash: 0, rep: 18, msg: `${cust} loved your centering tips and joined your regulars!` }
+        ]
+      };
+      return;
+    }
+  }
+
+  // 5. CARD SHARK — Distributor Flash Allocation!
+  if (cls === "card_shark" && Math.random() < 0.48) {
+    const inSets = SETS_LIST.filter(s => getSetStatus(s) === "inprint");
+    if (inSets.length) {
+      const pick = randChoice(inSets);
+      const useBundle = hasDistLicense("bundles") && Math.random() < 0.5;
+      const sku = makeSku(pick.id, useBundle ? "bundle" : "pack");
+      const qty = useBundle ? 3 : 8;
+      const unitW = getItemWholesale(sku);
+      const flashCost = +Math.max(10, unitW * qty * 0.78).toFixed(2);
+      const regCost = +(unitW * qty).toFixed(2);
+      S.dailyPrompt = {
+        kind: "allocation", badge: "🚚 Flash Alloc",
+        title: "🚚 Distributor Flash Allocation Call!",
+        body: `Your distributor rep has a cancelled crate of ${qty}× ${parseSku(sku).name} at 22% off wholesale — ${fmtMoney(flashCost)} (normally ${fmtMoney(regCost)})!`,
+        opts: [
+          { label: `🚚 Claim ${qty}× Allocation (${fmtMoney(flashCost)} → Backroom · +12 Rep)`, cost: flashCost, rewardSku: sku, rewardQty: qty, rep: 12, msg: `Scored ${qty}× ${parseSku(sku).name} at 22% off into Backroom!` },
+          { label: "Pass on Extra Crate (+4 Rep)", cash: 0, rep: 4, msg: "Saved your cash for the next big release!" }
+        ]
+      };
+      return;
+    }
+  }
+
+  // 6. TOURNAMENT HALL — Qualifier Practice Squad & Impromptu Pods!
+  if (cls === "tournament_hall" && getTablesCount() >= 1 && Math.random() < 0.55) {
+    const tablePay = Math.round(52 + getTablesCount() * 16);
+    S.dailyPrompt = {
+      kind: "tournament", badge: "🏆 Arena",
+      title: "🏆 Regional Qualifier Practice Squad!",
+      body: `A traveling team of competitive players wants to book your Play Tables for a 4-round testing gauntlet!`,
+      opts: [
+        {
+          label: `⚔️ Host Testing Gauntlet (+${fmtMoney(tablePay)}, +22 Rep & 2d Arena Buzz)`,
+          cash: tablePay, cashDept: "tables", rep: 22,
+          criticBuzz: { daysLeft: 2, label: "🏆 Arena Qualifier Buzz", trafficMult: 1.18, barMult: 1.10 },
+          msg: `Packed arena! Earned +${fmtMoney(tablePay)} & 2-shift Qualifier Buzz (+18% crowd)!`
+        },
+        { label: "🤝 Open Casual Community Pods (+$38 & +26 Rep)", cash: 38, cashDept: "tables", rep: 26, msg: `Locals mixed with pros all afternoon! +26 Rep!` }
+      ]
+    };
+    return;
+  }
+
+  // 7. COZY LOCAL — Multi-Dept Shelf Recommendation Pitch (~42% when stocked!)
+  if (cls === "cozy_local" && Math.random() < 0.42) {
+    const availDepts = [];
+    if (hasDistLicense("tcg_packs")) availDepts.push("pokemon", "mtg");
+    if (hasDistLicense("bg")) availDepts.push("bg");
+    if (hasDistLicense("rpg")) availDepts.push("rpg");
+    const stocked = getReachableShelfItemsForPitch(availDepts.length ? availDepts : ["pokemon", "mtg"]);
+    if (stocked.length) {
+      const sample = randChoice(stocked);
+      S.dailyPrompt = {
+        kind: "demo_pitch", badge: "🏘️ Local Pitch",
+        pitchGames: availDepts.length ? availDepts : ["pokemon", "mtg"],
+        wantGenre: sample.genre,
+        cust,
+        title: `🏘️ Neighborhood Gift Recommendation (${sample.genre})`,
+        body: `Regular ${cust} stops by the counter: "I'm shopping for a gift — got anything great in ${sample.genre} on your shelves right now?"`,
+        opts: [
+          { label: "🎯 Pick a Gift From My Stocked Shelves", action: "open_pitch" },
+          { label: "💬 Give Friendly Advice (+10 Rep)", cash: 0, rep: 10, msg: `${cust} loved your personal recommendations!` }
+        ]
+      };
+      return;
+    }
+  }
+
+  // 8. CLASSIC FALLBACK POOL (strictly TCG-licensed aware!)
+  if (Math.random() > Math.min(0.88, 0.64 + (getSkillBonuses(S).estateChanceBonus || 0))) { S.dailyPrompt = null; return; }
   const oopSets = SETS_LIST.filter(s => getSetStatus(s) === "oop");
   const inSets = SETS_LIST.filter(s => getSetStatus(s) === "inprint");
   const prompts = [];
 
-  if (oopSets.length) {
+  if (oopSets.length && hasDistLicense("tcg_packs")) {
     const pick = randChoice(oopSets);
     const sku = makeSku(pick.id, "pack");
     const mkt = getItemLivePrice(sku, false);
     const offer = +Math.max(4, Math.min(S.cash * 0.45, mkt * 0.42)).toFixed(2);
     prompts.push({
+      kind: "buyback", badge: "🏺 Estate Find",
       title: "Walk-In Estate Box Find",
       body: `A collector brings in a sealed ${pick.name} (${pick.year}) pack they found in storage and offers it to your shop for ${fmtMoney(offer)} (worth ~${fmtMoney(mkt)}!).`,
       opts: [
@@ -11045,22 +11617,24 @@ function maybeRollDailyPrompt() {
       ]
     });
   }
-  if (inSets.length) {
+  if (inSets.length && hasDistLicense("tcg_packs")) {
     if (getTablesCount() >= 1) {
       prompts.push({
+        kind: "event", badge: "⚔️ Pod",
         title: "Local Draft Pod Wants Packs",
         body: "Eight regulars show up early asking to fire an impromptu booster draft at your Play Tables!",
         opts: [
-          { label: "Host Impromptu Draft (+$68 & +20 Rep)", cash: 68, rep: 20, msg: "The 8-player pod had a blast and left glowing reviews!" },
-          { label: "Run Casual Trade Night (+$40 & +26 Rep)", cash: 40, rep: 26, msg: "Tons of binder trading and new regulars joined!" }
+          { label: "Host Impromptu Draft (+$68 & +20 Rep)", cash: 68, cashDept: "tables", rep: 20, msg: "The 8-player pod had a blast and left glowing reviews!" },
+          { label: "Run Casual Trade Night (+$40 & +26 Rep)", cash: 40, cashDept: "tables", rep: 26, msg: "Tons of binder trading and new regulars joined!" }
         ]
       });
     } else {
       prompts.push({
+        kind: "event", badge: "🎁 Walk-In",
         title: "Neighborhood Birthday Pack Order",
         body: "A local parent drops by looking for a fun grab-bag of starter packs and deckbuilding advice for their kid's birthday!",
         opts: [
-          { label: "Assemble Gift Pack Bundle (+$22 & +14 Rep)", cash: 22, rep: 14, msg: "They loved the hand-picked gift bag and promised to come back!" },
+          { label: "Assemble Gift Pack Bundle (+$22 & +14 Rep)", cash: 22, cashDept: "tables", rep: 14, msg: "They loved the hand-picked gift bag and promised to come back!" },
           { label: "Give Free Deckbuilding Tips (+18 Rep)", cash: 0, rep: 18, msg: "Word of mouth is spreading around the neighborhood!" }
         ]
       });
@@ -11069,14 +11643,143 @@ function maybeRollDailyPrompt() {
   S.dailyPrompt = prompts.length ? randChoice(prompts) : null;
 }
 
+function openShelfPitchPicker() {
+  const p = S.dailyPrompt;
+  if (!p || p.kind !== "demo_pitch") return;
+  const items = getReachableShelfItemsForPitch(p.pitchGames || ["bg", "rpg"]);
+  if (!items.length) {
+    showToast("No compatible items currently stocked on your sales shelves!");
+    return;
+  }
+  UI.pitchModalOpen = true;
+  const sorted = [...items].sort((a, b) =>
+    ((b.genre === p.wantGenre ? 1 : 0) - (a.genre === p.wantGenre ? 1 : 0)) ||
+    b.price - a.price
+  );
+  const isTt = (p.pitchGames || []).every(g => g === "bg" || g === "rpg");
+  document.getElementById("modal-root").innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <div class="card-hd" style="margin-bottom:6px;">
+          <div>
+            <div class="modal-title" style="font-size:16px;margin:0;">🎯 Pick From Your Stocked Shelves</div>
+            <div class="card-sub">${esc(p.cust)} wants: <b>${esc(p.wantGenre)}</b>${isTt ? " (activates Featured Demo Table all shift!)" : ""}</div>
+          </div>
+          <button class="btn xs" onclick="closeModal()">✕</button>
+        </div>
+        <div style="max-height:330px;overflow-y:auto;">
+          ${sorted.map(item => {
+            const isMatch = item.genre === p.wantGenre;
+            const tm = getThemeMeta(item.genre);
+            return `
+              <div class="list-row" style="padding:8px 0;">
+                <div class="list-left">
+                  <div style="font-weight:800;font-size:13px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                    <span>${getSkuIcon(item.sku)} ${esc(item.parsed.name)}</span>
+                    ${isMatch ? `<span class="badge green">🌟 Perfect Match</span>` : ""}
+                  </div>
+                  <div class="list-meta" style="margin-top:2px;">
+                    <span class="theme-pill">${tm.icon} ${esc(item.genre)}</span> · On Shelf: <b>${item.qty}</b> · Retail <b>${fmtMoney(item.price)}</b>
+                  </div>
+                </div>
+                <button class="btn xs ${isMatch ? "primary" : "amber"}" style="flex-shrink:0;" onclick="resolveShelfPitch('${item.sku}')">
+                  ${isTt ? "♟️ Demo & Pitch" : "🎁 Recommend"}
+                </button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function resolveShelfPitch(sku) {
+  const p = S.dailyPrompt;
+  if (!p || p.kind !== "demo_pitch") return closeModal();
+  const parsed = parseSku(sku);
+  if (!parsed) return closeModal();
+  const fl = evaluateShopFloorplan(S);
+  const reachStock = getReachableShelfSkuStock(fl.reachableUids);
+  const avail = reachStock[sku] || 0;
+  if (avail <= 0) return showToast("That item just sold out — pick another shelf item!");
+
+  const itemGenre = parsed.flgs?.genre || (parsed.game === "pokemon" ? "Pokémon TCG" : parsed.game === "mtg" ? "Magic: The Gathering" : "Accessories");
+  const isPerfect = itemGenre === p.wantGenre;
+  const wantQ = (isPerfect && avail >= 2 && Math.random() < 0.55) ? 2 : 1;
+  const soldQ = consumeFromShopShelves(sku, wantQ, fl.reachableUids);
+  if (soldQ <= 0) return showToast("Could not pull from shelf!");
+
+  const unitP = getItemLivePrice(sku, true);
+  const saleRev = +(unitP * soldQ).toFixed(2);
+  const hasBar = (fl.barPower || 0) > 0;
+  const barTip = (parsed.game === "bg" || parsed.game === "rpg")
+    ? (isPerfect ? (hasBar ? +(14 + Math.random() * 12).toFixed(2) : 8) : (hasBar ? 8 : 0))
+    : 0;
+  const repGain = isPerfect ? 22 : 12;
+
+  S.cash = +(S.cash + saleRev + barTip).toFixed(2);
+  S.stats.totalRev = +(S.stats.totalRev + saleRev + barTip).toFixed(2);
+  if (UI.shiftStats) {
+    UI.shiftStats.customers = (UI.shiftStats.customers || 0) + (isPerfect ? 2 : 1);
+    if (UI.shiftStats[parsed.game] !== undefined) UI.shiftStats[parsed.game] = +(UI.shiftStats[parsed.game] + saleRev).toFixed(2);
+    if (parsed.game === "bg") { UI.shiftStats.bgSold = (UI.shiftStats.bgSold || 0) + soldQ; S.stats.tabletopSold = (S.stats.tabletopSold || 0) + soldQ; }
+    if (parsed.game === "rpg") { UI.shiftStats.rpgSold = (UI.shiftStats.rpgSold || 0) + soldQ; S.stats.tabletopSold = (S.stats.tabletopSold || 0) + soldQ; }
+    if (barTip > 0) UI.shiftStats.bar = +(UI.shiftStats.bar + barTip).toFixed(2);
+  }
+  if (!S.skuSalesVel) S.skuSalesVel = {};
+  S.skuSalesVel[sku] = (S.skuSalesVel[sku] || 0) + soldQ;
+
+  const isTt = parsed.game === "bg" || parsed.game === "rpg";
+  if (isTt) {
+    S.featuredDemo = {
+      sku, name: parsed.short || parsed.name, game: parsed.game, genre: itemGenre,
+      day: S.day, isPerfect, cust: p.cust
+    };
+  }
+  addRep(repGain);
+  const qTxt = soldQ > 1 ? ` ×${soldQ}` : "";
+  const barTxt = barTip > 0 ? ` + ${fmtMoney(barTip)} bar tab` : "";
+  const msg = isPerfect
+    ? `🌟 Perfect Match! ${p.cust}'s group loved ${parsed.short}${qTxt}${barTxt}${isTt ? " & Demo Table is LIVE!" : "!"}`
+    : `👍 ${p.cust} bought ${parsed.short}${qTxt}${barTxt}${isTt ? " & Demo Table is LIVE!" : "!"}`;
+  S.dailyLog.unshift({ msg, amt: `+${fmtMoney(saleRev + barTip)}`, hit: true });
+
+  S.dailyPrompt = null;
+  UI.pitchModalOpen = false;
+  if (UI.promptAutoPaused) {
+    UI.simPaused = false;
+    UI.promptAutoPaused = false;
+  }
+  document.getElementById("modal-root").innerHTML = "";
+  saveState();
+  renderAll();
+  showToast(msg);
+}
+
 function resolveDailyPrompt(idx) {
   if (!S.dailyPrompt) return;
   const opt = S.dailyPrompt.opts[idx];
+  if (!opt) return;
+  if (opt.action === "open_pitch") {
+    openShelfPitchPicker();
+    return;
+  }
   if (opt.cost && S.cash < opt.cost) return showToast(`Need ${fmtMoney(opt.cost)} cash.`);
+  if (opt.consumeShelfSku) {
+    const fl = evaluateShopFloorplan(S);
+    if (consumeFromShopShelves(opt.consumeShelfSku, 1, fl.reachableUids) <= 0) {
+      return showToast("That shelf item already sold out — pick Cash or Appraisal instead!");
+    }
+  }
   if (opt.cost) S.cash = +(S.cash - opt.cost).toFixed(2);
   if (opt.consumeSingleUid) {
     const sIdx = S.singles.findIndex(x => x.uid === opt.consumeSingleUid);
-    if (sIdx === -1) { S.dailyPrompt = null; saveState(); renderAll(); return showToast("That card was already sold!"); }
+    if (sIdx === -1) {
+      S.dailyPrompt = null;
+      if (UI.promptAutoPaused) { UI.simPaused = false; UI.promptAutoPaused = false; }
+      saveState(); renderAll(); return showToast("That card was already sold!");
+    }
     S.singles.splice(sIdx, 1);
     S.stats.singlesSold++;
   }
@@ -11085,14 +11788,40 @@ function resolveDailyPrompt(idx) {
     S.stats.totalRev = +(S.stats.totalRev + opt.cash).toFixed(2);
     if (UI.shiftStats) {
       if (opt.consumeSingleUid) UI.shiftStats.singles += opt.cash;
+      else if (opt.cashDept && UI.shiftStats[opt.cashDept] !== undefined) UI.shiftStats[opt.cashDept] += opt.cash;
       else UI.shiftStats.tables += opt.cash;
     }
   }
-  if (opt.rewardSku) addToBackroomStorage(opt.rewardSku, 1, S);
+  if (opt.rewardSku) addToBackroomStorage(opt.rewardSku, opt.rewardQty || 1, S);
+  if (opt.rewardVaultSku) {
+    const vit = parseSku(opt.rewardVaultSku);
+    if (vit) {
+      const existing = S.vault.find(v => v.sku === opt.rewardVaultSku && !v.auction);
+      if (existing) existing.qty++;
+      else S.vault.push({
+        uid: uid(), sku: opt.rewardVaultSku, setId: vit.setId, fmt: vit.fmt, qty: 1,
+        boughtPrice: opt.vaultCost || getItemWholesale(opt.rewardVaultSku), valueMult: 1.0, dayAdded: S.day, auction: false
+      });
+    }
+  }
+  if (opt.rewardSingle) {
+    S.singles.push({
+      uid: uid(), setId: opt.rewardSingle.setId, num: opt.rewardSingle.num,
+      name: opt.rewardSingle.name, rar: opt.rewardSingle.rar, type: opt.rewardSingle.type,
+      base: opt.rewardSingle.base, foil: !!opt.rewardSingle.foil, grade: null, loc: "tray"
+    });
+  }
+  if (opt.criticBuzz) {
+    S.criticBuzz = { ...opt.criticBuzz };
+  }
   if (opt.rep) addRep(opt.rep);
   S.dailyLog.unshift({ msg: `🌟 ${opt.msg}`, amt: opt.cash ? `+${fmtMoney(opt.cash)}` : "", hit: true });
   showToast(opt.msg);
   S.dailyPrompt = null;
+  if (UI.promptAutoPaused) {
+    UI.simPaused = false;
+    UI.promptAutoPaused = false;
+  }
   saveState();
   renderAll();
 }
@@ -11105,6 +11834,18 @@ function startSimLoop() {
     if (UI.simPaused) return;
     simulateOneHour();
     UI.simHour++;
+    if (UI.simHour === 11 && !UI.shiftPromptRolled) {
+      UI.shiftPromptRolled = true;
+      maybeRollDailyPrompt();
+      if (S.dailyPrompt && !isTutorialGatedNow(S)) {
+        UI.simPaused = true;
+        UI.promptAutoPaused = true;
+        saveState();
+        renderAll();
+        showToast(UI.tab === "shop" ? `💬 ${S.dailyPrompt.title} — Shift Paused!` : `💬 Walk-In at Counter in Shop tab — Shift Paused!`);
+        return;
+      }
+    }
     if (UI.simHour >= 19) {
       closeShopDay();
     } else {
@@ -11124,6 +11865,7 @@ function skipToClose() {
   if (S.phase !== "open") return;
   UI.simPaused = false;
   UI.shelfModalAutoPaused = false;
+  UI.promptAutoPaused = false;
   clearInterval(UI.simTimer);
   while (UI.simHour < 19) {
     simulateOneHour();
@@ -11364,6 +12106,14 @@ function simulateOneHour() {
           const ttHot = getFlgsHotnessInfo(x);
           if (ttHot.isTrending) w *= ttHot.weightMult * (1 + (pickBg ? ((stStats.bgHotBonus || 0) + (bkInfo.bgHotBonus || 0)) : 0)) * (wd.hotnessBoost || 1.0);
           else if (wd.hotnessBoost && x.rank && x.rank <= (pickBg ? 150 : 40)) w *= wd.hotnessBoost;
+          if (S.featuredDemo && S.featuredDemo.day === S.day && S.featuredDemo.game === deptKey) {
+            if (S.featuredDemo.sku === sk) w *= 2.20;
+            else if (x.genre && x.genre === S.featuredDemo.genre) w *= 1.25;
+          }
+          if (draw.rp && draw.rp.kind === "tt_launch" && draw.rp.game === deptKey) {
+            if (draw.rp.sku === sk) w *= 2.25 * (1 + (skB.eventDemandBonus || 0));
+            else if (x.genre && x.genre === draw.rp.genre) w *= 1.35;
+          }
         }
         return { sk, w };
       });
@@ -11501,6 +12251,14 @@ function simulateOneHour() {
           else if (monthsBetween(x.date, getEffectiveDate()) <= 12) w *= 1.35;
           const bgHot = getFlgsHotnessInfo(x);
           if (bgHot.isTrending) w *= bgHot.weightMult;
+          if (S.featuredDemo && S.featuredDemo.day === S.day && S.featuredDemo.game === "bg") {
+            if (S.featuredDemo.sku === sk) w *= 2.20;
+            else if (x.genre && x.genre === S.featuredDemo.genre) w *= 1.25;
+          }
+          if (draw.rp && draw.rp.kind === "tt_launch" && draw.rp.game === "bg") {
+            if (draw.rp.sku === sk) w *= 2.25;
+            else if (x.genre && x.genre === draw.rp.genre) w *= 1.35;
+          }
         }
         return { sk, w };
       });
@@ -11554,6 +12312,14 @@ function simulateOneHour() {
           else if (monthsBetween(x.date, getEffectiveDate()) <= 12) w *= 1.35;
           const rpgHot = getFlgsHotnessInfo(x);
           if (rpgHot.isTrending) w *= rpgHot.weightMult;
+          if (S.featuredDemo && S.featuredDemo.day === S.day && S.featuredDemo.game === "rpg") {
+            if (S.featuredDemo.sku === sk) w *= 2.20;
+            else if (x.genre && x.genre === S.featuredDemo.genre) w *= 1.25;
+          }
+          if (draw.rp && draw.rp.kind === "tt_launch" && draw.rp.game === "rpg") {
+            if (draw.rp.sku === sk) w *= 2.25;
+            else if (x.genre && x.genre === draw.rp.genre) w *= 1.35;
+          }
         }
         return { sk, w };
       });
@@ -11624,7 +12390,8 @@ function simulateOneHour() {
     const rawEffT = getEffectivePlayTables(tables);
     const effTables = rawEffT + (tables - rawEffT) * Math.min(1, skB.noTableDR || 0);
     const cafeBonus = (isDedicatedTabletop && (ev.game === "bg" || ev.game === "rpg")) ? 1.50 : 1.0;
-    const tableMult = stStats.morganTable * (wd.tableBoost || 1.0) * loc.tableMult * draw.tableMult * flow.tableMult * cafeBonus * (1 + (skB.tableMult || 0) + (bkInfo.tableFeeBonus || 0));
+    const demoTblMult = (S.featuredDemo && S.featuredDemo.day === S.day) ? (1.20 + ((bkInfo.demoBenchCount || 0) + (bkInfo.gmWorkshopCount || 0)) * 0.10) : 1.0;
+    const tableMult = stStats.morganTable * (wd.tableBoost || 1.0) * loc.tableMult * draw.tableMult * flow.tableMult * cafeBonus * demoTblMult * (1 + (skB.tableMult || 0) + (bkInfo.tableFeeBonus || 0));
     const isPreEvt = !!(draw.rp && draw.rp.kind === "prerelease");
     const kitBonus = isPreEvt ? ((10.0 + Math.max(0, tables - 1) * 3.0 + Math.random() * 1.5) * (1 + (skB.preRelKitBonus || 0) + (stStats.preRelKitBonus || 0) + (bkInfo.preRelKitBonus || 0))) : 0;
     const fee = +(effTables * (1.6 + Math.random() * 1.2) * tableMult + kitBonus).toFixed(2);
@@ -11645,7 +12412,9 @@ function simulateOneHour() {
   if ((flow.barPower || 0) > 0 && (hourCustNow > 0 || tables > 0)) {
     const crowdFactor = Math.min(2.2, 0.72 + (loc.trafficMult - 1) * 0.85 + Math.min(0.65, (hourCustNow + tables * 1.2) * 0.08));
     const nearMult = flow.barNearTable ? 1.15 : 1.0;
-    const barRev = +(flow.barPower * (0.85 + Math.random() * 0.35) * crowdFactor * nearMult * (stStats.barMult || 1.0) * (wd.barBoost || 1.0) * (1 + (bkInfo.barRevBonus || 0))).toFixed(2);
+    const demoBarMult = (S.featuredDemo && S.featuredDemo.day === S.day) ? (1.18 + ((bkInfo.demoBenchCount || 0) + (bkInfo.gmWorkshopCount || 0)) * 0.10) : 1.0;
+    const barNewsMult = (S.deptMults?.bar || 1.0) * (draw.cb?.barMult || 1.0);
+    const barRev = +(flow.barPower * (0.85 + Math.random() * 0.35) * crowdFactor * nearMult * (stStats.barMult || 1.0) * (wd.barBoost || 1.0) * demoBarMult * barNewsMult * (1 + (bkInfo.barRevBonus || 0))).toFixed(2);
     if (barRev > 0) {
       S.cash = +(S.cash + barRev).toFixed(2);
       UI.shiftStats.bar = (UI.shiftStats.bar || 0) + barRev;
@@ -11747,6 +12516,11 @@ function startNextDay() {
     S.wallHype.daysLeft--;
     if (S.wallHype.daysLeft <= 0) S.wallHype = null;
   }
+  if (S.criticBuzz) {
+    S.criticBuzz.daysLeft--;
+    if (S.criticBuzz.daysLeft <= 0) S.criticBuzz = null;
+  }
+  S.featuredDemo = null;
   S.releaseParty = null;
   if (Array.isArray(S.earlyAccessSets) && S.earlyAccessSets.length) {
     S.earlyAccessSets = S.earlyAccessSets.filter(id => {
@@ -12905,6 +13679,35 @@ function renderMain() {
 }
 
 function renderMoversBlock() {
+  if (isTabletopOriginClass(S) && !hasDistLicense("tcg_packs")) {
+    const gKey = S.shopClass === "rpg_tavern" ? "rpg" : "bg";
+    const isBg = gKey === "bg";
+    const top = getTopTabletopHotness(gKey, 5);
+    const chips = top.map(({ item, hot }) => {
+      const sku = `${item.game}::${item.id}`;
+      const own = (S.shelf[sku] || 0) + (S.backroom[sku] || 0);
+      const mkt = getItemLivePrice(sku, false);
+      return `
+        <div class="mover-chip" style="cursor:pointer;" onclick="jumpToFlgsOrder('${sku}')">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+            <span style="font-size:10px;font-weight:900;color:var(--accent2);">🔥${hot.score}</span>
+            <span class="trend-up">${hot.isTrending ? `▲+${Math.round((hot.priceMult-1)*100)}%` : esc(hot.reason)}</span>
+          </div>
+          <div style="font-size:12px;font-weight:800;margin:3px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${isBg ? "🎲" : "📖"} ${esc(item.short)}</div>
+          <div style="font-size:10.5px;color:var(--muted);">${esc(item.genre)} · <b>${fmtMoney(mkt)}</b>${own > 0 ? ` · <span style="color:var(--accent);font-weight:800;">Own ${own}</span>` : ""}</div>
+        </div>
+      `;
+    }).join("");
+    return `
+      <div class="card" style="padding:11px 12px;">
+        <div class="card-hd" style="margin-bottom:6px;">
+          <div class="card-title" style="font-size:13px;">🔥 ${getEffectiveDate().slice(0,4)} ${isBg ? "Board Game" : "TTRPG"} Hotness Movers</div>
+          <button class="btn xs" onclick="UI.metaGame='${gKey}';UI.shopSub='meta';renderMain()">Hotness →</button>
+        </div>
+        <div class="mover-strip">${chips || `<div class="list-meta">Browse Distributor to stock trending releases!</div>`}</div>
+      </div>
+    `;
+  }
   const surge = S.typeSurge ? TYPE_INFO[S.typeSurge.type] : null;
   const surgePct = S.typeSurge ? Math.round((S.typeSurge.mult - 1) * 100) : 0;
   const movers = (S.hotSingles || []).map(h => {
@@ -13312,7 +14115,8 @@ function viewPromoteTab() {
       <div class="promo-pill-row">
         ${draw.ad ? `<span class="badge green">${draw.ad.icon} ${esc(draw.ad.name)} (${draw.ad.daysLeft}d)</span>` : `<span class="badge">📣 No Ad Running</span>`}
         ${draw.wh ? `<span class="badge amber">📸 ${esc(draw.wh.setShort)} Pack Fever (${draw.wh.daysLeft}d)</span>` : ""}
-        ${draw.rp ? `<span class="badge green">${draw.rp.kind === "prerelease" ? "🎟️" : "🎉"} ${esc(draw.rp.setShort)} ${draw.rp.kind === "prerelease" ? "Pre-Release" : "Release Event"} Today!</span>` : ""}
+        ${draw.cb ? `<span class="badge amber">${esc(draw.cb.label)} (${draw.cb.daysLeft}d)</span>` : ""}
+        ${draw.rp ? `<span class="badge green">${draw.rp.kind === "prerelease" ? "🎟️" : "🎉"} ${esc(draw.rp.setShort)} ${draw.rp.kind === "prerelease" ? "Pre-Release" : draw.rp.kind === "tt_launch" ? "Launch Party" : "Release Event"} Today!</span>` : ""}
         ${draw.loyaltyOn ? `<span class="badge green">🎟️ Loyalty Club ON</span>` : ""}
         ${draw.regs > 0 ? `<span class="badge">🧒 ${draw.regs} Permanent Regulars (+${draw.regs * 2}%)</span>` : ""}
       </div>
@@ -13352,9 +14156,9 @@ function viewPromoteTab() {
       <div class="card-hd" style="margin-bottom:6px;">
         <div>
           <div class="card-title">📅 Release Calendar &amp; Launch Events</div>
-          <div class="card-sub">🎟️ Pre-Releases open <b>2 wks before launch</b> (needs 1 Play Table) · 🎉 Release Events run <b>1 mo after launch</b></div>
+          <div class="card-sub">${cal.showTcg ? "🎟️ Pre-Releases open <b>2 wks before launch</b> (needs 1 Play Table) · " : ""}🎉 Launch &amp; Release Events run <b>1 mo after launch</b>!</div>
         </div>
-        <span class="badge ${draw.rp?'green':'amber'}">${draw.rp ? "TODAY!" : fmtMoney(RELEASE_PARTY_FEE)}</span>
+        <span class="badge ${draw.rp?'green':'amber'}">${draw.rp ? "TODAY!" : fmtMoney(cal.showTcg ? RELEASE_PARTY_FEE : getTabletopLaunchFee(S))}</span>
       </div>
 
       ${tut10Promote ? `
@@ -13372,11 +14176,13 @@ function viewPromoteTab() {
       ${draw.rp ? `
         <div class="stat-box" style="margin-bottom:8px;border:1.5px solid var(--accent);background:var(--card);">
           <div style="font-weight:900;font-size:13px;color:var(--accent);">
-            ${draw.rp.kind === "prerelease" ? "🎟️" : "🎉"} ${esc(draw.rp.setName)} ${draw.rp.kind === "prerelease" ? "Pre-Release Event" : "Release Event"} Booked Today!
+            ${draw.rp.kind === "prerelease" ? "🎟️" : "🎉"} ${esc(draw.rp.setName)} ${draw.rp.kind === "prerelease" ? "Pre-Release Event" : draw.rp.kind === "tt_launch" ? "Launch Party" : "Release Event"} Booked Today!
           </div>
           <div class="list-meta" style="margin-top:2px;">
             ${draw.rp.kind === "prerelease"
               ? "Play Table kit fees +65% & Kit payouts · +45% crowd · 2 Early Preview Packs delivered & Early Distributor access unlocked!"
+              : draw.rp.kind === "tt_launch"
+              ? `+55% crowd · 2.25× demand on ${esc(draw.rp.setShort)} & +35% ${esc(draw.rp.genre || "tabletop")} draw · +35% Play Tables!`
               : "+55% crowd · 2.25× featured set demand on shelves · +35% Play Tables!"}
           </div>
         </div>
@@ -13405,8 +14211,24 @@ function viewPromoteTab() {
       ` : ""}
 
       ${cal.releases.length ? `
-        <div style="font-size:11px;font-weight:900;color:var(--accent);margin-bottom:4px;">🎉 RELEASE EVENT WINDOW OPEN (Within ${cal.relWin}d of Launch)</div>
+        <div style="font-size:11px;font-weight:900;color:var(--accent);margin-bottom:4px;">🎉 LAUNCH &amp; RELEASE EVENT WINDOW OPEN (Within ${cal.relWin}d of Launch)</div>
         ${cal.releases.map(e => {
+          if (e.kind === "tt") {
+            const x = e.item;
+            const ttFee = getTabletopLaunchFee(S);
+            const canBook = !e.hosted && !draw.rp && rep2Ok && S.phase === "morning" && S.cash >= ttFee;
+            return `
+              <div class="list-row" style="padding:6px 0;">
+                <div class="list-left">
+                  <div class="list-name" style="font-size:13px;">${x.game === "bg" ? "🎲" : "📖"} ${esc(x.name)} ${e.hosted ? `<span class="badge green">✅ Hosted</span>` : e.daysSince <= 7 ? `<span class="badge green">NEW!</span>` : ""}</div>
+                  <div class="list-meta">${e.sandboxFallback ? "Sandbox Tabletop Spotlight" : `Launched ${formatPrettyDate(x.date, true)} · <b>${e.daysLeft}d left</b>`} · 2.25× title &amp; +35% ${esc(x.genre)}!</div>
+                </div>
+                ${e.hosted ? `<span class="badge green">Done ✓</span>`
+                  : !rep2Ok ? `<span class="badge">🔒 Lv.2</span>`
+                  : `<button class="btn xs amber" onclick="hostTabletopLaunchParty('${e.sku}')" ${canBook ? "" : "disabled"}>${draw.rp ? "Booked" : S.phase !== "morning" ? "Morning Only" : `Launch (${fmtMoney(ttFee)})`}</button>`}
+              </div>
+            `;
+          }
           const st = e.set;
           const canBook = !e.hosted && !draw.rp && rep2Ok && S.phase === "morning" && S.cash >= RELEASE_PARTY_FEE;
           return `
@@ -13426,12 +14248,23 @@ function viewPromoteTab() {
 
       ${(!cal.prereleases.length && !cal.releases.length) ? `
         <div class="list-meta" style="margin-bottom:8px;padding:6px 8px;border-radius:9px;background:var(--card2);">
-          No sets are inside a Pre-Release (≤2 wks pre-launch) or Release Event (≤1 mo post-launch) window today. Check the upcoming schedule below!
+          No ${cal.showTcg ? "sets or major tabletop releases" : "major tabletop releases"} are inside a Launch window today. Check the upcoming schedule below!
         </div>
       ` : ""}
 
       <div style="font-size:11px;font-weight:900;color:var(--muted);margin-bottom:4px;">🗓️ UPCOMING HISTORICAL RELEASES (${formatPrettyDate(cal.refIso, true)})</div>
       ${cal.upcoming.length ? cal.upcoming.map(u => {
+        if (u.kind === "tt") {
+          const x = u.item;
+          return `
+            <div class="list-row" style="padding:5px 0;">
+              <div class="list-left">
+                <div style="font-weight:800;font-size:12.5px;">${x.game === "bg" ? "🎲" : "📖"} ${esc(x.name)} <span class="badge">${esc(x.genre)}</span></div>
+                <div class="list-meta">Launches <b>${formatPrettyDate(x.date, true)}</b> (${fmtDaysCountdown(u.daysUntil)}) · 🎉 Launch Party opens on release day!</div>
+              </div>
+            </div>
+          `;
+        }
         const st = u.set;
         const preOpenDate = addDaysToIso(st.date, -cal.preWin);
         return `
@@ -13445,6 +14278,7 @@ function viewPromoteTab() {
       }).join("") : `<div class="list-meta">You've caught up to the latest 2026 releases!</div>`}
     </div>
 
+    ${(cal.showTcg || (S.wallOfHits && S.wallOfHits.length)) ? `
     <div class="card">
       <div class="card-hd" style="margin-bottom:6px;">
         <div>
@@ -13488,6 +14322,7 @@ function viewPromoteTab() {
         `).join("")}
       ` : `<div class="list-meta">Rip a chase hit or grade a Mint 9/10 slab and tap 📸 Post to start your Wall of Hits!</div>`}
     </div>
+    ` : ""}
 
     <div class="card">
       <div class="card-title" style="margin-bottom:6px;">🤝 Community Builders &amp; Regulars</div>
@@ -13499,15 +14334,21 @@ function viewPromoteTab() {
         <button class="btn xs ${S.loyaltyOn?'primary':''}" onclick="toggleLoyaltyProgram()">${(!S.loyaltyOn && !S.settings.sandboxAll && (S.repLevel||1)<2) ? "🔒 Lv.2" : (S.loyaltyOn ? "ON" : "OFF")}</button>
       </div>
       <div class="divider"></div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div>
-          <div style="font-weight:800;font-size:13px;">🧒 Bulk Learn-to-Play Night (${S.communityRegs || 0}/${MAX_COMMUNITY_REGS} Regulars)</div>
-          <div class="list-meta">Give away ${getBulkNightCost()} Bulk Box cards (have ${S.bulkCount || 0}) → +18 Rep, +15% traffic today &amp; +2% permanent traffic!</div>
-        </div>
-        <button class="btn xs amber" style="flex-shrink:0;" onclick="hostBulkLearnToPlayNight()" ${(S.bulkNightUsedDay === S.day || (S.bulkCount || 0) < getBulkNightCost()) ? "disabled" : ""}>
-          ${S.bulkNightUsedDay === S.day ? "Hosted ✓" : `Give ${getBulkNightCost()} Bulk`}
-        </button>
-      </div>
+      ${(() => {
+        const cn = getCommunityNightInfo(S);
+        const dis = cn.used || (cn.mode === "bulk" ? !cn.hasBulk : (cn.cost > 0 && S.cash < cn.cost));
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div style="font-weight:800;font-size:13px;">${cn.icon} ${esc(cn.title)} (${cn.regs}/${cn.maxRegs} Regulars)</div>
+              <div class="list-meta">${esc(cn.sub)}</div>
+            </div>
+            <button class="btn xs amber" style="flex-shrink:0;" onclick="hostCommunityNight()" ${dis ? "disabled" : ""}>
+              ${esc(cn.btnLabel)}
+            </button>
+          </div>
+        `;
+      })()}
     </div>
   `;
 }
@@ -13846,9 +14687,10 @@ function viewShopFloor() {
   }
 
   const floorCal = getReleaseCalendarInfo(S);
-  const openPreList = floorCal.prereleases.filter(x => !x.hosted);
-  const firstUnhostedNewRel = (S.newReleases || []).find(id => !(S.hostedEvents?.release || []).includes(id));
-  const newRelHtml = ((S.newReleases && S.newReleases.length) ? `
+  const showTcgFloor = floorCal.showTcg;
+  const openPreList = showTcgFloor ? floorCal.prereleases.filter(x => !x.hosted) : [];
+  const firstUnhostedNewRel = showTcgFloor ? (S.newReleases || []).find(id => !(S.hostedEvents?.release || []).includes(id)) : null;
+  const newRelHtml = ((showTcgFloor && S.newReleases && S.newReleases.length) ? `
     <div class="card" style="border-color:var(--accent);background:var(--accent-light);">
       <div class="card-hd" style="margin-bottom:4px;">
         <div class="card-title">🆕 Fresh Set Release${S.newReleases.length > 1 ? "s" : ""} (${formatPrettyDate(S.simDate)})!</div>
@@ -13877,11 +14719,23 @@ function viewShopFloor() {
   ` : "");
 
   const promptHtml = S.dailyPrompt ? `
-    <div class="card" style="border-color:var(--accent2);background:var(--accent2-light);">
-      <div class="card-hd"><div class="card-title">💬 ${esc(S.dailyPrompt.title)}</div><span class="badge amber">Walk-In</span></div>
-      <div style="font-size:12.5px;margin-bottom:10px;">${esc(S.dailyPrompt.body)}</div>
+    <div class="card" style="border:2px solid var(--accent2);background:var(--accent2-light);">
+      <div class="card-hd" style="margin-bottom:5px;">
+        <div class="card-title">💬 ${esc(S.dailyPrompt.title)}</div>
+        <span class="badge amber">${esc(S.dailyPrompt.badge || "Walk-In")}${UI.promptAutoPaused ? " · ⏸ Paused" : ""}</span>
+      </div>
+      <div style="font-size:12.5px;margin-bottom:10px;line-height:1.4;">${esc(S.dailyPrompt.body)}</div>
       <div style="display:flex;flex-direction:column;gap:6px;">
-        ${S.dailyPrompt.opts.map((o,i) => `<button class="btn sm primary" ${tStep === 4 ? 'data-tut="allow"' : ""} onclick="resolveDailyPrompt(${i})">${esc(o.label)}</button>`).join("")}
+        ${S.dailyPrompt.opts.map((o,i) => `<button class="btn sm ${i===0?'primary':''}" ${tStep === 4 ? 'data-tut="allow"' : ""} onclick="resolveDailyPrompt(${i})">${esc(o.label)}</button>`).join("")}
+      </div>
+    </div>
+  ` : "";
+
+  const demoBannerHtml = (S.featuredDemo && S.featuredDemo.day === S.day) ? `
+    <div class="card" style="padding:9px 12px;border-color:var(--accent);background:var(--accent-light);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <div style="font-weight:900;font-size:12.5px;color:var(--accent);">♟️ Featured Demo Table: ${esc(S.featuredDemo.name)}</div>
+        <span class="badge green">2.2× Title · +20% Tables · +18% Bar</span>
       </div>
     </div>
   ` : "";
@@ -13918,12 +14772,13 @@ function viewShopFloor() {
       <div style="font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--accent2);margin-bottom:4px;">📰 ${formatPrettyDate(getEffectiveDate())} · ${getMarketEraInfo(getEffectiveDate()).label} · ${wd.full} (${wd.desc})</div>
       ${S.news.map(n => `<div class="ticker-line"><span>•</span><span>${esc(n.text)}</span></div>`).join("")}
       ${(() => {
+        if (!showTcgFloor) return "";
         const rumors = getActiveBanRumors();
         const bans = getRecentActiveBans();
         const eras = getActiveMetaEras();
         if (bans.length) return `<div class="ticker-line" style="color:var(--danger);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>🚨</span><span>${esc(bans[0].ban.note)} (Tap Meta tab →)</span></div>`;
         if (rumors.length) return `<div class="ticker-line" style="color:var(--accent2);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>💬</span><span>B&amp;R Rumor Watch: ${rumors[0].ban.cards.filter(bn => isMetaCardReleased(bn, rumors[0])).slice(0,2).map(esc).join(", ")} could face bans soon! (Tap Meta →)</span></div>`;
-        if (eras.length && !isTabletopOriginClass(S)) return `<div class="ticker-line" style="color:var(--accent);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>🏆</span><span>Pro Meta Live: ${eras.map(e => esc(e.title)).join(" · ")} (Tap Meta →)</span></div>`;
+        if (eras.length) return `<div class="ticker-line" style="color:var(--accent);font-weight:800;cursor:pointer;" onclick="UI.shopSub='meta';renderMain()"><span>🏆</span><span>Pro Meta Live: ${eras.map(e => esc(e.title)).join(" · ")} (Tap Meta →)</span></div>`;
         return "";
       })()}
       ${(() => {
@@ -13943,6 +14798,7 @@ function viewShopFloor() {
         if (d.rp) parts.push(`${d.rp.kind === "prerelease" ? "🎟️" : "🎉"} ${esc(d.rp.setShort)} ${d.rp.kind === "prerelease" ? "Pre-Release" : "Release Event"}`);
         if (d.ad) parts.push(`${d.ad.icon} ${esc(d.ad.name)} (${d.ad.daysLeft}d)`);
         if (d.wh) parts.push(`📸 ${esc(d.wh.setShort)} Pack Fever (${d.wh.daysLeft}d)`);
+        if (d.cb) parts.push(`${esc(d.cb.label)} (${d.cb.daysLeft}d)`);
         if (d.loyaltyOn) parts.push("🎟️ Loyalty Club");
         if (!parts.length) return "";
         return `<div class="ticker-line" style="color:var(--accent);font-weight:800;cursor:pointer;" onclick="UI.shopSub='promote';renderMain()"><span>📣</span><span>${parts.join(" · ")} (+${Math.round((d.trafficMult - 1) * 100)}% crowd)</span></div>`;
@@ -13952,19 +14808,33 @@ function viewShopFloor() {
     ${(() => { const tutT = getTutState(S); if (!isTabletopOriginClass(S) || !tutT || tutT.promoClaimed) return ""; if (!(activeTutStep(S) === 6 || (!isTutorialGatedNow(S) && S.day <= 3 && !tutT.skipped))) return ""; const isBg = S.shopClass === "bg_cafe"; return `<div class="promo-pack-card"><div class="card-hd" style="margin-bottom:5px;"><div><div class="card-title">🎁 Grand Opening ${isBg ? "Board Game" : "TTRPG"} Shipment!</div><div class="card-sub">On the house — claim 2 free top-ranked 1999 ${isBg ? "Board Games" : "TTRPG Hardcovers"} (+15 Rep)!</div></div><span class="badge amber">FREE</span></div><button class="btn sm primary block" data-tut="spot" onclick="claimTabletopOpeningShipment()">🎁 Claim 2 Free ${isBg ? "Board Games" : "RPG Books"}</button></div>`; })()}
     ${renderPendingPrizesBanner()}
     ${newRelHtml}
-    ${(S.newFlgsReleases && S.newFlgsReleases.length) ? `
-      <div class="card" style="border-color:var(--accent2);background:var(--accent2-light);">
-        <div class="card-hd" style="margin-bottom:4px;">
-          <div class="card-title">🎲 New Tabletop Release${S.newFlgsReleases.length > 1 ? "s" : ""} (${formatPrettyDate(S.simDate)})!</div>
-          <button class="btn xs amber" onclick="UI.orderSub='dist';UI.distGame='${FLGS_BY_SKU[S.newFlgsReleases[0]]?.game || "bg"}';switchTab('order')">Order</button>
+    ${(() => {
+      const relFlgs = (S.newFlgsReleases || []).filter(sk => {
+        const x = FLGS_BY_SKU[sk];
+        return x && ((x.game === "bg" && floorCal.showBg) || (x.game === "rpg" && floorCal.showRpg));
+      });
+      if (!relFlgs.length) return "";
+      const firstLaunchable = relFlgs.find(sk => !(S.hostedEvents?.release || []).includes(sk));
+      const ttFee = getTabletopLaunchFee(S);
+      return `
+        <div class="card" style="border-color:var(--accent2);background:var(--accent2-light);">
+          <div class="card-hd" style="margin-bottom:4px;">
+            <div class="card-title">🎲 New Tabletop Release${relFlgs.length > 1 ? "s" : ""} (${formatPrettyDate(S.simDate)})!</div>
+            <div style="display:flex;gap:4px;">
+              ${!S.releaseParty && S.phase === "morning" && firstLaunchable && (S.settings.sandboxAll || (S.repLevel || 1) >= 2) ? `<button class="btn xs primary" onclick="hostTabletopLaunchParty('${firstLaunchable}')">🎉 Launch ($${ttFee})</button>` : ""}
+              <button class="btn xs amber" onclick="UI.orderSub='dist';UI.distGame='${FLGS_BY_SKU[relFlgs[0]]?.game || "bg"}';switchTab('order')">Order</button>
+            </div>
+          </div>
+          <div style="font-size:12px;font-weight:700;">
+            ${relFlgs.slice(0, 3).map(sk => { const x = FLGS_BY_SKU[sk]; return x ? `${x.game === "bg" ? "🎲" : "📖"} ${esc(x.name)} (${fmtMoney(x.msrp)})` : ""; }).filter(Boolean).join(" · ")}${relFlgs.length > 3 ? ` <span class="badge amber">+${relFlgs.length - 3} more</span>` : ""}
+          </div>
         </div>
-        <div style="font-size:12px;font-weight:700;">
-          ${S.newFlgsReleases.slice(0, 3).map(sk => { const x = FLGS_BY_SKU[sk]; return x ? `${x.game === "bg" ? "🎲" : "📖"} ${esc(x.name)} (${fmtMoney(x.msrp)})` : ""; }).filter(Boolean).join(" · ")}${S.newFlgsReleases.length > 3 ? ` <span class="badge amber">+${S.newFlgsReleases.length - 3} more</span>` : ""}
-        </div>
-      </div>
-    ` : ""}
+      `;
+    })()}
     ${renderMoversBlock()}
 
+    ${promptHtml}
+    ${demoBannerHtml}
     <div class="card">
       <div class="card-hd">
         <div>
@@ -13984,8 +14854,6 @@ function viewShopFloor() {
     </div>
     ${renderTabletopCurationCardHtml(fl)}
 
-    ${promptHtml}
-
     <div class="card">
       <div class="card-hd">
         <div class="card-title">🧾 Live Register Feed</div>
@@ -13997,7 +14865,7 @@ function viewShopFloor() {
             <span>${l.isHtml ? l.msg : esc(l.msg)}</span>
             <span class="feed-amt">${esc(l.amt)}</span>
           </div>
-        `).join("") : `<div style="text-align:center;color:var(--muted);padding:14px 6px;font-size:12.5px;">Open your doors to welcome Pokémon & Magic collectors!</div>`}
+        `).join("") : `<div style="text-align:center;color:var(--muted);padding:14px 6px;font-size:12.5px;">${S.shopClass === "bg_cafe" ? "Open your doors to welcome board gamers &amp; café regulars!" : S.shopClass === "rpg_tavern" ? "Open your doors to welcome RPG parties &amp; dice goblins!" : "Open your doors to welcome collectors &amp; tabletop gamers!"}</div>`}
       </div>
     </div>
 
@@ -15430,6 +16298,7 @@ function closeModal() {
   UI._closingModalOpen = false;
   const wasShelfModal = !!(UI.shelfModalUid || UI.bkRackModalUid || UI.floorStorageModalUid || UI.caseModalUid || UI.reorderModalOpen);
   UI.reorderModalOpen = false;
+  UI.pitchModalOpen = false;
   UI.shelfModalUid = null;
   UI.bkRackModalUid = null;
   UI.floorStorageModalUid = null;
