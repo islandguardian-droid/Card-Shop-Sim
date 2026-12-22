@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#175d45"/>
+      <stop offset="55%" stop-color="#103d31"/>
+      <stop offset="100%" stop-color="#0d1822"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="38%" r="52%">
+      <stop offset="0%" stop-color="#f5c542" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#14b885" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cardLeft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e04f3e"/>
+      <stop offset="100%" stop-color="#a82628"/>
+    </linearGradient>
+    <linearGradient id="cardRight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2e74e8"/>
+      <stop offset="100%" stop-color="#163b8a"/>
+    </linearGradient>
+    <linearGradient id="cardCenter" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fce38a"/>
+      <stop offset="48%" stop-color="#e8a725"/>
+      <stop offset="100%" stop-color="#b76c0d"/>
+    </linearGradient>
+    <linearGradient id="holoSheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="38%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="62%" stop-color="#7ef9d0" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="awning" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff8ea"/>
+      <stop offset="100%" stop-color="#e8dcc4"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#050b10" flood-opacity="0.42"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded app tile base -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <rect x="14" y="14" width="484" height="484" rx="100" fill="none" stroke="#f5d98a" stroke-opacity="0.22" stroke-width="3"/>
+
+  <!-- Subtle boutique storefront arch line -->
+  <path d="M96 364 H416" stroke="#f5d98a" stroke-opacity="0.25" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Left Card (Crimson Vintage) -->
+  <g transform="translate(178 242) rotate(-18) translate(-72 -102)" filter="url(#cardShadow)">
+    <rect x="0" y="0" width="144" height="204" rx="18" fill="url(#cardLeft)" stroke="#fff2d6" stroke-width="6"/>
+    <rect x="14" y="16" width="116" height="96" rx="10" fill="#2a1114" fill-opacity="0.34" stroke="#ffffff" stroke-opacity="0.32" stroke-width="2"/>
+    <!-- Flame vector emblem -->
+    <path d="M72 34 C86 52 94 64 94 78 C94 92 84 102 72 102 C60 102 50 92 50 78 C50 67 56 59 62 52 C61 62 66 67 71 67 C68 55 70 43 72 34 Z" fill="#fde08d"/>
+    <rect x="18" y="128" width="84" height="10" rx="5" fill="#fff5e0" fill-opacity="0.72"/>
+    <rect x="18" y="148" width="108" height="8" rx="4" fill="#fff5e0" fill-opacity="0.36"/>
+    <rect x="18" y="164" width="76" height="8" rx="4" fill="#fff5e0" fill-opacity="0.28"/>
+  </g>
+
+  <!-- Right Card (Sapphire Arcane) -->
+  <g transform="translate(334 242) rotate(18) translate(-72 -102)" filter="url(#cardShadow)">
+    <rect x="0" y="0" width="144" height="204" rx="18" fill="url(#cardRight)" stroke="#e4efff" stroke-width="6"/>
+    <rect x="14" y="16" width="116" height="96" rx="10" fill="#0c1b3b" fill-opacity="0.38" stroke="#ffffff" stroke-opacity="0.32" stroke-width="2"/>
+    <!-- Mana diamond crystal emblem -->
+    <polygon points="72,30 96,64 72,98 48,64" fill="#93c5fd"/>
+    <polygon points="72,30 84,64 72,98 60,64" fill="#e0f2fe" fill-opacity="0.65"/>
+    <rect x="18" y="128" width="84" height="10" rx="5" fill="#e0f2fe" fill-opacity="0.74"/>
+    <rect x="18" y="148" width="108" height="8" rx="4" fill="#e0f2fe" fill-opacity="0.36"/>
+    <rect x="18" y="164" width="72" height="8" rx="4" fill="#e0f2fe" fill-opacity="0.28"/>
+  </g>
+
+  <!-- Center Hero Card (Gold Holo Foil Chase) -->
+  <g transform="translate(256 218) translate(-78 -110)" filter="url(#cardShadow)">
+    <rect x="0" y="0" width="156" height="220" rx="20" fill="url(#cardCenter)" stroke="#fff9e2" stroke-width="7"/>
+    <rect x="0" y="0" width="156" height="220" rx="20" fill="url(#holoSheen)"/>
+    <rect x="15" y="18" width="126" height="106" rx="12" fill="#1b1407" fill-opacity="0.32" stroke="#fff7d6" stroke-opacity="0.55" stroke-width="2.5"/>
+    <!-- Prismatic 4-point holo star crest -->
+    <path d="M78 32 L89 60 L117 71 L89 82 L78 110 L67 82 L39 71 L67 60 Z" fill="#fffdf2"/>
+    <circle cx="107" cy="43" r="5" fill="#fef08a"/>
+    <circle cx="49" cy="98" r="4" fill="#fef08a"/>
+    <!-- Gold grade / title lines -->
+    <rect x="20" y="140" width="94" height="11" rx="5.5" fill="#fffdf2" fill-opacity="0.90"/>
+    <rect x="20" y="162" width="116" height="8" rx="4" fill="#fffdf2" fill-opacity="0.48"/>
+    <rect x="20" y="178" width="66" height="8" rx="4" fill="#fffdf2" fill-opacity="0.38"/>
+    <circle cx="124" cy="182" r="12" fill="#18634a" stroke="#fff9e2" stroke-width="2.5"/>
+    <path d="M119 182 L123 186 L130 177" fill="none" stroke="#fff9e2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Storefront Awning Crest Plate at bottom -->
+  <g transform="translate(98 352)">
+    <rect x="0" y="0" width="316" height="72" rx="20" fill="#0d1720" fill-opacity="0.88" stroke="#f5d98a" stroke-opacity="0.55" stroke-width="3"/>
+    <!-- Mini awning scallops -->
+    <path d="M16 14 H300 V28 C286 35 272 35 258 28 C244 35 230 35 216 28 C202 35 188 35 174 28 C160 35 146 35 132 28 C118 35 104 35 90 28 C76 35 62 35 48 28 C34 35 22 35 16 28 Z" fill="url(#awning)" fill-opacity="0.92"/>
+    <text x="158" y="57" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="900" letter-spacing="3" fill="#fff6df">CARD SHOP</text>
+  </g>
+</svg>
