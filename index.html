@@ -1843,6 +1843,142 @@ body.on-start .app-shell, body.on-start .bottom-nav { display: none; }
   50% { transform: translateY(-2px) scale(1.06); }
 }
 
+/* v5.1 Living Storefront Overlay Layer (BFS Shoppers, Floating Cash, Café Steam, Stocker Dash) */
+.live-floor-layer {
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  z-index: 9;
+  overflow: hidden;
+  border-radius: 9px;
+}
+.live-floor-layer.is-paused,
+.live-floor-layer.is-paused * {
+  animation-play-state: paused !important;
+}
+.lf-actor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / var(--cols, 8));
+  height: calc(100% / var(--rows, 6));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+  transition: transform var(--step-ms, 240ms) cubic-bezier(0.37, 0, 0.63, 1), opacity 180ms ease;
+  z-index: 2;
+}
+.lf-actor.is-stocker { z-index: 4; }
+.lf-actor.is-fading { opacity: 0; }
+.stocker-pip {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffb84d, #f97316);
+  color: #121212;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 10px rgba(255, 164, 43, 0.55), 0 0 0 2px rgba(16, 16, 18, 0.9), 0 0 0 4px rgba(255, 164, 43, 0.25);
+  animation: stockerDashBob 0.55s ease-in-out infinite;
+}
+.stocker-pip svg { width: 13px; height: 13px; display: block; }
+@keyframes stockerDashBob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2.5px) scale(1.08); }
+}
+
+.lf-pop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / var(--cols, 8));
+  height: calc(100% / var(--rows, 6));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 6;
+  pointer-events: none;
+}
+.lf-pop-chip {
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  padding: 2px 5px;
+  border-radius: 9999px;
+  will-change: transform, opacity;
+  animation: lfFloatCash var(--pop-ms, 1050ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.lf-pop-chip.std {
+  color: #34e879;
+  background: rgba(11, 18, 14, 0.88);
+  border: 1px solid rgba(30, 215, 96, 0.45);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.48);
+}
+.lf-pop-chip.hit {
+  font-size: 10.5px;
+  color: #fde047;
+  background: rgba(24, 17, 5, 0.92);
+  border: 1px solid rgba(245, 197, 66, 0.72);
+  box-shadow: 0 2px 10px rgba(245, 197, 66, 0.42), 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+[data-theme="cardshop"] .lf-pop-chip.std {
+  color: #047857;
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+[data-theme="cardshop"] .lf-pop-chip.hit {
+  color: #92400e;
+  background: rgba(254, 249, 195, 0.96);
+  border-color: rgba(217, 119, 6, 0.55);
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.25);
+}
+@keyframes lfFloatCash {
+  0% { opacity: 0; transform: translate3d(0, 4px, 0) scale(0.76); }
+  18% { opacity: 1; transform: translate3d(0, -4px, 0) scale(1.06); }
+  74% { opacity: 1; transform: translate3d(0, -18px, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -26px, 0) scale(0.94); }
+}
+
+.lf-steam-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / var(--cols, 8));
+  height: calc(100% / var(--rows, 6));
+  pointer-events: none;
+  z-index: 3;
+  overflow: visible;
+}
+.lf-steam-wisp {
+  position: absolute;
+  bottom: 48%;
+  left: var(--wx, 50%);
+  width: 7px;
+  height: 15px;
+  margin-left: -3.5px;
+  color: rgba(255, 224, 178, 0.62);
+  will-change: transform, opacity;
+  animation: lfSteamRise var(--wdur, 2.9s) ease-in-out var(--wdel, 0s) infinite;
+}
+[data-theme="cardshop"] .lf-steam-wisp { color: rgba(180, 83, 9, 0.42); }
+.lf-steam-wisp svg { width: 100%; height: 100%; display: block; }
+@keyframes lfSteamRise {
+  0% { opacity: 0; transform: translate3d(0, 3px, 0) scale(0.75); }
+  25% { opacity: 0.72; transform: translate3d(2px, -4px, 0) scale(0.95); }
+  65% { opacity: 0.45; transform: translate3d(-2px, -11px, 0) scale(1.08); }
+  100% { opacity: 0; transform: translate3d(1px, -17px, 0) scale(1.18); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shopper-pip, .stocker-pip, .lf-steam-wisp { animation: none !important; }
+  .lf-actor { transition-duration: 120ms !important; }
+}
+
 /* Ultra-Slim Glowing 2.5px Stock Level Bars */
 .g-stock-bar {
   position: absolute;
@@ -2331,6 +2467,7 @@ body.tut-gated .main [data-tut="allow"] * {
 <div id="toast" class="toast"></div>
 <div id="pwa-update-banner" class="pwa-update-banner" hidden></div>
 
+<script src="./sfx.js"></script>
 <script>
 // =====================================================================
 // INLINE SVG ICON SPRITE, TOP-DOWN FIXTURE GLYPHS, HERO ART & PWA MANAGER
@@ -2342,6 +2479,9 @@ const UI_SVG_PATHS = {
   rip: `<path d="M12 2.5l2.2 6.3L20.5 11l-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2L12 2.5z" fill="currentColor" fill-opacity=".18"/><path d="M12 2.5l2.2 6.3L20.5 11l-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2L12 2.5zM19 4.5l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z"/>`,
   binder: `<rect x="5" y="3" width="15" height="18" rx="2.2" fill="currentColor" fill-opacity=".14"/><rect x="5" y="3" width="15" height="18" rx="2.2"/><path d="M9 3v18M3.5 7.5H6M3.5 12H6M3.5 16.5H6M12.5 8h4.5v5.5h-4.5z"/>`,
   settings: `<circle cx="12" cy="12" r="3" fill="currentColor" fill-opacity=".18"/><path d="M12 2.8v2.2M12 19v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.8 12H5M19 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.2" stroke-dasharray="3.2 2.6"/>`,
+  volume: `<path d="M11 5.5L6.5 9.2H3.5v5.6h3L11 18.5V5.5z" fill="currentColor" fill-opacity=".18"/><path d="M11 5.5L6.5 9.2H3.5v5.6h3L11 18.5V5.5zM15.2 8.8a4.6 4.6 0 0 1 0 6.4M18 6.2a8.2 8.2 0 0 1 0 11.6"/>`,
+  volume_off: `<path d="M11 5.5L6.5 9.2H3.5v5.6h3L11 18.5V5.5z" fill="currentColor" fill-opacity=".14"/><path d="M11 5.5L6.5 9.2H3.5v5.6h3L11 18.5V5.5zM15.5 9.5l5 5M20.5 9.5l-5 5"/>`,
+  haptics: `<rect x="7.5" y="3.5" width="9" height="17" rx="2" fill="currentColor" fill-opacity=".16"/><rect x="7.5" y="3.5" width="9" height="17" rx="2"/><path d="M11 17.5h2M4.2 8.2c-1 2.4-1 5.2 0 7.6M19.8 8.2c1 2.4 1 5.2 0 7.6"/>`,
 
   // Bespoke Hobby-Shop Icons
   pack: `<rect x="6" y="3.5" width="12" height="17" rx="1.6" fill="currentColor" fill-opacity=".14"/><path d="M6 5.5l1.5-2 1.5 2 1.5-2 1.5 2 1.5-2 1.5 2 1.5-2 1.5 2v13l-1.5 2-1.5-2-1.5 2-1.5-2-1.5 2-1.5-2-1.5 2-1.5-2v-13zM6 7.5h12M6 16.5h12M12 9.5l1.1 2.2 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z"/>`,
@@ -2915,8 +3055,8 @@ const PWA = {
 
 PWA.init();
 
-const APP_VERSION = "v5.0";
-// v5.0: Modern Mobile-First UI/UX Overhaul (All 3 Themes), Custom SVG Icon & Top-Down Fixture System, Seamless Polyomino Floorplan Grid, & Offline-Capable GitHub Pages PWA
+const APP_VERSION = "v5.1";
+// v5.1: Living Storefront Grid Animations (BFS Shoppers, Floating Cash, Café Steam, Stocker Dash) & Zero-File Procedural Web Audio SFX + Android Haptics
 const SAVE_KEY = "card_shop_sim_v2";
 
 // =====================================================================
@@ -7482,6 +7622,7 @@ function openSlottedReorderModal(preferredMode = null, customTarget = undefined)
   if (S.phase === "open" && !UI.simPaused) {
     UI.simPaused = true;
     UI.shelfModalAutoPaused = true;
+    LivingFloor.syncPauseState();
   }
   UI.reorderModalOpen = true;
   UI.reorderMode = S.phase === "open" ? "backroom" : (preferredMode || UI.reorderMode || "shelves");
@@ -7752,6 +7893,7 @@ function openShelfDrawer(itemUid) {
   if (S.phase === "open" && !UI.simPaused) {
     UI.simPaused = true;
     UI.shelfModalAutoPaused = true;
+    LivingFloor.syncPauseState();
   }
   if (activeTutStep(S) === 1) { getTutState(S).step1Opened = true; saveState(); }
   UI.shelfModalUid = itemUid;
@@ -7954,6 +8096,7 @@ function openFloorStorageDrawer(itemUid) {
   if (S.phase === "open" && !UI.simPaused) {
     UI.simPaused = true;
     UI.shelfModalAutoPaused = true;
+    LivingFloor.syncPauseState();
   }
   UI.floorStorageModalUid = itemUid;
   renderTopbar();
@@ -8137,6 +8280,7 @@ function openSinglesCaseDrawer(itemUid) {
   if (S.phase === "open" && !UI.simPaused) {
     UI.simPaused = true;
     UI.shelfModalAutoPaused = true;
+    LivingFloor.syncPauseState();
   }
   if (activeTutStep(S) === 6 && (S.singles || []).some(s => s.loc === "case")) { getTutState(S).step6CaseInspected = true; saveState(); }
   UI.caseModalUid = itemUid;
@@ -8406,6 +8550,7 @@ function toggleSimPause() {
   UI.simPaused = !UI.simPaused;
   UI.shelfModalAutoPaused = false;
   UI.promptAutoPaused = false;
+  LivingFloor.syncPauseState();
   renderTopbar();
   if (UI.tab === "shop") renderMain();
   showToast(UI.simPaused ? "⏸ Shift Paused — tap any shelf on the map to refill!" : "▶ Shift Resumed!");
@@ -11349,17 +11494,704 @@ function syncGridForLocationChange(loc) {
   }
 }
 
-function rollLiveGridShoppers(count = 4) {
-  const ev = evaluateShopFloorplan(S);
-  const walkList = [...ev.walkableSet];
-  if (!walkList.length) { UI.gridShoppers = {}; return; }
-  const chosen = {};
-  const n = Math.min(count, Math.max(1, Math.min(8, Math.floor(walkList.length / 4))));
-  for (let i = 0; i < n; i++) {
-    const k = randChoice(walkList);
-    if (chosen[k] === undefined) chosen[k] = Math.floor(Math.random() * 6);
+// =====================================================================
+// v5.1 LIVING STOREFRONT FLOOR CONTROLLER (BFS Shoppers, Cash Pops, Steam, Stocker)
+// =====================================================================
+const LivingFloor = (function () {
+  const MAX_SHOPPERS = 6;
+  const MAX_POPUPS = 6;
+  const MAX_STEAM_BARS = 2;
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  let layerEl = null;
+  let actors = [];
+  let popups = [];
+  let pendingTimers = [];
+  let nextId = 1;
+  let paused = false;
+  let pauseAtMs = 0;
+  let steamSig = "";
+  let gridCols = 8;
+  let gridRows = 6;
+  let colorCursor = 0;
+
+  function nowMs() {
+    return (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
   }
-  UI.gridShoppers = chosen;
+
+  function isLiveFloorVisible() {
+    return !!(S && S.phase === "open" && UI.tab === "shop" && (UI.shopSub || "floor") === "floor" && !UI.onStartScreen);
+  }
+
+  function stepMsForSpeed(isStocker = false) {
+    const spd = UI.simSpeed || 1;
+    const base = spd === 4 ? 95 : spd === 2 ? 160 : 260;
+    return isStocker ? Math.max(58, Math.round(base * 0.56)) : base;
+  }
+
+  function popMsForSpeed() {
+    const spd = UI.simSpeed || 1;
+    return spd === 4 ? 720 : spd === 2 ? 900 : 1120;
+  }
+
+  function ensureLayer() {
+    if (!layerEl) {
+      layerEl = document.createElement("div");
+      layerEl.className = "live-floor-layer";
+      layerEl.setAttribute("aria-hidden", "true");
+    }
+    return layerEl;
+  }
+
+  function findWalkablePath(g, ev, startPt, goalSet) {
+    if (!g || !ev || !ev.walkableSet || !startPt || !goalSet || !goalSet.size) return null;
+    const sk = startPt.x + "," + startPt.y;
+    if (goalSet.has(sk)) return [[startPt.x, startPt.y]];
+    const visited = new Set([sk]);
+    const parent = {};
+    const q = [[startPt.x, startPt.y]];
+    let head = 0;
+    let foundKey = null;
+    while (head < q.length) {
+      const [cx, cy] = q[head++];
+      const ck = cx + "," + cy;
+      for (const [dx, dy] of DIRS) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h) continue;
+        const nk = nx + "," + ny;
+        if (visited.has(nk)) continue;
+        if (!ev.walkableSet.has(nk)) continue;
+        visited.add(nk);
+        parent[nk] = ck;
+        if (goalSet.has(nk)) { foundKey = nk; break; }
+        q.push([nx, ny]);
+      }
+      if (foundKey) break;
+    }
+    if (!foundKey) return null;
+    const path = [];
+    let cur = foundKey;
+    while (cur) {
+      const parts = cur.split(",");
+      path.push([Number(parts[0]), Number(parts[1])]);
+      cur = parent[cur];
+    }
+    path.reverse();
+    return path;
+  }
+
+  function getAdjacentWalkableSet(it, g, ev) {
+    const out = new Set();
+    if (!it || !g || !ev || !ev.walkableSet) return out;
+    const def = GRID_ITEM_BY_ID[it.id];
+    const cells = getPlacedCells(it);
+    if (def && def.walkable) {
+      cells.forEach(([cx, cy]) => {
+        const k = cx + "," + cy;
+        if (ev.walkableSet.has(k)) out.add(k);
+      });
+    }
+    cells.forEach(([cx, cy]) => {
+      for (const [dx, dy] of DIRS) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h) continue;
+        const nk = nx + "," + ny;
+        if (ev.walkableSet.has(nk)) out.add(nk);
+      }
+    });
+    return out;
+  }
+
+  function pickFixtureCenter(it) {
+    if (!it) return null;
+    const cells = getPlacedCells(it);
+    if (!cells.length) return { x: it.x || 0, y: it.y || 0 };
+    let sx = 0, sy = 0;
+    cells.forEach(([cx, cy]) => { sx += cx; sy += cy; });
+    return { x: sx / cells.length, y: sy / cells.length };
+  }
+
+  function findCounterCenter(g, ev) {
+    const counter = (g?.items || []).find(it => ev.reachableUids.has(it.uid) && GRID_ITEM_BY_ID[it.id]?.isCounter);
+    if (counter) return pickFixtureCenter(counter);
+    const door = getDoorPos(g.w, g.h);
+    return { x: door.x, y: Math.max(0, door.y - 1) };
+  }
+
+  function findTileForSale(kind, sku, g, ev) {
+    if (!g || !ev) return null;
+    const items = g.items || [];
+    if (kind === "singles") {
+      const c = items.find(it => ev.reachableUids.has(it.uid) && isSinglesCaseDef(GRID_ITEM_BY_ID[it.id]));
+      if (c) return pickFixtureCenter(c);
+    } else if (kind === "table") {
+      const t = items.find(it => ev.reachableUids.has(it.uid) && GRID_ITEM_BY_ID[it.id]?.isTable);
+      if (t) return pickFixtureCenter(t);
+    } else if (kind === "bar") {
+      const b = items.find(it => ev.reachableUids.has(it.uid) && GRID_ITEM_BY_ID[it.id]?.isBar);
+      if (b) return pickFixtureCenter(b);
+    } else if (kind === "shelf" && sku) {
+      const shelf = items.find(it => {
+        if (!ev.reachableUids.has(it.uid)) return false;
+        const def = GRID_ITEM_BY_ID[it.id];
+        if (!isDisplayShelfDef(def)) return false;
+        return ensureFixtureSlots(it).some(sl => sl.sku === sku);
+      });
+      if (shelf) return pickFixtureCenter(shelf);
+    }
+    return findCounterCenter(g, ev);
+  }
+
+  function appendPathLeg(waypoints, leg, endDwell) {
+    if (!leg || !leg.length) return;
+    for (let i = 0; i < leg.length; i++) {
+      const [lx, ly] = leg[i];
+      if (waypoints.length && waypoints[waypoints.length - 1].x === lx && waypoints[waypoints.length - 1].y === ly) {
+        continue;
+      }
+      waypoints.push({ x: lx, y: ly, dwell: 0 });
+    }
+    if (waypoints.length && endDwell > 0) {
+      waypoints[waypoints.length - 1].dwell = endDwell;
+    }
+  }
+
+  function buildShopperWaypoints(g, ev) {
+    const door = getDoorPos(g.w, g.h);
+    if (!ev.walkableSet.has(door.x + "," + door.y)) return null;
+    const items = (g.items || []).filter(it => ev.reachableUids.has(it.uid));
+    const targets = [];
+
+    items.forEach(it => {
+      const def = GRID_ITEM_BY_ID[it.id];
+      if (!def) return;
+      if (isDisplayShelfDef(def)) {
+        const st = getShelfFixtureStats(it);
+        if (st.usedUnits > 0) targets.push({ it, kind: "shelf" });
+      } else if (isSinglesCaseDef(def)) {
+        const cs = getGlassCaseFixtureStats(it.uid, S);
+        if (cs.count > 0) targets.push({ it, kind: "case" });
+      } else if (def.isTable) {
+        targets.push({ it, kind: "table" });
+      } else if (def.isBar) {
+        targets.push({ it, kind: "bar" });
+      }
+    });
+
+    const counterIt = items.find(it => GRID_ITEM_BY_ID[it.id]?.isCounter);
+    const waypoints = [{ x: door.x, y: door.y, dwell: 0 }];
+    let cur = { x: door.x, y: door.y };
+    const stepBase = stepMsForSpeed(false);
+
+    if (targets.length) {
+      const stopCount = targets.length >= 2 && Math.random() < 0.52 ? 2 : 1;
+      const pool = [...targets];
+      for (let s = 0; s < stopCount && pool.length; s++) {
+        const idx = Math.floor(Math.random() * pool.length);
+        const pick = pool.splice(idx, 1)[0];
+        const adj = getAdjacentWalkableSet(pick.it, g, ev);
+        const leg = findWalkablePath(g, ev, cur, adj);
+        if (leg && leg.length) {
+          const dwell = pick.kind === "table" ? Math.round(stepBase * 2.1) : Math.round(stepBase * 1.45);
+          appendPathLeg(waypoints, leg, dwell);
+          cur = { x: leg[leg.length - 1][0], y: leg[leg.length - 1][1] };
+        }
+      }
+    } else {
+      // Fallback stroll if doors opened with empty shelves
+      const walkList = [...ev.walkableSet];
+      if (walkList.length > 1) {
+        const randK = walkList[Math.floor(Math.random() * walkList.length)];
+        const leg = findWalkablePath(g, ev, cur, new Set([randK]));
+        if (leg && leg.length) {
+          appendPathLeg(waypoints, leg, Math.round(stepBase * 1.3));
+          cur = { x: leg[leg.length - 1][0], y: leg[leg.length - 1][1] };
+        }
+      }
+    }
+
+    if (counterIt) {
+      const cAdj = getAdjacentWalkableSet(counterIt, g, ev);
+      const leg = findWalkablePath(g, ev, cur, cAdj);
+      if (leg && leg.length) {
+        appendPathLeg(waypoints, leg, Math.round(stepBase * 1.15));
+        cur = { x: leg[leg.length - 1][0], y: leg[leg.length - 1][1] };
+      }
+    }
+
+    const exitLeg = findWalkablePath(g, ev, cur, new Set([door.x + "," + door.y]));
+    if (exitLeg && exitLeg.length) {
+      appendPathLeg(waypoints, exitLeg, 0);
+    }
+    return waypoints.length >= 2 ? waypoints : null;
+  }
+
+  function makeActorEl(kind, colorIdx) {
+    const el = document.createElement("div");
+    el.className = kind === "stocker" ? "lf-actor is-stocker" : "lf-actor";
+    if (kind === "stocker") {
+      el.innerHTML = `<span class="stocker-pip"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3l6 3.3v7.4L10 17l-6-3.3V6.3L10 3z"/><path d="M10 10l6-3.3M10 10v7M10 10L4 6.7"/></svg></span>`;
+    } else {
+      const col = SHOPPER_PIP_COLORS[Math.abs(colorIdx) % SHOPPER_PIP_COLORS.length];
+      el.innerHTML = `<span class="shopper-pip" style="--pip-c:${col};"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="7" r="3.4" fill="#fff"/><path d="M4.2 16.5c.7-3 2.8-4.5 5.8-4.5s5.1 1.5 5.8 4.5" fill="#fff" fill-opacity=".92"/></svg></span>`;
+    }
+    return el;
+  }
+
+  function computeInterpolatedPos(actor, now) {
+    if (actor.phase !== "move" || !actor.segDur) {
+      return { x: actor.toX, y: actor.toY, remMs: actor.remMs || 0 };
+    }
+    const elapsed = Math.max(0, now - actor.segStart);
+    const t = Math.min(1, elapsed / actor.segDur);
+    // Smooth approximation of cubic-bezier(0.37, 0, 0.63, 1)
+    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    return {
+      x: actor.fromX + (actor.toX - actor.fromX) * ease,
+      y: actor.fromY + (actor.toY - actor.fromY) * ease,
+      remMs: Math.max(24, Math.round(actor.segDur - elapsed))
+    };
+  }
+
+  function removeActor(actor) {
+    if (actor.timer) { clearTimeout(actor.timer); actor.timer = null; }
+    if (actor.el && actor.el.parentNode) actor.el.parentNode.removeChild(actor.el);
+    actors = actors.filter(a => a.id !== actor.id);
+  }
+
+  function stepActor(actor) {
+    if (paused || !isLiveFloorVisible()) return;
+    const wp = actor.waypoints[actor.wpIdx];
+    if (!wp) {
+      removeActor(actor);
+      return;
+    }
+
+    if (actor.phase === "move" && wp.dwell > 0 && !actor.dwelled) {
+      actor.dwelled = true;
+      actor.phase = "dwell";
+      actor.fromX = wp.x;
+      actor.fromY = wp.y;
+      actor.toX = wp.x;
+      actor.toY = wp.y;
+      actor.segStart = nowMs();
+      actor.segDur = wp.dwell;
+      actor.remMs = wp.dwell;
+      actor.timer = setTimeout(() => {
+        actor.timer = null;
+        stepActor(actor);
+      }, wp.dwell);
+      return;
+    }
+
+    const nextIdx = actor.wpIdx + 1;
+    if (nextIdx >= actor.waypoints.length) {
+      actor.phase = "exit";
+      actor.el.classList.add("is-fading");
+      actor.timer = setTimeout(() => removeActor(actor), 190);
+      return;
+    }
+
+    const nextWp = actor.waypoints[nextIdx];
+    const dur = stepMsForSpeed(actor.kind === "stocker");
+    actor.wpIdx = nextIdx;
+    actor.dwelled = false;
+    actor.phase = "move";
+    actor.fromX = actor.toX;
+    actor.fromY = actor.toY;
+    actor.toX = nextWp.x;
+    actor.toY = nextWp.y;
+    actor.segStart = nowMs();
+    actor.segDur = dur;
+    actor.remMs = dur;
+
+    actor.el.style.setProperty("--step-ms", `${dur}ms`);
+    actor.el.style.transform = `translate3d(${nextWp.x * 100}%, ${nextWp.y * 100}%, 0)`;
+    actor.timer = setTimeout(() => {
+      actor.timer = null;
+      stepActor(actor);
+    }, dur);
+  }
+
+  function spawnActor(kind, waypoints, colorIdx = 0) {
+    if (!waypoints || waypoints.length < 2) return;
+    if (!isLiveFloorVisible()) return;
+    const layer = ensureLayer();
+    const start = waypoints[0];
+    const el = makeActorEl(kind, colorIdx);
+    el.style.transition = "none";
+    el.style.opacity = "0";
+    el.style.transform = `translate3d(${start.x * 100}%, ${start.y * 100}%, 0)`;
+    layer.appendChild(el);
+
+    const actor = {
+      id: nextId++,
+      kind,
+      colorIdx,
+      waypoints,
+      wpIdx: 0,
+      dwelled: true,
+      phase: "move",
+      fromX: start.x,
+      fromY: start.y,
+      toX: start.x,
+      toY: start.y,
+      segStart: nowMs(),
+      segDur: 0,
+      remMs: 0,
+      timer: null,
+      el
+    };
+    actors.push(actor);
+
+    // Trigger entry fade & first BFS move cleanly on next layout frame
+    requestAnimationFrame(() => {
+      if (!actors.includes(actor)) return;
+      el.style.transition = "";
+      el.style.opacity = "1";
+      if (!paused) stepActor(actor);
+    });
+  }
+
+  function spawnShoppersForHour(arrivals) {
+    if (!isLiveFloorVisible() || paused || document.hidden) return;
+    const g = S?.grid;
+    if (!g) return;
+    const activeShoppers = actors.filter(a => a.kind === "shopper").length;
+    const targetCount = Math.min(MAX_SHOPPERS, Math.max(2, Math.round((arrivals || 2) * 0.65)));
+    const toSpawn = Math.max(0, Math.min(3, targetCount - activeShoppers));
+    for (let i = 0; i < toSpawn; i++) {
+      const delay = 25 + i * (UI.simSpeed === 4 ? 70 : UI.simSpeed === 2 ? 130 : 210);
+      const tid = setTimeout(() => {
+        pendingTimers = pendingTimers.filter(t => t !== tid);
+        if (!isLiveFloorVisible() || paused || document.hidden) return;
+        if (actors.filter(a => a.kind === "shopper").length >= MAX_SHOPPERS) return;
+        const curG = S?.grid;
+        if (!curG) return;
+        const curEv = evaluateShopFloorplan(S);
+        const wps = buildShopperWaypoints(curG, curEv);
+        if (wps) {
+          spawnActor("shopper", wps, colorCursor++);
+        }
+      }, delay);
+      pendingTimers.push(tid);
+    }
+  }
+
+  function triggerStockerDash(targetUids, g, ev) {
+    if (!isLiveFloorVisible() || paused || document.hidden) return;
+    if (!g || !ev || !targetUids || !targetUids.length) return;
+    const uidsCopy = [...new Set(targetUids)].slice(0, 2);
+    const tid = setTimeout(() => {
+      pendingTimers = pendingTimers.filter(t => t !== tid);
+      if (!isLiveFloorVisible() || paused || document.hidden) return;
+      // Cap to 1 active Stocker dash at a time
+      if (actors.some(a => a.kind === "stocker")) return;
+      const curG = S?.grid;
+      if (!curG) return;
+      const curEv = evaluateShopFloorplan(S);
+
+      let startPt = null;
+      if (curEv.backDoor && curEv.walkableSet.has(curEv.backDoor.x + "," + curEv.backDoor.y)) {
+        startPt = { x: curEv.backDoor.x, y: curEv.backDoor.y };
+      } else {
+        const rack = (curG.items || []).find(it => curEv.reachableUids.has(it.uid) && isStorageRackDef(GRID_ITEM_BY_ID[it.id]));
+        if (rack) {
+          const rAdj = [...getAdjacentWalkableSet(rack, curG, curEv)];
+          if (rAdj.length) {
+            const [rx, ry] = rAdj[0].split(",").map(Number);
+            startPt = { x: rx, y: ry };
+          }
+        }
+        if (!startPt) {
+          const fx = Math.floor(curG.w / 2);
+          if (curEv.walkableSet.has(fx + ",0")) startPt = { x: fx, y: 0 };
+          else {
+            for (let x = 0; x < curG.w; x++) {
+              if (curEv.walkableSet.has(x + ",0")) { startPt = { x, y: 0 }; break; }
+            }
+          }
+        }
+      }
+      if (!startPt) return;
+
+      const waypoints = [{ x: startPt.x, y: startPt.y, dwell: 0 }];
+      let cur = { x: startPt.x, y: startPt.y };
+      const stepFast = stepMsForSpeed(true);
+      let visitedAny = false;
+
+      uidsCopy.forEach(uid => {
+        const it = (curG.items || []).find(x => x.uid === uid);
+        if (!it) return;
+        const adj = getAdjacentWalkableSet(it, curG, curEv);
+        const leg = findWalkablePath(curG, curEv, cur, adj);
+        if (leg && leg.length) {
+          visitedAny = true;
+          appendPathLeg(waypoints, leg, Math.round(stepFast * 1.4));
+          cur = { x: leg[leg.length - 1][0], y: leg[leg.length - 1][1] };
+        }
+      });
+
+      if (!visitedAny) return;
+      const backLeg = findWalkablePath(curG, curEv, cur, new Set([startPt.x + "," + startPt.y]));
+      if (backLeg && backLeg.length) {
+        appendPathLeg(waypoints, backLeg, 0);
+      }
+      spawnActor("stocker", waypoints, 0);
+    }, 30);
+    pendingTimers.push(tid);
+  }
+
+  function formatCashPop(amt) {
+    const n = Number(amt) || 0;
+    if (n >= 10) return `+$${Math.round(n)}`;
+    return `+$${n.toFixed(2).replace(/\.00$/, "")}`;
+  }
+
+  function removePopup(pop) {
+    if (pop.timer) { clearTimeout(pop.timer); pop.timer = null; }
+    if (pop.el && pop.el.parentNode) pop.el.parentNode.removeChild(pop.el);
+    popups = popups.filter(p => p.id !== pop.id);
+  }
+
+  function spawnPopupNow(amt, isHit, pt) {
+    if (!isLiveFloorVisible() || paused || document.hidden) return;
+    if (!pt || !(amt > 0)) return;
+    const layer = ensureLayer();
+    // Enforce cap cleanly
+    while (popups.length >= MAX_POPUPS) {
+      removePopup(popups[0]);
+    }
+    const dur = popMsForSpeed();
+    const jitterX = ((nextId % 3) - 1) * 6;
+    const el = document.createElement("div");
+    el.className = "lf-pop";
+    el.style.transform = `translate3d(calc(${pt.x * 100}% + ${jitterX}px), ${pt.y * 100}%, 0)`;
+    el.innerHTML = `<span class="lf-pop-chip ${isHit ? "hit" : "std"}" style="--pop-ms:${dur}ms;">${formatCashPop(amt)}</span>`;
+    layer.appendChild(el);
+
+    const pop = {
+      id: nextId++,
+      el,
+      createdAt: nowMs(),
+      remMs: dur + 40,
+      timer: null
+    };
+    pop.timer = setTimeout(() => removePopup(pop), pop.remMs);
+    popups.push(pop);
+  }
+
+  function queueHourSales(events, g, ev) {
+    if (!events || !events.length || !isLiveFloorVisible() || paused || document.hidden) return;
+    // Prioritize big hits and cap bursts per hour so mobile FPS stays silky
+    const sorted = [...events].sort((a, b) => (b.hit ? 1 : 0) - (a.hit ? 1 : 0) || b.amt - a.amt);
+    const chosen = sorted.slice(0, UI.simSpeed === 4 ? 3 : 4);
+    const gap = UI.simSpeed === 4 ? 65 : UI.simSpeed === 2 ? 115 : 170;
+
+    chosen.forEach((evt, idx) => {
+      const pt = findTileForSale(evt.kind, evt.sku, g, ev);
+      if (!pt) return;
+      const delay = 25 + idx * gap;
+      const tid = setTimeout(() => {
+        pendingTimers = pendingTimers.filter(t => t !== tid);
+        spawnPopupNow(evt.amt, evt.hit, pt);
+      }, delay);
+      pendingTimers.push(tid);
+    });
+  }
+
+  function syncSteam(g, ev) {
+    const layer = ensureLayer();
+    const bars = [];
+    if (g && ev && S?.phase === "open") {
+      (g.items || []).forEach(it => {
+        if (bars.length >= MAX_STEAM_BARS) return;
+        if (!ev.reachableUids.has(it.uid)) return;
+        const def = GRID_ITEM_BY_ID[it.id];
+        if (def && def.isBar && (def.barKind === "cafe" || def.barKind === "pastry")) {
+          const pt = pickFixtureCenter(it);
+          bars.push({ uid: it.uid, x: pt.x, y: pt.y, kind: def.barKind });
+        }
+      });
+    }
+    const sig = bars.map(b => `${b.uid}:${b.x.toFixed(2)},${b.y.toFixed(2)}`).join("|");
+    if (sig === steamSig) return;
+    steamSig = sig;
+    layer.querySelectorAll(".lf-steam-wrap").forEach(n => n.remove());
+    const wispSvg = `<svg viewBox="0 0 10 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 18C2.6 13.5 7.4 9.5 5 3.5"/></svg>`;
+    bars.forEach((b, bi) => {
+      const wrap = document.createElement("div");
+      wrap.className = "lf-steam-wrap";
+      wrap.style.transform = `translate3d(${b.x * 100}%, ${b.y * 100}%, 0)`;
+      const offsets = b.kind === "cafe" ? [32, 52, 70] : [38, 62];
+      wrap.innerHTML = offsets.map((wx, wi) => {
+        const del = (wi * 0.92 + bi * 0.45).toFixed(2);
+        const dur = (2.75 + wi * 0.25).toFixed(2);
+        return `<span class="lf-steam-wisp" style="--wx:${wx}%;--wdel:${del}s;--wdur:${dur}s;">${wispSvg}</span>`;
+      }).join("");
+      layer.appendChild(wrap);
+    });
+  }
+
+  function syncPauseState() {
+    const shouldPause = !!(UI.simPaused || document.hidden || !isLiveFloorVisible());
+    const layer = layerEl;
+    if (shouldPause === paused) {
+      if (layer) layer.classList.toggle("is-paused", paused);
+      return;
+    }
+    const now = nowMs();
+    paused = shouldPause;
+    if (layer) layer.classList.toggle("is-paused", paused);
+
+    if (paused) {
+      pauseAtMs = now;
+      pendingTimers.forEach(t => clearTimeout(t));
+      pendingTimers = [];
+      actors.forEach(a => {
+        if (a.timer) { clearTimeout(a.timer); a.timer = null; }
+        if (a.phase === "move") {
+          const pos = computeInterpolatedPos(a, now);
+          a.fromX = pos.x;
+          a.fromY = pos.y;
+          a.remMs = pos.remMs;
+          a.el.style.transition = "none";
+          a.el.style.transform = `translate3d(${pos.x * 100}%, ${pos.y * 100}%, 0)`;
+        } else if (a.phase === "dwell") {
+          a.remMs = Math.max(24, Math.round(a.segDur - (now - a.segStart)));
+        }
+      });
+      popups.forEach(p => {
+        if (p.timer) { clearTimeout(p.timer); p.timer = null; }
+        p.remMs = Math.max(40, Math.round(p.remMs - (now - p.createdAt)));
+      });
+    } else {
+      // Resume smoothly from exact frozen coordinates!
+      if (layer) void layer.offsetWidth;
+      actors.forEach(a => {
+        if (a.phase === "exit") {
+          a.timer = setTimeout(() => removeActor(a), 140);
+          return;
+        }
+        if (a.phase === "move") {
+          const rem = Math.max(30, a.remMs || stepMsForSpeed(a.kind === "stocker"));
+          a.segStart = now;
+          a.segDur = rem;
+          a.el.style.transition = "";
+          a.el.style.setProperty("--step-ms", `${rem}ms`);
+          a.el.style.transform = `translate3d(${a.toX * 100}%, ${a.toY * 100}%, 0)`;
+          a.timer = setTimeout(() => { a.timer = null; stepActor(a); }, rem);
+        } else if (a.phase === "dwell") {
+          const rem = Math.max(30, a.remMs || 120);
+          a.segStart = now;
+          a.segDur = rem;
+          a.timer = setTimeout(() => { a.timer = null; stepActor(a); }, rem);
+        }
+      });
+      popups.forEach(p => {
+        p.createdAt = now;
+        p.timer = setTimeout(() => removePopup(p), Math.max(40, p.remMs));
+      });
+    }
+  }
+
+  function syncHost() {
+    const board = document.querySelector('.shop-grid-board[data-live-board="1"]');
+    if (!board || !isLiveFloorVisible()) {
+      syncPauseState();
+      return;
+    }
+    const cols = Number(board.getAttribute("data-cols")) || S?.grid?.w || 8;
+    const rows = Number(board.getAttribute("data-rows")) || S?.grid?.h || 6;
+    const dimsChanged = (cols !== gridCols || rows !== gridRows);
+    gridCols = cols;
+    gridRows = rows;
+    if (dimsChanged) {
+      reset();
+    }
+
+    const layer = ensureLayer();
+    layer.style.setProperty("--cols", String(cols));
+    layer.style.setProperty("--rows", String(rows));
+
+    const wasDetached = (layer.parentNode !== board);
+    if (wasDetached) {
+      board.appendChild(layer);
+    }
+
+    const g = S?.grid;
+    if (g) syncSteam(g, evaluateShopFloorplan(S));
+    syncPauseState();
+
+    // Seamlessly continue CSS eased transitions across renderMain() DOM rebuilds
+    if (wasDetached && !paused && actors.length) {
+      const now = nowMs();
+      const moving = [];
+      actors.forEach(a => {
+        if (a.phase === "move") {
+          const pos = computeInterpolatedPos(a, now);
+          a.fromX = pos.x;
+          a.fromY = pos.y;
+          a.remMs = pos.remMs;
+          a.el.style.transition = "none";
+          a.el.style.transform = `translate3d(${pos.x * 100}%, ${pos.y * 100}%, 0)`;
+          moving.push(a);
+        }
+      });
+      if (moving.length) {
+        void layer.offsetWidth;
+        moving.forEach(a => {
+          if (a.timer) { clearTimeout(a.timer); a.timer = null; }
+          const rem = Math.max(24, a.remMs);
+          a.segStart = now;
+          a.segDur = rem;
+          a.el.style.transition = "";
+          a.el.style.setProperty("--step-ms", `${rem}ms`);
+          a.el.style.transform = `translate3d(${a.toX * 100}%, ${a.toY * 100}%, 0)`;
+          a.timer = setTimeout(() => { a.timer = null; stepActor(a); }, rem);
+        });
+      }
+    }
+
+    // Seed initial shoppers immediately when a shift first opens
+    if (!paused && actors.filter(a => a.kind === "shopper").length === 0) {
+      spawnShoppersForHour(3);
+    }
+  }
+
+  function reset() {
+    pendingTimers.forEach(t => clearTimeout(t));
+    pendingTimers = [];
+    actors.forEach(a => { if (a.timer) clearTimeout(a.timer); });
+    actors = [];
+    popups.forEach(p => { if (p.timer) clearTimeout(p.timer); });
+    popups = [];
+    steamSig = "";
+    paused = false;
+    if (layerEl) {
+      layerEl.innerHTML = "";
+      layerEl.classList.remove("is-paused");
+    }
+  }
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => syncPauseState());
+  }
+
+  return {
+    syncHost,
+    syncPauseState,
+    spawnShoppersForHour,
+    triggerStockerDash,
+    queueHourSales,
+    reset
+  };
+})();
+
+function rollLiveGridShoppers(count = 4) {
+  UI.gridShoppers = {};
+  if (UI._skippingToClose) return;
+  LivingFloor.spawnShoppersForHour(count);
 }
 
 function renderGridBoardHtml(interactive = true) {
@@ -11367,7 +12199,6 @@ function renderGridBoardHtml(interactive = true) {
   if (!g) return "";
   const ev = evaluateShopFloorplan(S);
   const door = getDoorPos(g.w, g.h);
-  const shoppers = S.phase === "open" ? (UI.gridShoppers || {}) : {};
   const zoomed = interactive && !!UI.gridZoom;
   const colsStyle = zoomed
     ? `grid-template-columns:repeat(${g.w}, 42px);`
@@ -11497,9 +12328,6 @@ function renderGridBoardHtml(interactive = true) {
         }
         if (fz.isFrontShowcase) inner += `<span class="g-front-star">${uiIcon("star", "ico-xs")}</span>`;
       }
-      if (shoppers[k] !== undefined && !isDoor && !isBackDoor) {
-        inner += shopperPipHtml(shoppers[k]);
-      }
       const clickAttr = interactive
         ? `onclick="tapGridTile(${x},${y})"`
         : isBackDoor
@@ -11527,7 +12355,7 @@ function renderGridBoardHtml(interactive = true) {
   }
   return `
     <div class="grid-scroll-wrap">
-      <div class="shop-grid-board ${zoomed ? "zoomed" : ""}" style="${colsStyle}">
+      <div class="shop-grid-board ${zoomed ? "zoomed" : ""}" data-live-board="${!interactive ? "1" : "0"}" data-cols="${g.w}" data-rows="${g.h}" style="${colsStyle}">
         ${tilesHtml}
       </div>
     </div>
@@ -11779,7 +12607,9 @@ function defaultState() {
       sandboxAll: false,
       metaMode: "historical", // "historical" | "random"
       cubeStops: "always",
-      backroomReorderTarget: null // null = 1x Slot Cap, or integer 1..99
+      backroomReorderTarget: null, // null = 1x Slot Cap, or integer 1..99
+      sfx: true,
+      haptics: true
     },
     upgrades: { shelves: 0, singlesCase: 0, tables: 0, online: 0, vaultClimate: 0 },
     shopClass: "cozy_local",
@@ -12751,6 +13581,10 @@ async function startRip(sku, source, vaultUid = null, qty = 1, forceLineup = fal
       queueIdx: 1,
       sessionPulled: [...processed]
     };
+    window.SFX?.packTear();
+    if (processed[0] && isChaseCardPull(processed[0])) {
+      setTimeout(() => { window.SFX?.chaseShimmer("holo"); window.SFX?.haptic("chase"); }, 140);
+    }
   } else {
     const allPulled = [];
     for (let p = 0; p < info.packs; p++) {
@@ -12770,6 +13604,10 @@ async function startRip(sku, source, vaultUid = null, qty = 1, forceLineup = fal
       packs: info.packs, sealedVal: getItemLivePrice(sku, false),
       totalVal, newCount, bulkAdded, topHits
     };
+    window.SFX?.packTear();
+    if (allPulled.some(isChaseCardPull)) {
+      setTimeout(() => { window.SFX?.chaseShimmer("holo"); window.SFX?.haptic("chase"); }, 160);
+    }
   }
   saveState();
   renderAll();
@@ -12795,6 +13633,10 @@ function openNextQueuedPack() {
   r.flippedAll = false;
   if (!Array.isArray(r.sessionPulled)) r.sessionPulled = [];
   r.sessionPulled.push(...processed);
+  window.SFX?.packTear();
+  if (processed[0] && isChaseCardPull(processed[0])) {
+    setTimeout(() => { window.SFX?.chaseShimmer("holo"); window.SFX?.haptic("chase"); }, 140);
+  }
   saveState();
   renderTopbar();
   renderRipModal();
@@ -12810,13 +13652,22 @@ function fastFinishRipQueue() {
   const cards = SET_CARDS_CACHE[r.setId];
   if (!Array.isArray(r.sessionPulled)) r.sessionPulled = [...(r.cards || [])];
 
+  let anyChase = false;
   if (remaining > 0 && set && cards) {
     for (let p = 0; p < remaining; p++) {
-      rollOnePack(set, cards, !!r.isCol).forEach(c => r.sessionPulled.push(processPulledCard(c)));
+      rollOnePack(set, cards, !!r.isCol).forEach(c => {
+        const proc = processPulledCard(c);
+        if (isChaseCardPull(proc)) anyChase = true;
+        r.sessionPulled.push(proc);
+      });
     }
     S.stats.packsRipped += remaining;
     addRep(Math.min(45, remaining * 2));
     r.queueIdx = total;
+  }
+  window.SFX?.packTear();
+  if (anyChase) {
+    setTimeout(() => { window.SFX?.chaseShimmer("holo"); window.SFX?.haptic("chase"); }, 150);
   }
   saveState();
   showRipSessionRecap();
@@ -13046,6 +13897,7 @@ function openShopDay(forceEmpty = false) {
     UI.shiftPromptRolled = true;
     maybeRollDailyPrompt();
   }
+  LivingFloor.reset();
   saveState();
   if (activeTutStep(S) === 3) { getTutState(S).step = 4; saveState(); }
   renderAll();
@@ -13575,12 +14427,15 @@ function resolveShelfPitch(sku) {
     ? `🌟 Perfect Match! ${p.cust}'s group loved ${parsed.short}${qTxt}${barTxt}${isTt ? " & Demo Table is LIVE!" : "!"}`
     : `👍 ${p.cust} bought ${parsed.short}${qTxt}${barTxt}${isTt ? " & Demo Table is LIVE!" : "!"}`;
   S.dailyLog.unshift({ msg, amt: `+${fmtMoney(saleRev + barTip)}`, hit: true });
+  const yrPitch = Number((getEffectiveDate() || "1999").slice(0, 4)) || 1999;
+  window.SFX?.register(yrPitch, true);
 
   S.dailyPrompt = null;
   UI.pitchModalOpen = false;
   if (UI.promptAutoPaused) {
     UI.simPaused = false;
     UI.promptAutoPaused = false;
+    LivingFloor.syncPauseState();
   }
   document.getElementById("modal-root").innerHTML = "";
   saveState();
@@ -13646,12 +14501,17 @@ function resolveDailyPrompt(idx) {
     S.criticBuzz = { ...opt.criticBuzz };
   }
   if (opt.rep) addRep(opt.rep);
+  if (opt.cash > 0) {
+    const yr = Number((getEffectiveDate() || "1999").slice(0, 4)) || 1999;
+    window.SFX?.register(yr, true);
+  }
   S.dailyLog.unshift({ msg: `🌟 ${opt.msg}`, amt: opt.cash ? `+${fmtMoney(opt.cash)}` : "", hit: true });
   showToast(opt.msg);
   S.dailyPrompt = null;
   if (UI.promptAutoPaused) {
     UI.simPaused = false;
     UI.promptAutoPaused = false;
+    LivingFloor.syncPauseState();
   }
   saveState();
   renderAll();
@@ -13671,6 +14531,9 @@ function startSimLoop() {
       if (S.dailyPrompt && !isTutorialGatedNow(S)) {
         UI.simPaused = true;
         UI.promptAutoPaused = true;
+        LivingFloor.syncPauseState();
+        window.SFX?.walkIn();
+        window.SFX?.haptic("walkin");
         saveState();
         renderAll();
         showToast(UI.tab === "shop" ? `💬 ${S.dailyPrompt.title} — Shift Paused!` : `💬 Walk-In at Counter in Shop tab — Shift Paused!`);
@@ -13698,14 +14561,25 @@ function skipToClose() {
   UI.shelfModalAutoPaused = false;
   UI.promptAutoPaused = false;
   clearInterval(UI.simTimer);
-  while (UI.simHour < 19) {
-    simulateOneHour();
-    UI.simHour++;
+  UI._skippingToClose = true;
+  try {
+    while (UI.simHour < 19) {
+      simulateOneHour();
+      UI.simHour++;
+    }
+  } finally {
+    UI._skippingToClose = false;
   }
   closeShopDay();
 }
 
 function simulateOneHour() {
+  const hourSalesEvents = [];
+  const logVisualSale = (amt, hit, kind, sku = null) => {
+    if (!UI._skippingToClose && amt > 0) {
+      hourSalesEvents.push({ amt, hit: !!hit, kind, sku });
+    }
+  };
   const custStartOfHour = UI.shiftStats?.customers || 0;
   const wd = weekdayInfo();
   const loc = getCurrentLocation();
@@ -13751,6 +14625,7 @@ function simulateOneHour() {
   // Stock Manager Jordan midday auto-refill (Two-Leg Trip Budget: Storage Leg + Sales Floor Leg from Day 1!)
   if (S.staff.stocker && S.settings.autoRefillMidday !== false) {
     let midRefilled = 0, fastRuns = 0, longHauls = 0, skippedFar = 0;
+    const restockedUids = [];
     let tripsLeft = stStats.jordanTrips;
     const lowTasks = [];
     (S.grid?.items || []).forEach(it => {
@@ -13782,6 +14657,7 @@ function simulateOneHour() {
       if (pulled.taken > 0) {
         tk.sl.qty += pulled.taken;
         midRefilled += pulled.taken;
+        restockedUids.push(tk.it.uid);
         const actualCost = (hasBackroomAnnex(S) ? pulled.tripCost : 1) + tk.floorLeg;
         tripsLeft = Math.max(0, tripsLeft - actualCost);
         if (actualCost <= 1) fastRuns++;
@@ -13790,6 +14666,7 @@ function simulateOneHour() {
     }
     if (midRefilled > 0) {
       syncGlobalShelfFromGrid(S);
+      if (!UI._skippingToClose) LivingFloor.triggerStockerDash(restockedUids, S.grid, flow);
       const spdNote = fastRuns > 0 ? " (⚡ express run!)" : longHauls > 0 ? " (🏃 long haul)" : "";
       S.dailyLog.unshift({ msg: `📦 ${esc(getStaffName("stocker"))} restocked ${midRefilled} items mid-shift${spdNote}`, amt: "", hit: false });
     }
@@ -13839,6 +14716,7 @@ function simulateOneHour() {
     S.cash = +(S.cash + price).toFixed(2);
     UI.shiftStats.acc = (UI.shiftStats.acc || 0) + price;
     S.stats.totalRev += price;
+    logVisualSale(price, false, "counter");
     S.dailyLog.unshift({
       msg: `🎒 ${custName} grabbed ${it.short || it.name}`,
       amt: `+${fmtMoney(price)}`, hit: false
@@ -13880,6 +14758,7 @@ function simulateOneHour() {
         UI.shiftStats.singles += val;
         S.stats.singlesSold++;
         S.stats.totalRev += val;
+        logVisualSale(val, val >= 20, "singles");
         const fl = pick.foil ? ` [${foilLabelForSet(pick.setId)}]` : "";
         const gl = pick.grade ? ` [Grade ${pick.grade}]` : "";
         S.dailyLog.unshift({
@@ -13973,6 +14852,7 @@ function simulateOneHour() {
         }
         S.cash = +(S.cash + totP).toFixed(2);
         S.stats.totalRev += totP;
+        logVisualSale(totP, totP >= 65, "shelf", pickSku);
         const qTxt = soldQ > 1 ? ` x${soldQ}` : "";
         S.dailyLog.unshift({
           msg: `${pickBg ? "🎲" : "📖"} ${cust} bought ${it.name}${qTxt}`,
@@ -14048,6 +14928,7 @@ function simulateOneHour() {
       S.cash = +(S.cash + total).toFixed(2);
       UI.shiftStats[picked.it.game] += total;
       S.stats.totalRev += total;
+      logVisualSale(total, total >= 70, "shelf", picked.sku);
       const qtyTxt = soldQty > 1 ? ` x${soldQty}` : "";
       const ico = picked.it.game === "pokemon" ? "🃏" : "🧙";
       S.dailyLog.unshift({
@@ -14111,6 +14992,7 @@ function simulateOneHour() {
         S.cash = +(S.cash + price).toFixed(2);
         UI.shiftStats.bg = (UI.shiftStats.bg || 0) + price;
         S.stats.totalRev += price;
+        logVisualSale(price, price >= 65, "shelf", pickSku);
         S.dailyLog.unshift({
           msg: `🎲 ${cust} bought ${it.name}`,
           amt: `+${fmtMoney(price)}`, hit: price >= 65
@@ -14172,6 +15054,7 @@ function simulateOneHour() {
         S.cash = +(S.cash + price).toFixed(2);
         UI.shiftStats.rpg = (UI.shiftStats.rpg || 0) + price;
         S.stats.totalRev += price;
+        logVisualSale(price, price >= 50, "shelf", pickSku);
         S.dailyLog.unshift({
           msg: `📖 ${cust} bought ${it.name}`,
           amt: `+${fmtMoney(price)}`, hit: price >= 50
@@ -14203,6 +15086,7 @@ function simulateOneHour() {
         UI.shiftStats.customers++;
         S.stats.singlesSold++;
         S.stats.totalRev += val;
+        logVisualSale(val, val >= 20, "singles");
         const cust = randChoice(CUSTOMER_NAMES);
         const fl = pick.foil ? ` [${foilLabelForSet(pick.setId)}]` : "";
         const gl = pick.grade ? ` [Grade ${pick.grade}]` : "";
@@ -14229,6 +15113,7 @@ function simulateOneHour() {
     S.cash = +(S.cash + fee).toFixed(2);
     UI.shiftStats.tables += fee;
     S.stats.totalRev += fee;
+    logVisualSale(fee, isPreEvt && UI.simHour === 11, "table");
     if (isPreEvt && UI.simHour === 11) {
       S.dailyLog.unshift({
         msg: `🎟️ ${draw.rp.setShort} Pre-Release pods packed all ${tables} Play Table${tables > 1 ? "s" : ""}!`,
@@ -14250,6 +15135,7 @@ function simulateOneHour() {
       S.cash = +(S.cash + barRev).toFixed(2);
       UI.shiftStats.bar = (UI.shiftStats.bar || 0) + barRev;
       S.stats.totalRev += barRev;
+      logVisualSale(barRev, false, "bar");
       if (Math.random() < 0.28) {
         const cust = randChoice(CUSTOMER_NAMES);
         const kind = randChoice(flow.barKinds?.length ? flow.barKinds : ["cafe"]);
@@ -14279,12 +15165,19 @@ function simulateOneHour() {
       UI.shiftStats.online += val;
       S.stats.singlesSold++;
       S.stats.totalRev += val;
+      logVisualSale(val, val >= 25, "counter");
       if (Math.random() < 0.50) addRep(1);
       S.dailyLog.unshift({
         msg: `🌐 Online order: ${cardNameHtml(pick)}${pick.foil ? ` [${foilLabelForSet(pick.setId)}]` : ""}${pick.grade ? ` [Grade ${pick.grade}]` : ""}`,
         isHtml: true, amt: `+${fmtMoney(val)}`, hit: val >= 25
       });
     }
+  }
+  if (!UI._skippingToClose && hourSalesEvents.length > 0) {
+    LivingFloor.queueHourSales(hourSalesEvents, S.grid, flow);
+    const hasHit = hourSalesEvents.some(e => e.hit);
+    const yr = Number((getEffectiveDate() || "1999").slice(0, 4)) || 1999;
+    window.SFX?.register(yr, hasHit);
   }
   if (S.dailyLog.length > 45) S.dailyLog.length = 45;
 }
@@ -14293,6 +15186,7 @@ function closeShopDay() {
   clearInterval(UI.simTimer);
   UI.simPaused = false;
   UI.shelfModalAutoPaused = false;
+  LivingFloor.reset();
   S.phase = "after";
   S.stats.daysWorked++;
   const loc = getCurrentLocation();
@@ -14578,6 +15472,7 @@ function initAuctionLot() {
       const bump = Math.max(1, (a.maxBid - a.bid) * (0.28 + Math.random() * 0.25));
       a.bid = +(Math.min(a.maxBid, a.bid + bump)).toFixed(2);
       a.bidder = randChoice(AUCTION_BOTS);
+      window.SFX?.bidTick();
       renderAuctionModal();
     } else if (a.ticks > 8) {
       finalizeAuctionLot();
@@ -14591,6 +15486,7 @@ function finalizeAuctionLot() {
   const a = UI.auctionSession;
   if (!a || a.finished) return;
   clearInterval(a.timer);
+  window.SFX?.gavel();
   const lot = a.lots[a.lotIdx];
   if (lot.kind === "single") {
     S.singles = S.singles.filter(x => x.uid !== lot.uid);
@@ -15527,6 +16423,7 @@ function renderMain() {
   else viewHtml = viewManage();
   el.innerHTML = tutHtml + viewHtml;
   syncTutorialBodyClass();
+  LivingFloor.syncHost();
 }
 
 function renderMoversBlock() {
@@ -18181,7 +19078,15 @@ function viewManage() {
         <div class="card-title">${uiIcon("store", "ico-sm")} Shop Identity, App &amp; Backup</div>
         <span class="badge green">${APP_VERSION}</span>
       </div>
-      <div class="card-sub" style="margin-bottom:12px;">Catalog: ${CATALOG_META?.pkSets || 0} Pokémon + ${CATALOG_META?.mtgSets || 0} MTG sets (${(CATALOG_META?.totalCards || 0).toLocaleString()} cards)</div>
+      <div class="card-sub" style="margin-bottom:10px;">Catalog: ${CATALOG_META?.pkSets || 0} Pokémon + ${CATALOG_META?.mtgSets || 0} MTG sets (${(CATALOG_META?.totalCards || 0).toLocaleString()} cards)</div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button class="btn sm ${S.settings.sfx!==false?'primary':''}" data-no-ui-tap="1" aria-pressed="${S.settings.sfx!==false?'true':'false'}" onclick="toggleSfxSetting()">
+          ${uiIcon(S.settings.sfx!==false ? "volume" : "volume_off", "ico-xs")} Sound Effects: ${S.settings.sfx!==false ? "ON" : "OFF"}
+        </button>
+        <button class="btn sm ${S.settings.haptics!==false?'primary':''}" data-no-ui-tap="1" aria-pressed="${S.settings.haptics!==false?'true':'false'}" onclick="toggleHapticsSetting()">
+          ${uiIcon("haptics", "ico-xs")} Haptics: ${S.settings.haptics!==false ? "ON" : "OFF"}
+        </button>
+      </div>
       <div style="margin-bottom:9px;">${PWA.renderInstallButton("manage")}</div>
       <div class="btn-row" style="margin-bottom:9px;">
         <button class="btn sm" onclick="openOnboardingModal(true)">${uiIcon("edit", "ico-xs")} Rename / Theme</button>
@@ -18195,6 +19100,38 @@ function viewManage() {
       <button class="btn xs danger block" onclick="confirmResetSave()">${uiIcon("trash", "ico-xs")} Start Brand New Shop (1999)</button>
     </div>
   `;
+}
+
+function syncAudioSettings(st = S) {
+  const sfxOn = st?.settings?.sfx !== false;
+  const hapOn = st?.settings?.haptics !== false;
+  window.SFX?.configure({ sfx: sfxOn, haptics: hapOn });
+}
+
+function toggleSfxSetting() {
+  if (!S || !S.settings) return;
+  const next = (S.settings.sfx === false);
+  S.settings.sfx = next;
+  syncAudioSettings(S);
+  if (next) {
+    window.SFX?.unlock();
+    window.SFX?.uiTap();
+  }
+  saveState();
+  renderMain();
+  showToast(next ? "🔊 Sound Effects ON" : "🔇 Sound Effects OFF");
+}
+
+function toggleHapticsSetting() {
+  if (!S || !S.settings) return;
+  const next = (S.settings.haptics === false);
+  S.settings.haptics = next;
+  syncAudioSettings(S);
+  if (next) window.SFX?.haptic("tap");
+  window.SFX?.uiTap();
+  saveState();
+  renderMain();
+  showToast(next ? "📳 Haptics ON (Android)" : "📳 Haptics OFF");
 }
 
 // =====================================================================
@@ -18234,6 +19171,7 @@ function closeModal() {
   if (UI.shelfModalAutoPaused) {
     UI.simPaused = false;
     UI.shelfModalAutoPaused = false;
+    LivingFloor.syncPauseState();
   }
   document.getElementById("modal-root").innerHTML = "";
   if (wasShelfOnly && activeTutStep(S) === 1 && getTutState(S).step1Opened) {
@@ -18450,8 +19388,8 @@ function renderRipModal() {
               </div>
             </div>
             <div class="btn-row" style="margin-top:12px;">
-              <button class="btn" onclick="UI.ripSession.flippedAll=true;renderRipModal()">Flip All</button>
-              <button class="btn primary" onclick="advanceRipCard()">${isLast ? "See Summary" : "Next Card ▶"}</button>
+              <button class="btn" data-no-ui-tap="1" onclick="flipAllRipCards()">Flip All</button>
+              <button class="btn primary" data-no-ui-tap="1" onclick="advanceRipCard()">${isLast ? "See Summary" : "Next Card ▶"}</button>
             </div>
           ` : `
             <div class="pack-stage" style="background:linear-gradient(135deg,${set.accent},${set.accent2});padding:12px;">
@@ -18574,11 +19512,45 @@ function renderRipModal() {
   }
 }
 
+function isChaseCardPull(c) {
+  if (!c) return false;
+  if (c.isBigHit) return true;
+  if (["H","EX","GX","V","VMAX","IR","UR","SIR","HR","RR_SWSH","SH","GS","M","S"].includes(c.rar)) return true;
+  if (RARITY_INFO[c.rar]?.foil) return true;
+  return false;
+}
+
+function flipAllRipCards() {
+  const r = UI.ripSession;
+  if (!r) return;
+  const remaining = (r.cards || []).slice(r.idx + 1);
+  r.flippedAll = true;
+  window.SFX?.cardFlip();
+  if (remaining.some(isChaseCardPull)) {
+    setTimeout(() => {
+      window.SFX?.chaseShimmer("holo");
+      window.SFX?.haptic("chase");
+    }, 65);
+  }
+  renderRipModal();
+}
+
 function advanceRipCard() {
   const r = UI.ripSession;
   if (!r) return;
-  if (r.idx < r.cards.length - 1) r.idx++;
-  else r.flippedAll = true;
+  window.SFX?.cardFlip();
+  if (r.idx < r.cards.length - 1) {
+    r.idx++;
+    const cur = r.cards[r.idx];
+    if (cur && isChaseCardPull(cur)) {
+      setTimeout(() => {
+        window.SFX?.chaseShimmer("holo");
+        window.SFX?.haptic("chase");
+      }, 45);
+    }
+  } else {
+    r.flippedAll = true;
+  }
   renderRipModal();
 }
 
@@ -18622,6 +19594,15 @@ function openClosingModal() {
 
 function openSlabRevealModal(slabs) {
   UI._lastRevealedSlabs = slabs;
+  if (Array.isArray(slabs) && slabs.some(g => g.grade === 10)) {
+    window.SFX?.chaseShimmer("gem10");
+    window.SFX?.haptic("gem10");
+  } else if (Array.isArray(slabs) && slabs.some(g => g.grade >= 9)) {
+    window.SFX?.chaseShimmer("holo");
+    window.SFX?.haptic("chase");
+  } else {
+    window.SFX?.cardFlip();
+  }
   document.getElementById("modal-root").innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
       <div class="modal">
@@ -19150,6 +20131,8 @@ function importSavePrompt() {
     if (!parsed.shopName || !parsed.binder) throw new Error("Invalid");
     localStorage.setItem(SAVE_KEY, raw);
     S = loadState();
+    LivingFloor.reset();
+    syncAudioSettings(S);
     applyTheme();
     renderAll();
     showToast("📥 Save imported!");
@@ -19160,8 +20143,10 @@ function importSavePrompt() {
 function confirmResetSave() {
   if (!confirm("Start a brand new shop in January 1999? (Export your save first if you want a backup!)")) return;
   clearInterval(UI.simTimer);
+  LivingFloor.reset();
   localStorage.removeItem(SAVE_KEY);
   S = defaultState();
+  syncAudioSettings(S);
   rollMorningNews(S);
   UI.onStartScreen = false;
   UI.tab = "shop"; UI.shopSub = "floor"; UI.layoutFloor = "sales";
@@ -19990,6 +20975,10 @@ async function claimPrizeRip(prizeUid, crackAll = false) {
       cards: processed, idx: 0, flippedAll: false,
       prizeUid: remAfter > 0 ? prizeUid : null
     };
+    window.SFX?.packTear();
+    if (processed[0] && isChaseCardPull(processed[0])) {
+      setTimeout(() => { window.SFX?.chaseShimmer("holo"); window.SFX?.haptic("chase"); }, 140);
+    }
   } else {
     const allPulled = [];
     for (let p = 0; p < ripQty; p++) {
@@ -20009,6 +20998,10 @@ async function claimPrizeRip(prizeUid, crackAll = false) {
       packs: ripQty, sealedVal: +(getItemLivePrice(sku, false) * ripQty).toFixed(2),
       totalVal, newCount, bulkAdded, topHits
     };
+    window.SFX?.packTear();
+    if (allPulled.some(isChaseCardPull)) {
+      setTimeout(() => { window.SFX?.chaseShimmer("holo"); window.SFX?.haptic("chase"); }, 160);
+    }
   }
   saveState();
   renderAll();
@@ -23717,9 +24710,19 @@ async function bootGame() {
     return;
   }
   S = loadState();
+  syncAudioSettings(S);
   UI.catalogReady = true;
   renderAll();
 }
+
+// Subtle procedural UI button ticks (unlocks AudioContext cleanly on first tap)
+document.addEventListener("click", (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest("button, .nav-btn, .pill, .week-cell") : null;
+  if (!btn || btn.disabled) return;
+  if (btn.dataset && btn.dataset.noUiTap) return;
+  window.SFX?.unlock();
+  window.SFX?.uiTap();
+}, { passive: true });
 
 bootGame();
 </script>

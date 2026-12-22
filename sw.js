@@ -1,7 +1,8 @@
-const CACHE_NAME = "card-shop-sim-v5.0";
+const CACHE_NAME = "card-shop-sim-v5.1";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
+  "./sfx.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",
@@ -17,6 +18,7 @@ const PRECACHE_URLS = [
 const NETWORK_FIRST_PATHS = [
   "/",
   "/index.html",
+  "/sfx.js",
   "/manifest.webmanifest",
   "/data/sets_index.json",
   "/data/chase_index.json",
