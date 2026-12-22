@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """
-Card Shop Sim v2.2 — Full Pokémon & MTG Catalog Builder (with MTG Draft & Combat Data)
+Card Shop Sim v5.1 — Full Pokémon & MTG Catalog Builder (with WebP Card Art + MTG Combat Data)
 Generates compact lazy-loaded JSON files in data/ for GitHub Pages.
-100% backward compatible with v2.0/v2.1 index.html (MTG play stats stored at index 6).
+100% backward compatible with v2.0–v5.0 index.html:
+- MTG rows: [num, name, rar, col, usd, foil_val, play_arr, optional img_ref]
+- Pokémon rows: [num, name, rar, type, price, optional rev_price_or_0, optional img_ref]
 Uses only Python stdlib (no pip installs required).
 """
+import argparse
 import datetime
 import gzip
 import hashlib
@@ -22,9 +25,14 @@ SETS_DIR = DATA_DIR / "sets"
 TODAY = datetime.date.today().isoformat()
 
 HEADERS = {
-    "User-Agent": "CardShopSimCatalogBuilder/2.2 (GitHubPages)",
+    "User-Agent": "CardShopSimCatalog/5.1",
     "Accept": "application/json",
 }
+
+SCRYFALL_THUMB_PREFIX = "https://cards.scryfall.io/thumb/"
+SCRYFALL_GRID_PREFIX = "https://cards.scryfall.io/grid/"
+TCGDEX_API_BASE = "https://api.tcgdex.net/v2/en"
+TCGDEX_ASSET_PREFIX = "https://assets.tcgdex.net/"
 
 # Skip specialty non-standard draft_innovation boxes (Jumpstart, Mystery, Game Night)
 MTG_SKIP_CODES = {
@@ -472,6 +480,42 @@ def parse_mtg_effect(cat: str, cmc: int, tline: str, oracle: str, ol: str, produ
     return ""
 
 
+def mtg_extract_image_ref(card: dict):
+    """
+    Extract Scryfall WebP image reference using ONLY image_uris.thumb (146x204 WebP)
+    and image_uris.grid (488x680 WebP), falling back to card_faces[0].image_uris
+    for double-faced cards. Never uses deprecated JPEG keys or PNG hotlinks.
+    Returns compact "sf:<rel>" when thumb and grid share the same path,
+    or [thumb_url, grid_url] if paths/hosts differ, or None if unavailable.
+    """
+    uris = card.get("image_uris") or {}
+    thumb = uris.get("thumb")
+    grid = uris.get("grid")
+    if not thumb and not grid:
+        faces = card.get("card_faces") or []
+        if faces and isinstance(faces[0], dict):
+            f_uris = faces[0].get("image_uris") or {}
+            thumb = f_uris.get("thumb")
+            grid = f_uris.get("grid")
+    if not thumb and not grid:
+        return None
+    if (
+        isinstance(thumb, str)
+        and isinstance(grid, str)
+        and thumb.startswith(SCRYFALL_THUMB_PREFIX)
+        and grid.startswith(SCRYFALL_GRID_PREFIX)
+    ):
+        t_rel = thumb[len(SCRYFALL_THUMB_PREFIX):]
+        g_rel = grid[len(SCRYFALL_GRID_PREFIX):]
+        if t_rel and t_rel == g_rel:
+            return "sf:" + t_rel
+    t_out = thumb or grid
+    g_out = grid or thumb
+    if isinstance(t_out, str) and isinstance(g_out, str):
+        return [t_out, g_out]
+    return None
+
+
 def build_mtg(tmp_dir: Path):
     print("Fetching Scryfall sets...")
     sets_resp = fetch_json("https://api.scryfall.com/sets")
@@ -547,8 +591,12 @@ def build_mtg(tmp_dir: Path):
         usd = round(max(0.10, usd), 2)
         foil_val = round(max(usd * 1.15, usd_f), 2) if (usd_f > 0 and not allowed[code].get("nonfoil_only")) else 0
         play_arr = mtg_extract_play_data(card)
-        # Index 0..5 match v2.0/v2.1 contract exactly; Index 6 adds MTG play stats for v2.2+ Draft Arena!
-        cards_by_set[code][cnum] = [cnum, card.get("name", "Unknown"), rar, col, usd, foil_val, play_arr]
+        # Index 0..6 match v2.2–v5.0 contract; optional Index 7 adds compact Scryfall WebP ref!
+        row = [cnum, card.get("name", "Unknown"), rar, col, usd, foil_val, play_arr]
+        img_ref = mtg_extract_image_ref(card)
+        if img_ref:
+            row.append(img_ref)
+        cards_by_set[code][cnum] = row
 
     print("Streaming Scryfall bulk file...")
     if is_gz:
@@ -724,7 +772,156 @@ def pk_organic_price(set_id: str, num: str, name: str, rar: str, era: str, year:
     return round(max(0.10, min(950.0, val)), 2)
 
 
+def norm_tcgdex_key(val: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", str(val or "").lower())
+
+
+def norm_pk_card_num(num: str) -> str:
+    s = str(num or "").strip().lower()
+    m = re.match(r"^([a-z]*)0*(\d+)(.*)$", s)
+    if m:
+        return f"{m.group(1)}{int(m.group(2))}{m.group(3)}"
+    return s
+
+
+def tcgdex_compact_image_ref(raw_image: str):
+    """
+    Convert a TCGdex card base image URL (e.g. 'https://assets.tcgdex.net/en/base/base1/4')
+    into compact 'td:<rel>' so the client appends '/low.webp' or '/high.webp'.
+    """
+    if not isinstance(raw_image, str):
+        return None
+    base = raw_image.strip().rstrip("/")
+    if not base:
+        return None
+    base = re.sub(r"/(?:low|high)\.(?:webp|png|jpg)$", "", base, flags=re.I)
+    if base.startswith(TCGDEX_ASSET_PREFIX):
+        rel = base[len(TCGDEX_ASSET_PREFIX):].strip("/")
+        return ("td:" + rel) if rel else None
+    if base.startswith("https://") or base.startswith("http://"):
+        return base
+    return None
+
+
+def fetch_tcgdex_lookup():
+    """
+    Fetch English set and card image mappings from TCGdex v2 API (2 lightweight requests).
+    Returns a lookup dict or empty structure if offline/unavailable.
+    """
+    lookup = {"sets_by_id": {}, "sets_by_name": {}, "cards_by_set": {}}
+    try:
+        print("Fetching TCGdex English sets & card image index...")
+        td_sets = fetch_json(f"{TCGDEX_API_BASE}/sets")
+        td_cards = fetch_json(f"{TCGDEX_API_BASE}/cards")
+    except Exception as exc:
+        print(f"Warning: TCGdex API unreachable ({exc}); Pokémon cards will use CSS fallback.")
+        return lookup
+
+    for s in td_sets or []:
+        sid = str(s.get("id") or "").strip()
+        if not sid:
+            continue
+        lookup["sets_by_id"][sid.lower()] = sid
+        nname = norm_tcgdex_key(s.get("name") or "")
+        if nname:
+            lookup["sets_by_name"].setdefault(nname, []).append(sid)
+
+    for c in td_cards or []:
+        img_ref = tcgdex_compact_image_ref(c.get("image") or "")
+        if not img_ref:
+            continue
+        cid = str(c.get("id") or "").strip()
+        local_id = str(c.get("localId") or "").strip()
+        cname = str(c.get("name") or "").strip()
+        td_sid = None
+        if "-" in cid:
+            cand = cid.rsplit("-", 1)[0]
+            td_sid = lookup["sets_by_id"].get(cand.lower(), cand)
+        elif img_ref.startswith("td:"):
+            parts = img_ref[3:].split("/")
+            if len(parts) >= 4:
+                td_sid = lookup["sets_by_id"].get(parts[2].lower(), parts[2])
+        if not td_sid:
+            continue
+        bucket = lookup["cards_by_set"].setdefault(td_sid, {"exact": {}, "norm": {}, "name": {}, "name_dups": set()})
+        if local_id:
+            bucket["exact"].setdefault(local_id, img_ref)
+            bucket["norm"].setdefault(norm_pk_card_num(local_id), img_ref)
+        nkey = norm_tcgdex_key(cname)
+        if nkey:
+            if nkey in bucket["name"]:
+                bucket["name_dups"].add(nkey)
+            else:
+                bucket["name"][nkey] = img_ref
+
+    print(f"Indexed {len(lookup['cards_by_set'])} TCGdex English sets.")
+    return lookup
+
+
+PK_TCGDEX_SET_ALIASES = {
+    "base6": "lc",
+    "ex1": "ex1",
+    "cel25": "cel25",
+    "cel25c": "cel25",
+    "zsv10pt5": "sv10.5b",
+    "rsv10pt5": "sv10.5w",
+}
+
+
+def resolve_tcgdex_set_id(raw_id: str, set_name: str, lookup: dict):
+    sets_by_id = lookup.get("sets_by_id") or {}
+    sets_by_name = lookup.get("sets_by_name") or {}
+    rid = str(raw_id or "").strip().lower()
+
+    candidates = [rid]
+    if rid in PK_TCGDEX_SET_ALIASES:
+        candidates.append(PK_TCGDEX_SET_ALIASES[rid])
+    if "pt" in rid:
+        candidates.append(rid.replace("pt", "."))
+    # Zero-pad single-digit set numbers (e.g. sv1 -> sv01, sv3pt5 -> sv03.5, me1 -> me01)
+    m_pad = re.match(r"^([a-z]+)(\d)(?:pt(\d+)|\.(\d+))?$", rid)
+    if m_pad:
+        pref, d1, dec1, dec2 = m_pad.groups()
+        dec = dec1 or dec2
+        candidates.append(f"{pref}0{d1}.{dec}" if dec else f"{pref}0{d1}")
+    # Special half-sets like swsh45 -> swsh4.5, sm35 -> sm3.5, sm115 -> sm11.5
+    m_half = re.match(r"^(sm|swsh|xy|bw|sv|me)(\d+)(5)$", rid)
+    if m_half:
+        pref, major, minor = m_half.groups()
+        candidates.append(f"{pref}{major}.{minor}")
+        if len(major) == 1:
+            candidates.append(f"{pref}0{major}.{minor}")
+
+    for cand in candidates:
+        if cand in sets_by_id:
+            return sets_by_id[cand]
+
+    nname = norm_tcgdex_key(set_name)
+    for nm in (nname, nname + "set" if nname == "base" else ""):
+        if nm and nm in sets_by_name and sets_by_name[nm]:
+            return sets_by_name[nm][0]
+    return None
+
+
+def lookup_tcgdex_card_image(td_sid: str, cnum: str, cname: str, lookup: dict):
+    if not td_sid:
+        return None
+    bucket = (lookup.get("cards_by_set") or {}).get(td_sid)
+    if not bucket:
+        return None
+    if cnum in bucket["exact"]:
+        return bucket["exact"][cnum]
+    nc = norm_pk_card_num(cnum)
+    if nc in bucket["norm"]:
+        return bucket["norm"][nc]
+    nk = norm_tcgdex_key(cname)
+    if nk and nk in bucket["name"] and nk not in bucket["name_dups"]:
+        return bucket["name"][nk]
+    return None
+
+
 def build_pokemon(tmp_dir: Path):
+    tcgdex_lookup = fetch_tcgdex_lookup()
     repo_dir = tmp_dir / "pokemon-tcg-data"
     print("Cloning PokemonTCG/pokemon-tcg-data...")
     subprocess.run(
@@ -740,6 +937,8 @@ def build_pokemon(tmp_dir: Path):
 
     set_entries = []
     chase_entries = []
+    mapped_imgs = 0
+    total_pk_cards = 0
 
     skip_name_terms = (
         "promo", "mcdonald", "trainer kit", "deck", "energy", "futsal",
@@ -776,6 +975,7 @@ def build_pokemon(tmp_dir: Path):
         year = int(rdate_raw[:4])
         era = pk_era(series, year)
         has_rev = (rdate_raw >= "2002-05-01") or (raw_id == "base6")
+        td_sid = resolve_tcgdex_set_id(raw_id, name, tcgdex_lookup)
 
         cards_out = []
         seen_nums = set()
@@ -799,6 +999,13 @@ def build_pokemon(tmp_dir: Path):
             if has_rev and rar in ("C", "U", "R", "H"):
                 rmult = 2.35 if rar == "C" else 2.05 if rar == "U" else 1.85 if rar == "R" else 1.65
                 entry.append(round(max(0.40, price * rmult), 2))
+            img_ref = lookup_tcgdex_card_image(td_sid, cnum, cname, tcgdex_lookup)
+            if img_ref:
+                if len(entry) == 5:
+                    entry.append(0)
+                entry.append(img_ref)
+                mapped_imgs += 1
+            total_pk_cards += 1
             cards_out.append(entry)
 
         cards_out.sort(key=lambda x: sort_num_key(x[0]))
@@ -834,13 +1041,123 @@ def build_pokemon(tmp_dir: Path):
             if c[4] >= 18.0:
                 chase_entries.append([sid, c[0], c[1], c[2], c[3], c[4]])
 
-    print(f"Built {len(set_entries)} Pokémon sets.")
+    print(f"Built {len(set_entries)} Pokémon sets ({mapped_imgs:,}/{total_pk_cards:,} cards mapped to TCGdex art).")
     return set_entries, chase_entries
 
 
+def run_sample_verification():
+    """Verify v5.1 image extraction, schema backward-compatibility, and existing data/sets/*.json files."""
+    assert HEADERS.get("User-Agent") == "CardShopSimCatalog/5.1", "Unexpected User-Agent"
+
+    # 1. Scryfall single-face WebP compact extraction (thumb + grid only)
+    sf_single = {
+        "image_uris": {
+            "small": "https://cards.scryfall.io/small/front/a/b/deprecated.jpg",
+            "png": "https://cards.scryfall.io/png/front/a/b/deprecated.png",
+            "thumb": "https://cards.scryfall.io/thumb/front/5/6/56ebc372-aabd-4174-a943-c7bf59e5028d.webp?1783945106",
+            "grid": "https://cards.scryfall.io/grid/front/5/6/56ebc372-aabd-4174-a943-c7bf59e5028d.webp?1783945106",
+        }
+    }
+    assert mtg_extract_image_ref(sf_single) == "sf:front/5/6/56ebc372-aabd-4174-a943-c7bf59e5028d.webp?1783945106"
+
+    # 2. Scryfall double-faced card fallback to card_faces[0].image_uris
+    sf_dfc = {
+        "card_faces": [
+            {
+                "image_uris": {
+                    "thumb": "https://cards.scryfall.io/thumb/front/1/2/dfc-front.webp?1",
+                    "grid": "https://cards.scryfall.io/grid/front/1/2/dfc-front.webp?1",
+                }
+            },
+            {
+                "image_uris": {
+                    "thumb": "https://cards.scryfall.io/thumb/back/1/2/dfc-back.webp?1",
+                    "grid": "https://cards.scryfall.io/grid/back/1/2/dfc-back.webp?1",
+                }
+            },
+        ]
+    }
+    assert mtg_extract_image_ref(sf_dfc) == "sf:front/1/2/dfc-front.webp?1"
+
+    # 3. Deprecated-only JPEG/PNG keys must NEVER be returned
+    sf_legacy_only = {
+        "image_uris": {
+            "small": "https://cards.scryfall.io/small/front/a/b/old.jpg",
+            "large": "https://cards.scryfall.io/large/front/a/b/old.jpg",
+            "border_crop": "https://cards.scryfall.io/border_crop/front/a/b/old.jpg",
+            "png": "https://cards.scryfall.io/png/front/a/b/old.png",
+        }
+    }
+    assert mtg_extract_image_ref(sf_legacy_only) is None
+
+    # 4. TCGdex compact encoding & set resolution
+    assert tcgdex_compact_image_ref("https://assets.tcgdex.net/en/base/base1/4") == "td:en/base/base1/4"
+    mock_td = {
+        "sets_by_id": {"base1": "base1", "sv03.5": "sv03.5", "lc": "lc", "swsh4.5": "swsh4.5"},
+        "sets_by_name": {"baseset": ["base1"], "scarletviolet151": ["sv03.5"]},
+        "cards_by_set": {
+            "base1": {
+                "exact": {"4": "td:en/base/base1/4"},
+                "norm": {"4": "td:en/base/base1/4"},
+                "name": {"charizard": "td:en/base/base1/4"},
+                "name_dups": set(),
+            }
+        },
+    }
+    assert resolve_tcgdex_set_id("base1", "Base", mock_td) == "base1"
+    assert resolve_tcgdex_set_id("sv3pt5", "151", mock_td) == "sv03.5"
+    assert resolve_tcgdex_set_id("base6", "Legendary Collection", mock_td) == "lc"
+    assert resolve_tcgdex_set_id("swsh45", "Shining Fates", mock_td) == "swsh4.5"
+    assert lookup_tcgdex_card_image("base1", "004", "Charizard", mock_td) == "td:en/base/base1/4"
+
+    # 5. Live API spot-check if outbound network is available (non-fatal if offline/sandboxed)
+    for label, url in (
+        ("Scryfall single", "https://api.scryfall.com/cards/blb/2"),
+        ("Scryfall DFC", "https://api.scryfall.com/cards/isd/51"),
+        ("TCGdex Base Set", f"{TCGDEX_API_BASE}/sets/base1"),
+    ):
+        try:
+            payload = fetch_json(url)
+            if label.startswith("Scryfall"):
+                ref = mtg_extract_image_ref(payload)
+                print(f"  [LIVE] {label}: {payload.get('name')} -> {ref}")
+            else:
+                cards = payload.get("cards") or []
+                sample_c = cards[3] if len(cards) > 3 else (cards[0] if cards else {})
+                ref = tcgdex_compact_image_ref(sample_c.get("image") or "")
+                print(f"  [LIVE] {label}: {sample_c.get('name')} -> {ref}")
+        except Exception as exc:
+            print(f"  [OFFLINE/SKIP] {label}: {exc}")
+
+    # 6. Validate all existing data/sets/*.json files load cleanly under v5.1 row parser
+    set_files = sorted(SETS_DIR.glob("*.json")) if SETS_DIR.exists() else []
+    total_rows = 0
+    for sf in set_files:
+        rows = json.loads(sf.read_text(encoding="utf-8"))
+        assert isinstance(rows, list), f"{sf.name} is not a JSON list"
+        for r in rows:
+            assert len(r) >= 5, f"Row too short in {sf.name}: {r}"
+            _play = r[6] if (len(r) > 6 and isinstance(r[6], list)) else None
+            _img = r[7] if len(r) > 7 else (r[6] if (len(r) > 6 and isinstance(r[6], str)) else None)
+            if sf.name.startswith("mtg_"):
+                assert _play is None or isinstance(_play, list)
+            else:
+                assert _play is None
+            assert _img is None or isinstance(_img, (str, list))
+            total_rows += 1
+    print(f"SAMPLE OK! Schema assertions passed + {len(set_files)} existing set JSONs ({total_rows:,} rows) validated cleanly.")
+
+
 def main():
-    if DATA_DIR.exists():
-        shutil.rmtree(DATA_DIR)
+    parser = argparse.ArgumentParser(description="Build Card Shop Sim Pokémon & MTG JSON catalog")
+    parser.add_argument("--sample", action="store_true", help="Verify image mapping schema and existing data/sets/*.json without rebuilding data/")
+    args = parser.parse_args()
+    if args.sample:
+        run_sample_verification()
+        return
+
+    if SETS_DIR.exists():
+        shutil.rmtree(SETS_DIR)
     SETS_DIR.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -855,6 +1172,7 @@ def main():
     index_payload = {
         "catalogSchema": 2,
         "mtgPlayStats": True,
+        "cardArt": True,
         "builtAt": TODAY,
         "totalSets": len(all_sets),
         "totalCards": total_cards,
@@ -868,8 +1186,8 @@ def main():
         json.dump(all_chases, f, separators=(",", ":"), ensure_ascii=False)
 
     print(
-        f"DONE! Schema v2 | {len(all_sets)} total sets ({len(pk_sets)} Pokémon, {len(mtg_sets)} MTG), "
-        f"{total_cards:,} cards (MTG Draft & Combat stats ready)."
+        f"DONE! Schema v2 (v5.1 art) | {len(all_sets)} total sets ({len(pk_sets)} Pokémon, {len(mtg_sets)} MTG), "
+        f"{total_cards:,} cards (WebP card art + MTG Draft & Combat stats ready)."
     )
 
 
