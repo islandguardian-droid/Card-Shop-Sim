@@ -1,4 +1,6 @@
-const CACHE_NAME = "card-shop-sim-v5.1";
+const CACHE_NAME = "card-shop-sim-v5.1.1";
+const ART_CACHE_NAME = "card-shop-sim-art-v1";
+const ART_CACHE_MAX = 150;
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -37,7 +39,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key.startsWith("card-shop-sim-") && key !== CACHE_NAME)
+          .filter((key) => key.startsWith("card-shop-sim-") && key !== CACHE_NAME && key !== ART_CACHE_NAME)
           .map((key) => caches.delete(key))
       )
     ).then(() => self.clients.claim())
@@ -49,6 +51,18 @@ self.addEventListener("message", (event) => {
     self.skipWaiting();
   }
 });
+
+function isCardArtRequest(url) {
+  const h = url.hostname.toLowerCase();
+  return h.endsWith(".scryfall.io") || h === "assets.tcgdex.net";
+}
+
+async function trimArtCache(cache, maxEntries) {
+  const keys = await cache.keys();
+  if (keys.length <= maxEntries) return;
+  const excess = keys.slice(0, keys.length - maxEntries);
+  await Promise.all(excess.map((req) => cache.delete(req)));
+}
 
 function isNetworkFirstRequest(request, url) {
   if (request.mode === "navigate") return true;
@@ -66,6 +80,41 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
+
+  if (isCardArtRequest(url)) {
+    event.respondWith(
+      caches.open(ART_CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(request);
+        if (cached) {
+          // Refresh recency in background so the cap retains the ~150 most recently viewed cards
+          const touchCopy = cached.clone();
+          event.waitUntil(
+            cache.delete(request)
+              .then(() => cache.put(request, touchCopy))
+              .then(() => trimArtCache(cache, ART_CACHE_MAX))
+              .catch(() => {})
+          );
+          return cached;
+        }
+        try {
+          const response = await fetch(request);
+          if (response && (response.ok || response.type === "opaque")) {
+            const copy = response.clone();
+            event.waitUntil(
+              cache.put(request, copy)
+                .then(() => trimArtCache(cache, ART_CACHE_MAX))
+                .catch(() => {})
+            );
+          }
+          return response;
+        } catch (err) {
+          return Response.error();
+        }
+      })
+    );
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
 
   if (isNetworkFirstRequest(request, url)) {
