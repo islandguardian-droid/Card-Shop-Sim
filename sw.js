@@ -1,5 +1,5 @@
-const CACHE_NAME = "card-shop-sim-v5.1.1";
-const ART_CACHE_NAME = "card-shop-sim-art-v1";
+const CACHE_NAME = "card-shop-sim-v5.1.2";
+const ART_CACHE_NAME = "card-shop-sim-art-v2";
 const ART_CACHE_MAX = 150;
 const PRECACHE_URLS = [
   "./",
@@ -54,7 +54,7 @@ self.addEventListener("message", (event) => {
 
 function isCardArtRequest(url) {
   const h = url.hostname.toLowerCase();
-  return h.endsWith(".scryfall.io") || h === "assets.tcgdex.net";
+  return h === "cards.scryfall.io" || h.endsWith(".scryfall.io") || h === "assets.tcgdex.net";
 }
 
 async function trimArtCache(cache, maxEntries) {
@@ -68,12 +68,13 @@ function isNetworkFirstRequest(request, url) {
   if (request.mode === "navigate") return true;
   const p = url.pathname;
   if (p.endsWith("/")) return true;
+  if (p.includes("/data/sets/")) return true;
   return NETWORK_FIRST_PATHS.some((suffix) => p.endsWith(suffix));
 }
 
 function isCacheFirstRequest(url) {
   const p = url.pathname;
-  return p.includes("/data/sets/") || p.includes("/icons/");
+  return p.includes("/icons/");
 }
 
 self.addEventListener("fetch", (event) => {
@@ -84,13 +85,14 @@ self.addEventListener("fetch", (event) => {
   if (isCardArtRequest(url)) {
     event.respondWith(
       caches.open(ART_CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(request);
+        const cacheKey = request.url;
+        const cached = await cache.match(cacheKey);
         if (cached) {
           // Refresh recency in background so the cap retains the ~150 most recently viewed cards
           const touchCopy = cached.clone();
           event.waitUntil(
-            cache.delete(request)
-              .then(() => cache.put(request, touchCopy))
+            cache.delete(cacheKey)
+              .then(() => cache.put(cacheKey, touchCopy))
               .then(() => trimArtCache(cache, ART_CACHE_MAX))
               .catch(() => {})
           );
@@ -101,7 +103,7 @@ self.addEventListener("fetch", (event) => {
           if (response && (response.ok || response.type === "opaque")) {
             const copy = response.clone();
             event.waitUntil(
-              cache.put(request, copy)
+              cache.put(cacheKey, copy)
                 .then(() => trimArtCache(cache, ART_CACHE_MAX))
                 .catch(() => {})
             );
@@ -110,7 +112,7 @@ self.addEventListener("fetch", (event) => {
         } catch (err) {
           return Response.error();
         }
-      })
+      }).catch(() => fetch(request).catch(() => Response.error()))
     );
     return;
   }
