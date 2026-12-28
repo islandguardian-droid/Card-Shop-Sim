@@ -1225,6 +1225,248 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16), 0 8px 20px rgba(0, 0, 0, 0.36);
 }
 
+/* =====================================================================
+ * v5.2 TABLETOP BOX & RULEBOOK COVER ART + 3D OFFLINE SILHOUETTES + BGG CREDIT
+ * ===================================================================== */
+.tt-cover {
+  --tt-acc: #d97706;
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  user-select: none;
+  color: #fff;
+  background: linear-gradient(148deg, var(--tt-acc), color-mix(in srgb, var(--tt-acc) 44%, #101014));
+}
+
+/* Board Game: subtle 3D cardboard game-box silhouette */
+.tt-cover.is-bg {
+  width: 48px;
+  height: 54px;
+  border-radius: 7px 6px 6px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset -3px 0 6px rgba(0, 0, 0, 0.28),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.26),
+    3px 3px 0 color-mix(in srgb, var(--tt-acc) 40%, #0d0d10),
+    0 5px 12px rgba(0, 0, 0, 0.34);
+  margin-right: 3px;
+}
+.tt-cover.is-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.20) 0%, transparent 42%, rgba(0, 0, 0, 0.22) 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+.tt-cover.is-bg::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+  z-index: 3;
+}
+.tt-cover.is-bg.tt-xs { width: 32px; height: 36px; border-radius: 5px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 2px 2px 0 color-mix(in srgb, var(--tt-acc) 40%, #0d0d10), 0 2px 6px rgba(0,0,0,0.28); }
+.tt-cover.is-bg.tt-sm { width: 40px; height: 44px; border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 2.5px 2.5px 0 color-mix(in srgb, var(--tt-acc) 40%, #0d0d10), 0 3px 8px rgba(0,0,0,0.30); }
+.tt-cover.is-bg.tt-lg { width: 64px; height: 72px; border-radius: 8px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 4px 4px 0 color-mix(in srgb, var(--tt-acc) 40%, #0d0d10), 0 8px 18px rgba(0,0,0,0.40); }
+
+/* TTRPG: portrait hardcover RPG tome silhouette (spine shadow + foil-style accent trim) */
+.tt-cover.is-rpg {
+  width: 42px;
+  height: 58px;
+  border-radius: 3px 7px 7px 3px;
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  box-shadow:
+    inset 7px 0 7px -3px rgba(0, 0, 0, 0.56),
+    inset 1px 0 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 0 2px rgba(251, 191, 36, 0.14),
+    2px 2px 0 rgba(235, 224, 198, 0.78),
+    4px 3px 0 color-mix(in srgb, var(--tt-acc) 36%, #0b0b0e),
+    0 5px 12px rgba(0, 0, 0, 0.36);
+  margin-right: 4px;
+}
+.tt-cover.is-rpg::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 7px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.48), rgba(255, 255, 255, 0.16) 55%, rgba(0, 0, 0, 0.36) 100%);
+  border-right: 1px solid rgba(0, 0, 0, 0.42);
+  pointer-events: none;
+  z-index: 3;
+}
+.tt-cover.is-rpg::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 9px;
+  right: 3px;
+  border-radius: 1px 4px 4px 1px;
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  pointer-events: none;
+  z-index: 3;
+}
+.tt-cover.is-rpg.tt-xs { width: 28px; height: 38px; border-radius: 2px 5px 5px 2px; box-shadow: inset 5px 0 5px -2px rgba(0,0,0,0.52), 1.5px 1.5px 0 rgba(235,224,198,0.75), 3px 2px 0 color-mix(in srgb, var(--tt-acc) 36%, #0b0b0e); }
+.tt-cover.is-rpg.tt-xs::before { width: 5px; }
+.tt-cover.is-rpg.tt-xs::after { left: 6px; top: 2px; bottom: 2px; right: 2px; }
+.tt-cover.is-rpg.tt-sm { width: 35px; height: 48px; border-radius: 2.5px 6px 6px 2.5px; }
+.tt-cover.is-rpg.tt-sm::before { width: 6px; }
+.tt-cover.is-rpg.tt-sm::after { left: 7px; }
+.tt-cover.is-rpg.tt-lg { width: 56px; height: 78px; border-radius: 4px 8px 8px 4px; box-shadow: inset 9px 0 9px -3px rgba(0,0,0,0.58), 2.5px 2.5px 0 rgba(235,224,198,0.82), 5px 4px 0 color-mix(in srgb, var(--tt-acc) 36%, #0b0b0e), 0 8px 18px rgba(0,0,0,0.42); }
+.tt-cover.is-rpg.tt-lg::before { width: 9px; }
+.tt-cover.is-rpg.tt-lg::after { left: 11px; top: 4px; bottom: 4px; right: 4px; }
+
+.tt-cover .tt-fallback {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 4px 4px;
+  text-align: center;
+  transition: opacity 160ms var(--ease);
+}
+.tt-cover.is-rpg .tt-fallback { padding-left: 8px; }
+.tt-cover.tt-xs .tt-fallback { padding: 3px 2px; justify-content: center; }
+.tt-cover.is-rpg.tt-xs .tt-fallback { padding-left: 5px; }
+.tt-cover .tt-yr {
+  font-size: 8px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  padding: 1.5px 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.36);
+  color: rgba(255, 255, 255, 0.94);
+}
+.tt-cover.tt-lg .tt-yr { font-size: 9.5px; padding: 2px 5px; }
+.tt-cover .tt-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.95;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+.tt-cover .tt-genre {
+  font-size: 7px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+.tt-cover.tt-lg .tt-genre { font-size: 8px; }
+.tt-cover .tt-award-pip {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 4;
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #fde047, #d97706);
+  color: #1c1917;
+  font-size: 8px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.50);
+  pointer-events: none;
+}
+.tt-cover.tt-xs .tt-award-pip { width: 10px; height: 10px; font-size: 6.5px; top: 1px; right: 1px; }
+.tt-cover .card-art-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 180ms var(--ease);
+  z-index: 2;
+  pointer-events: none;
+}
+.tt-cover.art-loaded .card-art-img { opacity: 1; }
+.tt-cover.art-loaded .tt-fallback { opacity: 0; }
+.tt-cover.art-loaded::after { opacity: 0.42; }
+
+/* Mandatory official "Powered by BGG" logo badge + subtle RPGGeek credit */
+.bgg-credit-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.bgg-credit-bar.manage-inline {
+  align-items: flex-start;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.bgg-credit-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+.bgg-credit-bar.manage-inline .bgg-credit-row {
+  justify-content: flex-start;
+}
+.bgg-credit-badge {
+  background: #181818;
+  border-radius: 8px;
+  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  text-decoration: none;
+  transition: opacity 150ms var(--ease), transform 150ms var(--ease);
+}
+.bgg-credit-badge:hover { opacity: 0.92; }
+.bgg-credit-badge:active { transform: scale(0.97); }
+.bgg-credit-badge img {
+  height: 22px;
+  width: auto;
+  display: block;
+}
+.rpgg-credit-link {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--border);
+  padding-bottom: 1px;
+  transition: color 150ms var(--ease);
+}
+.rpgg-credit-link:hover { color: var(--ink); }
+
 /* Touch-Reactive 3D Foil & Slab Tilt */
 .tilt-surface {
   --rx: 0deg;
@@ -3333,7 +3575,8 @@ const PWA = {
 
 PWA.init();
 
-const APP_VERSION = "v5.1";
+const APP_VERSION = "v5.2";
+// v5.2: Tabletop Box & Rulebook Cover Art (BGG & RPGGeek XML API2), 3D Cardboard Box & Hardcover RPG Tome Offline Fallbacks, Mandatory Official Powered by BGG Badge, & Rolling Tabletop Art Cache
 // v5.1: Living Storefront Grid Animations (BFS Shoppers, Floating Cash, Café Steam, Stocker Dash), Procedural Web Audio SFX + Android Haptics, Real WebP Card Art (Scryfall & TCGdex) + Offline Fallback, Touch-Reactive 3D Foil/Slab Tilt & Rolling Art Cache
 // v5.0: Modern Mobile-First UI/UX Overhaul (All 3 Themes), Custom SVG Icon & Top-Down Fixture System, Seamless Polyomino Floorplan Grid, & Offline-Capable GitHub Pages PWA
 const SAVE_KEY = "card_shop_sim_v2";
@@ -5028,6 +5271,9 @@ function mergeExternalTabletopData(gameKey, payload) {
     if (!id || seenIds.has(id) || isExcludedRedundantTcg(gameKey, id, nm)) return;
     seenIds.add(id);
     const dt = String(r[3] || "1999-01-01");
+    const rawImg = (r.length > 13 && typeof r[13] === "string" && r[13].trim())
+      ? r[13].trim()
+      : null;
     unpacked.push({
       id,
       game: gameKey,
@@ -5043,7 +5289,8 @@ function mergeExternalTabletopData(gameKey, payload) {
       accent: String(r[9] || (gameKey === "bg" ? "#d97706" : "#7c3aed")),
       scarcity: Number(r[10]) || 0,
       award: Number(r[11]) || 0,
-      size: Number(r[12]) || (gameKey === "bg" ? 3 : 2)
+      size: Number(r[12]) || (gameKey === "bg" ? 3 : 2),
+      img: rawImg
     });
   });
   // Preserve any built-in fallback IDs that might already exist in a player's save file
@@ -5169,6 +5416,7 @@ async function ensureSetLoaded(setId) {
 const SCRYFALL_THUMB_BASE = "https://cards.scryfall.io/thumb/";
 const SCRYFALL_GRID_BASE = "https://cards.scryfall.io/grid/";
 const TCGDEX_ASSET_BASE = "https://assets.tcgdex.net/";
+const GEEKDO_IMG_BASE = "https://cf.geekdo-images.com/";
 const CUBE_SET_ALIAS = { nms: "nem" };
 const CARD_ART_FAILED = new Set();
 const CUBE_IMG_CACHE = {};
@@ -5225,7 +5473,10 @@ function getCardArtUrl(card, size = "thumb") {
   if (Array.isArray(ref)) {
     url = isThumb ? (ref[0] || ref[1] || null) : (ref[1] || ref[0] || null);
   } else if (typeof ref === "string") {
-    if (ref.startsWith("sf:")) {
+    if (ref.startsWith("gk:")) {
+      const gkPath = ref.slice(3).replace(/^\/+/, "");
+      url = gkPath ? (GEEKDO_IMG_BASE + gkPath) : null;
+    } else if (ref.startsWith("sf:")) {
       const sfPath = ref.slice(3).replace(/^\/+/, "");
       const primary = (isThumb ? SCRYFALL_THUMB_BASE : SCRYFALL_GRID_BASE) + sfPath;
       url = (isThumb && CARD_ART_FAILED.has(primary)) ? (SCRYFALL_GRID_BASE + sfPath) : primary;
@@ -5243,9 +5494,61 @@ function getCardArtUrl(card, size = "thumb") {
   return url;
 }
 
+function getTabletopArtUrl(item) {
+  if (!item || (item.game !== "bg" && item.game !== "rpg")) return null;
+  return getCardArtUrl(item, "thumb");
+}
+
+function shortTabletopGenreLabel(genre) {
+  const g = String(genre || "").trim();
+  if (!g) return "";
+  const first = g.split(/[&/·]/)[0].trim();
+  return first.length > 9 ? first.slice(0, 8) + "…" : first;
+}
+
+function renderTabletopCoverHtml(item, opts = {}) {
+  if (!item) return "";
+  const isBg = item.game === "bg";
+  const sz = opts.size || "md";
+  const szCls = sz === "xs" ? " tt-xs" : sz === "sm" ? " tt-sm" : sz === "lg" ? " tt-lg" : "";
+  const extraCls = opts.cls ? " " + opts.cls : "";
+  const acc = item.accent || (isBg ? "#d97706" : "#7c3aed");
+  const url = getTabletopArtUrl(item);
+  const icoSize = sz === "xs" ? "ico-xs" : sz === "lg" ? "ico-md" : "ico-sm";
+  const yr = item.year || (item.date ? String(item.date).slice(0, 4) : "");
+  const gShort = shortTabletopGenreLabel(item.genre);
+  const alt = esc(item.name || (isBg ? "Board game cover" : "TTRPG cover"));
+  const titleAttr = ` title="${esc(`${item.name || ""}${yr ? ` (${yr})` : ""}${item.genre ? ` · ${item.genre}` : ""}`)}"`;
+  return `
+    <div class="tt-cover ${isBg ? "is-bg" : "is-rpg"}${szCls}${extraCls}" style="--tt-acc:${esc(acc)};"${titleAttr}>
+      ${item.award ? `<span class="tt-award-pip" aria-label="Award Winner">★</span>` : ""}
+      <div class="tt-fallback">
+        ${sz !== "xs" && yr ? `<span class="tt-yr">${esc(yr)}</span>` : ""}
+        <span class="tt-ico">${uiIcon(isBg ? "meeple" : "tome", icoSize)}</span>
+        ${sz !== "xs" && gShort ? `<span class="tt-genre">${esc(gShort)}</span>` : ""}
+      </div>
+      ${url ? `<img class="card-art-img" src="${esc(url)}" data-art-url="${esc(url)}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="onCardArtLoad(this)" onerror="onCardArtError(this)">` : ""}
+    </div>
+  `;
+}
+
+function renderBggCreditBarHtml(placement = "start") {
+  const inlineCls = placement === "manage" ? " manage-inline" : "";
+  return `
+    <div class="bgg-credit-bar${inlineCls}">
+      <div class="bgg-credit-row">
+        <a class="bgg-credit-badge" href="https://boardgamegeek.com" target="_blank" rel="noopener noreferrer" aria-label="Powered by BoardGameGeek">
+          <img src="./icons/powered-by-bgg-reversed-rgb.svg" alt="Powered by BGG" width="99" height="22" decoding="async">
+        </a>
+        <a class="rpgg-credit-link" href="https://rpggeek.com" target="_blank" rel="noopener noreferrer">TTRPG data &amp; covers via RPGGeek</a>
+      </div>
+    </div>
+  `;
+}
+
 function onCardArtLoad(imgEl) {
   if (!imgEl) return;
-  const stage = imgEl.closest(".card-art-stage, .card-thumb-wrap");
+  const stage = imgEl.closest(".card-art-stage, .card-thumb-wrap, .tt-cover");
   if (stage) {
     stage.classList.remove("art-fallback-only");
     stage.classList.add("art-loaded");
@@ -5272,7 +5575,7 @@ function onCardArtError(imgEl) {
     }
   }
   if (bad) CARD_ART_FAILED.add(bad);
-  const stage = imgEl.closest(".card-art-stage, .card-thumb-wrap");
+  const stage = imgEl.closest(".card-art-stage, .card-thumb-wrap, .tt-cover");
   if (stage) {
     stage.classList.remove("art-loaded");
     if (stage.classList.contains("card-art-stage")) {
@@ -5348,7 +5651,7 @@ function toggleCardArtSetting() {
   if (S.settings.cardArt) CARD_ART_FAILED.clear();
   saveState();
   renderMain();
-  showToast(S.settings.cardArt ? "🖼️ Card Art (WebP) enabled!" : "🎨 Classic CSS Card Frames enabled!");
+  showToast(S.settings.cardArt ? "🖼️ Card & Tabletop Art enabled!" : "🎨 Classic 3D CSS Frames enabled!");
 }
 
 const CARD_TILT = {
@@ -8604,7 +8907,8 @@ function renderShelfDrawerModal() {
           const isPicking = pickIdx === idx;
           return `
             <div class="slot-card ${isOut ? "pinned-out" : sl.sku ? "filled" : ""}">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                ${(parsed?.flgs && (parsed.game === "bg" || parsed.game === "rpg")) ? renderTabletopCoverHtml(parsed.flgs, { size: "sm" }) : ""}
                 <div style="min-width:0;flex:1;">
                   <div style="font-weight:800;font-size:12.5px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                     <span class="badge">Slot ${idx + 1}</span>
@@ -8651,6 +8955,7 @@ function renderShelfDrawerModal() {
                       const sMax = getSlotMaxQtyForSku(def, opt.sku);
                       return `
                         <div class="list-row" style="padding:5px 0;">
+                          ${(opt.parsed?.flgs && (opt.parsed.game === "bg" || opt.parsed.game === "rpg")) ? renderTabletopCoverHtml(opt.parsed.flgs, { size: "xs" }) : ""}
                           <div class="list-left">
                             <div style="font-weight:700;font-size:12px;">${getSkuIcon(opt.sku)} ${esc(opt.parsed.name)} <span class="size-pill">Fits up to ${sMax} here</span>${(opt.parsed.flgs?.genre && (opt.parsed.game === "bg" || opt.parsed.game === "rpg")) ? ` <span class="theme-pill">${getThemeMeta(opt.parsed.flgs.genre).icon} ${esc(opt.parsed.flgs.genre)}</span>` : ""}</div>
                             <div class="list-meta">Backroom: <b>${opt.qty}</b> · Mkt ${fmtMoney(getItemLivePrice(opt.sku, false))}</div>
@@ -14620,6 +14925,7 @@ function buildTabletopBuyBackPrompt(gameKey) {
     opts.push({ label: "🤝 Give Honest Appraisal & Pass (+16 Rep)", cash: 0, rep: 16, msg: `${cust} loved your honest appraisal and told their game group!` });
     return {
       kind: "buyback",
+      previewSku: sku,
       badge: wantOop ? "🏺 OOP Buy-Back Day" : "📦 Buy-Back Day",
       title: `📦 Used ${isBg ? "Game" : "Book"} Trade-In · ✨ Like New`,
       body: `${cust} brings in a crisp, unpunched copy of ${pick.name} (${pick.year}${wantOop ? " · OOP Vintage!" : ""}) worth ~${fmtMoney(mkt)}!`,
@@ -14644,6 +14950,7 @@ function buildTabletopBuyBackPrompt(gameKey) {
     ];
     return {
       kind: "buyback",
+      previewSku: sku,
       badge: wantOop ? "🏺 OOP Buy-Back Day" : "📦 Buy-Back Day",
       title: `📦 Used ${isBg ? "Game" : "Book"} Trade-In · 🧰 Gently Played`,
       body: `${cust} offers a gently played copy of ${pick.name} (${pick.year}${wantOop ? " · OOP!" : ""}) with a scuffed box corner (mint value ~${fmtMoney(mkt)}).`,
@@ -14951,6 +15258,7 @@ function openShelfPitchPicker() {
             const tm = getThemeMeta(item.genre);
             return `
               <div class="list-row" style="padding:8px 0;">
+                ${(item.parsed?.flgs && (item.parsed.game === "bg" || item.parsed.game === "rpg")) ? renderTabletopCoverHtml(item.parsed.flgs, { size: "sm" }) : ""}
                 <div class="list-left">
                   <div style="font-weight:800;font-size:13px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
                     <span>${getSkuIcon(item.sku)} ${esc(item.parsed.name)}</span>
@@ -17037,9 +17345,7 @@ function renderMoversBlock() {
       return `
         <div class="mover-chip" onclick="jumpToFlgsOrder('${sku}')">
           <div class="rail-art-row">
-            <div class="art-sq sm" style="background:linear-gradient(135deg, ${item.accent || 'var(--accent2)'}, color-mix(in srgb, ${item.accent || 'var(--accent2)'} 42%, #121212));color:#fff;">
-              ${uiIcon(isBg ? "meeple" : "tome", "ico-sm")}
-            </div>
+            ${renderTabletopCoverHtml(item, { size: "sm" })}
             <span class="trend-up">${hot.isTrending ? `▲+${Math.round((hot.priceMult-1)*100)}%` : `${uiIcon("flame", "ico-xs")} ${hot.score}`}</span>
           </div>
           <div style="font-size:13px;font-weight:800;letter-spacing:-0.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(item.short)}</div>
@@ -17527,20 +17833,26 @@ function viewPromoteTab() {
         </div>
       ` : ""}
 
-      ${draw.rp ? `
-        <div class="callout-strip accent" style="margin-bottom:10px;">
-          <div style="font-weight:800;font-size:13px;color:var(--accent);">
-            ${uiIcon(draw.rp.kind === "prerelease" ? "ticket" : "gift", "ico-xs")} ${esc(draw.rp.setName)} ${draw.rp.kind === "prerelease" ? "Pre-Release Event" : draw.rp.kind === "tt_launch" ? "Launch Party" : "Release Event"} Booked Today
-          </div>
-          <div class="list-meta" style="margin-top:2px;">
-            ${draw.rp.kind === "prerelease"
-              ? "Play Table kit fees +65% & Kit payouts · +45% crowd · 2 Early Preview Packs delivered & Early Distributor access unlocked!"
-              : draw.rp.kind === "tt_launch"
-              ? `+55% crowd · 2.25× demand on ${esc(draw.rp.setShort)} & +35% ${esc(draw.rp.genre || "tabletop")} draw · +35% Play Tables!`
-              : "+55% crowd · 2.25× featured set demand on shelves · +35% Play Tables!"}
+      ${draw.rp ? (() => {
+        const rpTtItem = draw.rp.kind === "tt_launch" ? FLGS_BY_SKU[draw.rp.sku] : null;
+        return `
+        <div class="callout-strip accent" style="margin-bottom:10px;${rpTtItem ? "display:flex;align-items:center;gap:10px;" : ""}">
+          ${rpTtItem ? renderTabletopCoverHtml(rpTtItem, { size: "sm" }) : ""}
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:800;font-size:13px;color:var(--accent);">
+              ${uiIcon(draw.rp.kind === "prerelease" ? "ticket" : "gift", "ico-xs")} ${esc(draw.rp.setName)} ${draw.rp.kind === "prerelease" ? "Pre-Release Event" : draw.rp.kind === "tt_launch" ? "Launch Party" : "Release Event"} Booked Today
+            </div>
+            <div class="list-meta" style="margin-top:2px;">
+              ${draw.rp.kind === "prerelease"
+                ? "Play Table kit fees +65% & Kit payouts · +45% crowd · 2 Early Preview Packs delivered & Early Distributor access unlocked!"
+                : draw.rp.kind === "tt_launch"
+                ? `+55% crowd · 2.25× demand on ${esc(draw.rp.setShort)} & +35% ${esc(draw.rp.genre || "tabletop")} draw · +35% Play Tables!`
+                : "+55% crowd · 2.25× featured set demand on shelves · +35% Play Tables!"}
+            </div>
           </div>
         </div>
-      ` : ""}
+        `;
+      })() : ""}
 
       ${cal.prereleases.length ? `
         <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent2);margin-bottom:4px;">${uiIcon("ticket", "ico-xs")} Pre-Release Window Open (≤${cal.preWin}d)</div>
@@ -17574,6 +17886,7 @@ function viewPromoteTab() {
             const canBook = !e.hosted && !draw.rp && rep2Ok && S.phase === "morning" && S.cash >= ttFee;
             return `
               <div class="list-row" style="padding:6px 0;">
+                ${renderTabletopCoverHtml(x, { size: "sm" })}
                 <div class="list-left">
                   <div class="list-name" style="font-size:13px;">${x.game === "bg" ? "🎲" : "📖"} ${esc(x.name)} ${e.hosted ? `<span class="badge green">✅ Hosted</span>` : e.daysSince <= 7 ? `<span class="badge green">NEW!</span>` : ""}</div>
                   <div class="list-meta">${e.sandboxFallback ? "Sandbox Tabletop Spotlight" : `Launched ${formatPrettyDate(x.date, true)} · <b>${e.daysLeft}d left</b>`} · 2.25× title &amp; +35% ${esc(x.genre)}!</div>
@@ -17613,6 +17926,7 @@ function viewPromoteTab() {
           const x = u.item;
           return `
             <div class="list-row" style="padding:5px 0;">
+              ${renderTabletopCoverHtml(x, { size: "xs" })}
               <div class="list-left">
                 <div style="font-weight:800;font-size:12.5px;">${x.game === "bg" ? "🎲" : "📖"} ${esc(x.name)} <span class="badge">${esc(x.genre)}</span></div>
                 <div class="list-meta">Launches <b>${formatPrettyDate(x.date, true)}</b> (${fmtDaysCountdown(u.daysUntil)}) · 🎉 Launch Party opens on release day!</div>
@@ -17758,6 +18072,7 @@ function viewMetaTab() {
             : `<span class="badge ${hot.reason.includes("Launch") ? "green" : ""}">${hot.reason}</span>`;
           return `
             <div class="list-row" style="padding:7px 0;">
+              ${renderTabletopCoverHtml(item, { size: "md" })}
               <div class="list-left">
                 <div class="list-name" style="font-size:13px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                   <span class="badge ${idx < 3 ? "amber" : ""}">#${idx + 1} · 🔥 ${hot.score}</span>
@@ -18136,22 +18451,36 @@ function viewShopFloor() {
     </div>
   ` : "");
 
+  const promptFlgs = (() => {
+    const pSku = S.dailyPrompt?.previewSku || S.dailyPrompt?.opts?.find(o => o.rewardSku || o.rewardVaultSku)?.rewardSku || S.dailyPrompt?.opts?.find(o => o.rewardVaultSku)?.rewardVaultSku;
+    const parsed = pSku ? parseSku(pSku) : null;
+    return (parsed?.flgs && (parsed.game === "bg" || parsed.game === "rpg")) ? parsed.flgs : null;
+  })();
   const promptHtml = S.dailyPrompt ? `
     <div class="callout-strip amber">
       <div class="card-hd" style="margin-bottom:6px;">
         <div class="card-title" style="font-size:14.5px;">${uiIcon("megaphone", "ico-sm")} ${esc(S.dailyPrompt.title)}</div>
         <span class="badge amber">${esc(S.dailyPrompt.badge || "Walk-In")}${UI.promptAutoPaused ? " · Paused" : ""}</span>
       </div>
-      <div style="font-size:12.5px;margin-bottom:11px;line-height:1.42;color:var(--muted);">${esc(S.dailyPrompt.body)}</div>
+      <div style="${promptFlgs ? "display:flex;align-items:center;gap:12px;margin-bottom:11px;" : "margin-bottom:11px;"}">
+        ${promptFlgs ? renderTabletopCoverHtml(promptFlgs, { size: "lg" }) : ""}
+        <div style="font-size:12.5px;line-height:1.42;color:var(--muted);flex:1;min-width:0;">${esc(S.dailyPrompt.body)}</div>
+      </div>
       <div style="display:flex;flex-direction:column;gap:7px;">
         ${S.dailyPrompt.opts.map((o,i) => `<button class="btn sm ${i===0?'primary':''}" ${tStep === 4 ? 'data-tut="allow"' : ""} onclick="resolveDailyPrompt(${i})">${esc(o.label)}</button>`).join("")}
       </div>
     </div>
   ` : "";
 
+  const demoFlgs = (S.featuredDemo && S.featuredDemo.day === S.day && S.featuredDemo.sku)
+    ? (parseSku(S.featuredDemo.sku)?.flgs || null)
+    : null;
   const demoBannerHtml = (S.featuredDemo && S.featuredDemo.day === S.day) ? `
     <div class="callout-strip accent" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-      <div style="font-weight:800;font-size:12.5px;color:var(--accent);">${uiIcon("meeple", "ico-xs")} Featured Demo: ${esc(S.featuredDemo.name)}</div>
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        ${(demoFlgs && (demoFlgs.game === "bg" || demoFlgs.game === "rpg")) ? renderTabletopCoverHtml(demoFlgs, { size: "xs" }) : ""}
+        <div style="font-weight:800;font-size:12.5px;color:var(--accent);">${uiIcon(S.featuredDemo.game === "rpg" ? "tome" : "meeple", "ico-xs")} Featured Demo: ${esc(S.featuredDemo.name)}</div>
+      </div>
       <span class="badge green">2.2× Title · +20% Tables</span>
     </div>
   ` : "";
@@ -18577,9 +18906,11 @@ function viewDistributor() {
           return `
             <div class="set-card-row" style="${canOrder ? "" : "opacity:0.58;"}">
               <div class="list-row" style="padding:0;border:none;">
-                <div class="art-sq" style="background:linear-gradient(135deg, ${item.accent || 'var(--accent)'}, color-mix(in srgb, ${item.accent || 'var(--accent)'} 45%, #121212));color:#fff;">
-                  ${uiIcon(artIco, "ico-md")}
-                </div>
+                ${(gKey === "bg" || gKey === "rpg")
+                  ? renderTabletopCoverHtml(item, { size: "md" })
+                  : `<div class="art-sq" style="background:linear-gradient(135deg, ${item.accent || 'var(--accent)'}, color-mix(in srgb, ${item.accent || 'var(--accent)'} 45%, #121212));color:#fff;">
+                      ${uiIcon(artIco, "ico-md")}
+                    </div>`}
                 <div class="list-left">
                   <div class="list-name">
                     <span>${esc(item.name)} <span style="font-size:11.5px;color:var(--muted);font-weight:600;">(${item.year})</span></span>
@@ -18780,7 +19111,9 @@ function viewStockManager() {
     return `
       <div class="list-row" style="flex-direction:column;align-items:stretch;gap:8px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-          <div class="art-sq sm ${pinRow?.isOut ? 'red' : pinRow?.isLow ? 'amber' : 'accent'}">${icoFor(it.game)}</div>
+          ${(it.flgs && (it.game === "bg" || it.game === "rpg"))
+            ? renderTabletopCoverHtml(it.flgs, { size: "sm" })
+            : `<div class="art-sq sm ${pinRow?.isOut ? 'red' : pinRow?.isLow ? 'amber' : 'accent'}">${icoFor(it.game)}</div>`}
           <div class="list-left">
             <div class="list-name">
               <span>${esc(it.name)}</span>
@@ -18871,7 +19204,9 @@ function viewVault() {
         const gainPct = Math.round(((curVal / Math.max(1, v.boughtPrice)) - 1) * 100);
         return `
           <div class="list-row">
-            <div class="art-sq sm amber">${uiIcon("vault", "ico-sm")}</div>
+            ${(it?.flgs && (it.game === "bg" || it.game === "rpg"))
+              ? renderTabletopCoverHtml(it.flgs, { size: "sm" })
+              : `<div class="art-sq sm amber">${uiIcon("vault", "ico-sm")}</div>`}
             <div class="list-left">
               <div class="list-name">${it ? esc(it.name) : esc(v.sku)} (×${v.qty}) ${v.auction ? `<span class="badge amber">Auction</span>` : ""}</div>
               <div class="list-meta">Cost ${fmtMoney(v.boughtPrice)} → Value <b style="color:var(--accent)">${fmtMoney(curVal)}</b> (${gainPct >= 0 ? "+" : ""}${gainPct}%)</div>
@@ -19700,8 +20035,8 @@ function viewManage() {
       </div>
       <div class="switch-row" style="margin-bottom:10px;padding:8px 10px;border-radius:11px;background:var(--card2);">
         <div>
-          <div style="font-weight:800;font-size:13px;">🖼️ Card Art (WebP)</div>
-          <div class="list-meta">Show real MTG &amp; Pokémon scans (auto-falls back to CSS frames offline)</div>
+          <div style="font-weight:800;font-size:13px;">🖼️ Card &amp; Tabletop Art</div>
+          <div class="list-meta">Show real MTG, Pokémon &amp; BGG/RPGGeek covers (auto-falls back to 3D CSS offline)</div>
         </div>
         <button class="btn xs ${S.settings.cardArt!==false?'primary':''}" aria-pressed="${S.settings.cardArt!==false?'true':'false'}" onclick="toggleCardArtSetting()">${S.settings.cardArt!==false ? "ON" : "OFF"}</button>
       </div>
@@ -19716,6 +20051,7 @@ function viewManage() {
       </div>
       <button class="btn sm block" style="margin-bottom:9px;" onclick="replayTutorialFromManage()">${uiIcon("checklist", "ico-xs")} Replay Shopkeeper Checklist (Days 1–3)</button>
       <button class="btn xs danger block" onclick="confirmResetSave()">${uiIcon("trash", "ico-xs")} Start Brand New Shop (1999)</button>
+      ${renderBggCreditBarHtml("manage")}
     </div>
   `;
 }
@@ -20902,7 +21238,10 @@ function renderStartScreen() {
             : `${uiIcon("clock", "ico-sm")} Loading full Pokémon &amp; Magic: The Gathering history...`}</p>
           ${UI.catalogError ? `<button class="btn primary block start-btn-big" onclick="bootGame()">${uiIcon("refresh", "ico-sm")} Retry Loading Catalog</button>` : ""}
         </div>
-        <div class="start-footer">Card Shop Sim ${APP_VERSION}</div>
+        <div class="start-footer">
+          <div>Card Shop Sim ${APP_VERSION}</div>
+          ${renderBggCreditBarHtml("start")}
+        </div>
       </div>
     `;
     return;
@@ -20977,7 +21316,8 @@ function renderStartScreen() {
       </div>
 
       <div class="start-footer">
-        Card Shop Sim ${APP_VERSION} · Offline-Ready PWA
+        <div>Card Shop Sim ${APP_VERSION} · Offline-Ready PWA</div>
+        ${renderBggCreditBarHtml("start")}
       </div>
     </div>
   `;

@@ -11,6 +11,9 @@ permissions:
 jobs:
   build-tabletop:
     runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      BGG_API_TOKEN: ${{ secrets.BGG_API_TOKEN }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,7 +24,7 @@ jobs:
           python-version: '3.11'
 
       - name: Build Board Games (Top 1,500) & TTRPGs (~600) JSON
-        run: python scripts/build_tabletop_catalog.py
+        run: python3 scripts/build_tabletop_catalog.py
 
       - name: Commit updated tabletop catalog
         run: |

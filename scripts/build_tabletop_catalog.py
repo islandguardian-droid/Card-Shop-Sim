@@ -14,6 +14,7 @@ Zero-auth, stdlib-only Python 3 script for GitHub Actions:
      and scarcity tiers.
 """
 
+import argparse
 import csv
 import datetime
 import hashlib
@@ -22,18 +23,29 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent if Path(__file__).resolve().parent.name == "scripts" else Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-USER_AGENT = "CardShopSimCatalogBuilder/3.6 (https://github.com/; cozy-flgs-sim)"
+USER_AGENT = "CardShopSimCatalog/5.2"
 TARGET_BG_COUNT = 1500
 TARGET_RPG_COUNT = 600
+
+# Bare domains ONLY (never www) for BoardGameGeek & RPGGeek XML API2
+BGG_API_BASE = "https://boardgamegeek.com/xmlapi2"
+RPGG_API_BASE = "https://rpggeek.com/xmlapi2"
+GEEKDO_IMG_PREFIX = "https://cf.geekdo-images.com/"
+BGG_BATCH_SIZE = 20
+BGG_RATE_DELAY_SEC = 5.2
+MAX_BG_FALLBACK_SEARCHES = int(os.environ.get("BGG_MAX_SEARCHES", "40") or "40")
+MAX_RPG_FALLBACK_SEARCHES = int(os.environ.get("RPGG_MAX_SEARCHES", "160") or "160")
 
 # =====================================================================
 # CURATED EVERGREEN BOARD GAMES (Stay In-Print across eras)
@@ -498,20 +510,306 @@ def compute_bg_oop_and_scarcity(name, year, rank, rating):
     return None, 0
 
 
-def build_boardgames():
+# =====================================================================
+# v5.2 BGG & RPGGEEK XML API2 COVER ART FETCHER (INCREMENTAL + BATCHED)
+# =====================================================================
+def compact_geekdo_image(raw_url):
+    """Strip https://cf.geekdo-images.com/ into compact 'gk:<path>' token."""
+    if not isinstance(raw_url, str):
+        return None
+    s = raw_url.strip()
+    if not s:
+        return None
+    if s.startswith("gk:"):
+        rel = s[3:].lstrip("/")
+        return ("gk:" + rel) if rel else None
+    for prefix in (GEEKDO_IMG_PREFIX, "http://cf.geekdo-images.com/"):
+        if s.startswith(prefix):
+            rel = s[len(prefix):].lstrip("/")
+            return ("gk:" + rel) if rel else None
+    return None
+
+
+def parse_rpgg_p7226(raw_val):
+    """
+    Parse Wikidata P7226 (RPGGeek ID) into (endpoint, numeric_id).
+    Examples: 'rpgitem/43795' -> ('thing', '43795'), 'rpg/1234' -> ('family', '1234').
+    """
+    s = str(raw_val or "").strip().lower()
+    if not s:
+        return None, None
+    m_thing = re.match(r"^(?:rpgitem|rpgissue)/(\d+)$", s)
+    if m_thing:
+        return "thing", m_thing.group(1)
+    m_fam = re.match(r"^(?:rpg|rpgfamily|rpgsystem)/(\d+)$", s)
+    if m_fam:
+        return "family", m_fam.group(1)
+    if s.isdigit():
+        return "thing", s
+    return None, None
+
+
+def strip_parens(text):
+    return re.sub(r"\s*\([^)]*\)", "", str(text or "")).strip()
+
+
+def clean_search_query(name):
+    """Produce a clean title query for BGG/RPGGeek XML API2 /search."""
+    q = strip_parens(name)
+    q = re.sub(r"\b(\d+(?:st|nd|rd|th)\s+ed(?:ition)?\.?)\b", "", q, flags=re.I)
+    q = re.sub(r"\s+", " ", q).strip(" -–—:")
+    return q or str(name or "").strip()
+
+
+def load_existing_cover_cache(json_path):
+    """
+    Load any already-mapped 'gk:<path>' cover tokens from an existing
+    data/boardgames.json or data/rpgs.json file so re-runs are incremental
+    and tokenless runs preserve existing cover art cleanly.
+    """
+    cache = {"by_id": {}, "by_norm": {}}
+    if not json_path.exists():
+        return cache
+    try:
+        payload = json.loads(json_path.read_text(encoding="utf-8"))
+        for row in payload.get("items") or []:
+            if not isinstance(row, list) or len(row) < 14:
+                continue
+            tok = compact_geekdo_image(row[13])
+            if not tok:
+                continue
+            rid = str(row[0] or "").strip()
+            nk = norm_title(row[1] if len(row) > 1 else "")
+            if rid:
+                cache["by_id"][rid] = tok
+            if nk:
+                cache["by_norm"][nk] = tok
+        if cache["by_id"]:
+            print(f"[Cache] Loaded {len(cache['by_id']):,} existing cover tokens from {json_path.name}.")
+    except Exception as exc:
+        print(f"[Cache] Could not read existing {json_path.name} ({exc}); starting fresh cache.")
+    return cache
+
+
+def parse_geek_xml_images(xml_bytes):
+    """Parse <items><item id='...'><thumbnail>/<image> XML into {id: 'gk:<path>'}."""
+    out = {}
+    root = ET.fromstring(xml_bytes)
+    for item in root.findall("item"):
+        iid = str(item.attrib.get("id") or "").strip()
+        if not iid:
+            continue
+        thumb_el = item.find("thumbnail")
+        img_el = item.find("image")
+        tok = compact_geekdo_image(thumb_el.text if thumb_el is not None else "")
+        if not tok:
+            tok = compact_geekdo_image(img_el.text if img_el is not None else "")
+        if tok:
+            out[iid] = tok
+    return out
+
+
+def pick_best_search_match(xml_bytes, target_name, target_year=None):
+    """Choose the best numeric item ID from a BGG/RPGGeek /xmlapi2/search response."""
+    root = ET.fromstring(xml_bytes)
+    target_norm = norm_title(target_name)
+    target_clean = norm_title(clean_search_query(target_name))
+    target_words = set(re.findall(r"[a-z0-9]+", clean_search_query(target_name).lower()))
+
+    best_id = None
+    best_score = -1.0
+    for item in root.findall("item"):
+        iid = str(item.attrib.get("id") or "").strip()
+        if not iid.isdigit():
+            continue
+        name_el = item.find("name")
+        cand_name = (name_el.attrib.get("value") if name_el is not None else "") or ""
+        cand_norm = norm_title(cand_name)
+        if not cand_norm:
+            continue
+        score = 0.0
+        if cand_norm == target_norm or cand_norm == target_clean:
+            score += 100.0
+        elif target_clean and (target_clean in cand_norm or cand_norm in target_clean):
+            score += 65.0
+        else:
+            cand_words = set(re.findall(r"[a-z0-9]+", cand_name.lower()))
+            if target_words and cand_words:
+                overlap = len(target_words & cand_words) / max(1, len(target_words))
+                score += overlap * 55.0
+        yr_el = item.find("yearpublished")
+        yr_raw = yr_el.attrib.get("value", "") if yr_el is not None else ""
+        if target_year and yr_raw.isdigit():
+            diff = abs(int(yr_raw) - int(target_year))
+            if diff == 0:
+                score += 25.0
+            elif diff <= 2:
+                score += 14.0
+            elif diff <= 5:
+                score += 5.0
+        if score > best_score:
+            best_score = score
+            best_id = iid
+    return best_id if best_score >= 30.0 else None
+
+
+class GeekApiClient:
+    """Rate-limited BoardGameGeek & RPGGeek XML API2 client (bare domains, Bearer auth)."""
+
+    def __init__(self, token, rate_delay=BGG_RATE_DELAY_SEC):
+        self.token = str(token or "").strip()
+        self.rate_delay = float(rate_delay)
+        self._last_req_ts = 0.0
+        self.auth_failed = False
+        self.request_count = 0
+
+    @property
+    def enabled(self):
+        return bool(self.token) and not self.auth_failed
+
+    def _headers(self):
+        return {
+            "Authorization": f"Bearer {self.token}",
+            "User-Agent": USER_AGENT,
+            "Accept": "application/xml",
+        }
+
+    def _pace(self):
+        if self._last_req_ts > 0:
+            elapsed = time.monotonic() - self._last_req_ts
+            if elapsed < self.rate_delay:
+                time.sleep(self.rate_delay - elapsed)
+        self._last_req_ts = time.monotonic()
+
+    def get_xml_bytes(self, url, max_retries=4):
+        if not self.enabled:
+            return None
+        for attempt in range(max_retries + 1):
+            self._pace()
+            self.request_count += 1
+            req = urllib.request.Request(url, headers=self._headers())
+            try:
+                with urllib.request.urlopen(req, timeout=45) as resp:
+                    status = getattr(resp, "status", 200)
+                    body = resp.read()
+                    if status == 202:
+                        wait_s = min(30.0, 6.0 * (attempt + 1))
+                        print(f"[GeekAPI] HTTP 202 queued; waiting {wait_s:.1f}s before retry...")
+                        time.sleep(wait_s)
+                        continue
+                    return body
+            except urllib.error.HTTPError as err:
+                if err.code in (401, 403):
+                    print(f"[GeekAPI] HTTP {err.code} auth error on {url}; skipping remaining API calls.")
+                    self.auth_failed = True
+                    return None
+                if err.code in (429, 500, 502, 503, 504) and attempt < max_retries:
+                    retry_after = err.headers.get("Retry-After") if err.headers else None
+                    try:
+                        wait_s = max(self.rate_delay, float(retry_after)) if retry_after else (10.0 * (2 ** attempt))
+                    except ValueError:
+                        wait_s = 10.0 * (2 ** attempt)
+                    wait_s = min(90.0, wait_s)
+                    print(f"[GeekAPI] HTTP {err.code}; backing off {wait_s:.1f}s (attempt {attempt + 1}/{max_retries})...")
+                    time.sleep(wait_s)
+                    continue
+                print(f"[GeekAPI] HTTP {err.code} failed for {url}; continuing.")
+                return None
+            except Exception as exc:
+                if attempt < max_retries:
+                    wait_s = min(45.0, 8.0 * (attempt + 1))
+                    print(f"[GeekAPI] Request warning ({exc}); retrying in {wait_s:.1f}s...")
+                    time.sleep(wait_s)
+                    continue
+                print(f"[GeekAPI] Request failed ({exc}) for {url}; continuing.")
+                return None
+        return None
+
+    def fetch_images_by_ids(self, api_base, endpoint, ids):
+        """Batch /xmlapi2/thing or /xmlapi2/family lookups up to 20 IDs per request."""
+        clean_ids = []
+        seen = set()
+        for raw_id in ids:
+            sid = str(raw_id or "").strip()
+            if sid.isdigit() and sid not in seen:
+                seen.add(sid)
+                clean_ids.append(sid)
+        results = {}
+        if not clean_ids or not self.enabled:
+            return results
+        total_batches = (len(clean_ids) + BGG_BATCH_SIZE - 1) // BGG_BATCH_SIZE
+        for b_idx in range(0, len(clean_ids), BGG_BATCH_SIZE):
+            if not self.enabled:
+                break
+            batch = clean_ids[b_idx:b_idx + BGG_BATCH_SIZE]
+            url = f"{api_base}/{endpoint}?id={','.join(batch)}"
+            xml_bytes = self.get_xml_bytes(url)
+            if not xml_bytes:
+                continue
+            try:
+                parsed = parse_geek_xml_images(xml_bytes)
+                results.update(parsed)
+            except Exception as exc:
+                print(f"[GeekAPI] XML parse warning for {endpoint} batch {b_idx // BGG_BATCH_SIZE + 1}/{total_batches}: {exc}")
+            if ((b_idx // BGG_BATCH_SIZE) + 1) % 10 == 0 or (b_idx + BGG_BATCH_SIZE) >= len(clean_ids):
+                print(f"[GeekAPI] {endpoint} progress: {min(b_idx + BGG_BATCH_SIZE, len(clean_ids))}/{len(clean_ids)} IDs checked ({len(results)} covers mapped)")
+        return results
+
+    def search_best_id(self, api_base, item_type, name, year=None):
+        """Single-item fallback /xmlapi2/search lookup returning best numeric ID."""
+        if not self.enabled:
+            return None
+        q = clean_search_query(name)
+        if not q:
+            return None
+        url = f"{api_base}/search?type={urllib.parse.quote(item_type)}&query={urllib.parse.quote_plus(q)}"
+        xml_bytes = self.get_xml_bytes(url)
+        if not xml_bytes:
+            return None
+        try:
+            return pick_best_search_match(xml_bytes, name, year)
+        except Exception as exc:
+            print(f"[GeekAPI] Search XML parse warning for '{name}': {exc}")
+            return None
+
+
+def apply_cover_tokens(rows, cover_by_id, existing_cache):
+    """Attach optional compact 'gk:<path>' token at index 13 without touching indices 0..12."""
+    mapped = 0
+    for row in rows:
+        rid = str(row[0])
+        nk = norm_title(row[1])
+        tok = cover_by_id.get(rid) or existing_cache["by_id"].get(rid) or existing_cache["by_norm"].get(nk)
+        tok = compact_geekdo_image(tok)
+        if len(row) > 13:
+            del row[13:]
+        if tok:
+            row.append(tok)
+            mapped += 1
+    return mapped
+
+
+def build_boardgames(geek_client=None):
+    out_path = DATA_DIR / "boardgames.json"
+    existing_cache = load_existing_cover_cache(out_path)
     wd_map = fetch_wikidata_bg_enrichment()
     csv_text = fetch_latest_bgg_csv()
 
     items_by_norm = {}
     final_rows = []
+    bgg_id_by_row_id = {}
+    curated_ids = set()
 
     # 1. Seed curated classics & pre-1999 grails first so their exact dates/scarcity always win
     for row in CURATED_BG:
-        nk = norm_title(row[1])
-        items_by_norm[nk] = list(row)
-        final_rows.append(list(row))
+        r_copy = list(row)
+        nk = norm_title(r_copy[1])
+        items_by_norm[nk] = r_copy
+        final_rows.append(r_copy)
+        curated_ids.add(r_copy[0])
 
     # 2. Parse BGG historical ranking CSV up to TARGET_BG_COUNT
+    csv_by_norm = {}
     if csv_text:
         reader = csv.DictReader(io.StringIO(csv_text))
         parsed = []
@@ -543,13 +841,23 @@ def build_boardgames():
         parsed.sort(key=lambda x: x[0])
         print(f"[BG] Parsed {len(parsed):,} ranked games from BGG CSV.")
 
+        # Index all ranked CSV titles for matching curated vintage/modern titles to numeric BGG IDs
+        for rank, bgg_id, name, year, _avg in parsed:
+            if not bgg_id.isdigit():
+                continue
+            cnk = norm_title(name)
+            if cnk:
+                csv_by_norm.setdefault(cnk, []).append((rank, bgg_id, year))
+
         for rank, bgg_id, name, year, avg in parsed:
             if len(final_rows) >= TARGET_BG_COUNT:
                 break
             nk = norm_title(name)
             if nk in items_by_norm:
-                # Update rank on curated entry if BGG has an even cleaner rank
+                # Update rank on curated entry if BGG has an even cleaner rank & record its BGG ID
                 items_by_norm[nk][6] = rank
+                if bgg_id.isdigit():
+                    bgg_id_by_row_id[items_by_norm[nk][0]] = bgg_id
                 continue
 
             wd = wd_map.get(bgg_id, {})
@@ -568,8 +876,9 @@ def build_boardgames():
                 sub_parts.append(pub)
             sub = " · ".join(sub_parts[:3])
 
+            rid = f"bgg_{bgg_id}" if bgg_id else slug_id("bg", name)
             row = [
-                f"bgg_{bgg_id}" if bgg_id else slug_id("bg", name),
+                rid,
                 name,
                 shorten_title(name, 18),
                 date_iso,
@@ -583,35 +892,121 @@ def build_boardgames():
                 award,
                 size
             ]
+            if bgg_id.isdigit():
+                bgg_id_by_row_id[rid] = bgg_id
             items_by_norm[nk] = row
             final_rows.append(row)
 
+    # Match any remaining curated BG entries against the full CSV index (stripping parenthetical suffixes)
+    for row in final_rows:
+        rid = row[0]
+        if rid in bgg_id_by_row_id:
+            continue
+        m_id = re.match(r"^bgg_(\d+)$", rid)
+        if m_id:
+            bgg_id_by_row_id[rid] = m_id.group(1)
+            continue
+        row_yr = int(str(row[3])[:4]) if len(str(row[3])) >= 4 and str(row[3])[:4].isdigit() else None
+        for cand_key in (norm_title(row[1]), norm_title(strip_parens(row[1])), norm_title(row[2])):
+            hits = csv_by_norm.get(cand_key)
+            if not hits:
+                continue
+            if row_yr:
+                yr_hits = [h for h in hits if abs(h[2] - row_yr) <= 2]
+                best = yr_hits[0] if yr_hits else hits[0]
+            else:
+                best = hits[0]
+            bgg_id_by_row_id[rid] = best[1]
+            break
+
     # Sort cleanly by rank then year
     final_rows.sort(key=lambda x: (x[6] if x[6] else 9999, x[3]))
+
+    # 3. Incremental BGG XML API2 cover fetch (batched 20 IDs/request when BGG_API_TOKEN is set)
+    cover_by_id = {}
+    if geek_client and geek_client.enabled:
+        missing_with_id = []
+        missing_no_id = []
+        for row in final_rows:
+            rid = row[0]
+            nk = norm_title(row[1])
+            if existing_cache["by_id"].get(rid) or existing_cache["by_norm"].get(nk):
+                continue
+            if rid in bgg_id_by_row_id:
+                missing_with_id.append((rid, bgg_id_by_row_id[rid]))
+            else:
+                missing_no_id.append(row)
+
+        if missing_with_id:
+            print(f"[BG] Fetching BGG covers for {len(missing_with_id):,} uncached board games in batches of {BGG_BATCH_SIZE}...")
+            id_to_img = geek_client.fetch_images_by_ids(BGG_API_BASE, "thing", [bid for _, bid in missing_with_id])
+            for rid, bid in missing_with_id:
+                if bid in id_to_img:
+                    cover_by_id[rid] = id_to_img[bid]
+
+        if missing_no_id and geek_client.enabled and MAX_BG_FALLBACK_SEARCHES > 0:
+            missing_no_id.sort(key=lambda x: (0 if x[0] in curated_ids else 1, x[6] if x[6] else 9999))
+            search_slice = missing_no_id[:MAX_BG_FALLBACK_SEARCHES]
+            print(f"[BG] Running fallback BGG search for {len(search_slice)} unmapped board games (cap {MAX_BG_FALLBACK_SEARCHES})...")
+            discovered = []
+            for row in search_slice:
+                if not geek_client.enabled:
+                    break
+                yr = int(str(row[3])[:4]) if len(str(row[3])) >= 4 and str(row[3])[:4].isdigit() else None
+                found_id = geek_client.search_best_id(BGG_API_BASE, "boardgame", row[1], yr)
+                if found_id:
+                    discovered.append((row[0], found_id))
+            if discovered and geek_client.enabled:
+                id_to_img = geek_client.fetch_images_by_ids(BGG_API_BASE, "thing", [bid for _, bid in discovered])
+                for rid, bid in discovered:
+                    if bid in id_to_img:
+                        cover_by_id[rid] = id_to_img[bid]
+
+    mapped_cnt = apply_cover_tokens(final_rows, cover_by_id, existing_cache)
     payload = {
         "builtAt": datetime.date.today().isoformat(),
-        "source": "beefsack/bgg-ranking-historicals + Wikidata CC0 + Curated Vintage Classics",
+        "source": "beefsack/bgg-ranking-historicals + Wikidata CC0 + BoardGameGeek XML API2 + Curated Vintage Classics",
+        "tabletopArt": mapped_cnt > 0,
         "count": len(final_rows),
-        "schema": ["id", "name", "short", "date", "oopDate", "msrp", "rank", "genre", "sub", "accent", "scarcity", "award", "size"],
+        "mappedCovers": mapped_cnt,
+        "schema": ["id", "name", "short", "date", "oopDate", "msrp", "rank", "genre", "sub", "accent", "scarcity", "award", "size", "img"],
         "items": final_rows
     }
-    out_path = DATA_DIR / "boardgames.json"
     out_path.write_text(json.dumps(payload, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
-    print(f"[BG] Wrote {len(final_rows):,} board games -> {out_path} ({out_path.stat().st_size:,} bytes)")
+    print(f"[BG] Wrote {len(final_rows):,} board games ({mapped_cnt:,} with cover art) -> {out_path} ({out_path.stat().st_size:,} bytes)")
     return len(final_rows)
 
 
-def build_rpgs():
+def build_rpgs(geek_client=None):
+    out_path = DATA_DIR / "rpgs.json"
+    existing_cache = load_existing_cover_cache(out_path)
     wd_rows = fetch_wikidata_rpgs()
 
     items_by_norm = {}
     final_rows = []
+    rpgg_ref_by_row_id = {}
+    curated_ids = set()
 
     # 1. Seed curated 1974–2026 RPG backbone first
     for row in CURATED_RPG:
-        nk = norm_title(row[1])
-        items_by_norm[nk] = list(row)
-        final_rows.append(list(row))
+        r_copy = list(row)
+        nk = norm_title(r_copy[1])
+        items_by_norm[nk] = r_copy
+        final_rows.append(r_copy)
+        curated_ids.add(r_copy[0])
+
+    # Map any Wikidata P7226 IDs onto curated entries when titles match cleanly
+    wd_rpgg_by_norm = {}
+    for w in wd_rows:
+        if w.get("rpgg"):
+            wnk = norm_title(w["name"])
+            if wnk and wnk not in wd_rpgg_by_norm:
+                wd_rpgg_by_norm[wnk] = w["rpgg"]
+    for row in final_rows:
+        for cand_key in (norm_title(row[1]), norm_title(strip_parens(row[1]))):
+            if cand_key in wd_rpgg_by_norm:
+                rpgg_ref_by_row_id[row[0]] = wd_rpgg_by_norm[cand_key]
+                break
 
     # 2. Fill up to TARGET_RPG_COUNT from Wikidata Q1643932 sorted by Wikipedia notability
     rank_cursor = len(final_rows) + 1
@@ -666,8 +1061,9 @@ def build_rpgs():
             sub_parts.append("Vintage Print")
         sub = " · ".join(sub_parts[:2])
 
+        rid = f"wd_{w['qid'].lower()}" if w.get("qid") else slug_id("rpg", name)
         row = [
-            f"wd_{w['qid'].lower()}" if w.get("qid") else slug_id("rpg", name),
+            rid,
             name,
             shorten_title(name, 18),
             w["date"],
@@ -681,25 +1077,161 @@ def build_rpgs():
             1 if w.get("award") else 0,
             size
         ]
+        if w.get("rpgg"):
+            rpgg_ref_by_row_id[rid] = w["rpgg"]
         items_by_norm[nk] = row
         final_rows.append(row)
         rank_cursor += 1
 
     final_rows.sort(key=lambda x: (x[6] if x[6] else 9999, x[3]))
+
+    # 3. Incremental RPGGeek XML API2 cover fetch (batched P7226 thing/family + capped fallback search)
+    cover_by_id = {}
+    if geek_client and geek_client.enabled:
+        thing_pairs = []
+        family_pairs = []
+        for row in final_rows:
+            rid = row[0]
+            nk = norm_title(row[1])
+            if existing_cache["by_id"].get(rid) or existing_cache["by_norm"].get(nk):
+                continue
+            ep, num_id = parse_rpgg_p7226(rpgg_ref_by_row_id.get(rid, ""))
+            if ep == "thing" and num_id:
+                thing_pairs.append((rid, num_id))
+            elif ep == "family" and num_id:
+                family_pairs.append((rid, num_id))
+
+        if thing_pairs and geek_client.enabled:
+            print(f"[RPG] Fetching RPGGeek /thing covers for {len(thing_pairs)} P7226 item IDs...")
+            t_imgs = geek_client.fetch_images_by_ids(RPGG_API_BASE, "thing", [nid for _, nid in thing_pairs])
+            for rid, nid in thing_pairs:
+                if nid in t_imgs:
+                    cover_by_id[rid] = t_imgs[nid]
+
+        if family_pairs and geek_client.enabled:
+            print(f"[RPG] Fetching RPGGeek /family covers for {len(family_pairs)} P7226 RPG IDs...")
+            f_imgs = geek_client.fetch_images_by_ids(RPGG_API_BASE, "family", [nid for _, nid in family_pairs])
+            for rid, nid in family_pairs:
+                if nid in f_imgs:
+                    cover_by_id[rid] = f_imgs[nid]
+
+        # Fallback search for remaining unmapped RPGs (prioritizing curated flagships & top ranks)
+        still_missing = []
+        for row in final_rows:
+            rid = row[0]
+            nk = norm_title(row[1])
+            if rid in cover_by_id or existing_cache["by_id"].get(rid) or existing_cache["by_norm"].get(nk):
+                continue
+            still_missing.append(row)
+
+        if still_missing and geek_client.enabled and MAX_RPG_FALLBACK_SEARCHES > 0:
+            still_missing.sort(key=lambda x: (0 if x[0] in curated_ids else 1, x[6] if x[6] else 9999))
+            search_slice = still_missing[:MAX_RPG_FALLBACK_SEARCHES]
+            print(f"[RPG] Running capped RPGGeek search for {len(search_slice)}/{len(still_missing)} unmapped RPGs (cap {MAX_RPG_FALLBACK_SEARCHES})...")
+            discovered = []
+            for row in search_slice:
+                if not geek_client.enabled:
+                    break
+                yr = int(str(row[3])[:4]) if len(str(row[3])) >= 4 and str(row[3])[:4].isdigit() else None
+                found_id = geek_client.search_best_id(RPGG_API_BASE, "rpgitem", row[1], yr)
+                if found_id:
+                    discovered.append((row[0], found_id))
+            if discovered and geek_client.enabled:
+                d_imgs = geek_client.fetch_images_by_ids(RPGG_API_BASE, "thing", [nid for _, nid in discovered])
+                for rid, nid in discovered:
+                    if nid in d_imgs:
+                        cover_by_id[rid] = d_imgs[nid]
+
+    mapped_cnt = apply_cover_tokens(final_rows, cover_by_id, existing_cache)
     payload = {
         "builtAt": datetime.date.today().isoformat(),
-        "source": "Wikidata CC0 (Q1643932) + Curated 1974–2026 Flagship RPG Catalog",
+        "source": "Wikidata CC0 (Q1643932) + RPGGeek XML API2 + Curated 1974–2026 Flagship RPG Catalog",
+        "tabletopArt": mapped_cnt > 0,
         "count": len(final_rows),
-        "schema": ["id", "name", "short", "date", "oopDate", "msrp", "rank", "genre", "sub", "accent", "scarcity", "award", "size"],
+        "mappedCovers": mapped_cnt,
+        "schema": ["id", "name", "short", "date", "oopDate", "msrp", "rank", "genre", "sub", "accent", "scarcity", "award", "size", "img"],
         "items": final_rows
     }
-    out_path = DATA_DIR / "rpgs.json"
     out_path.write_text(json.dumps(payload, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
-    print(f"[RPG] Wrote {len(final_rows):,} tabletop RPGs -> {out_path} ({out_path.stat().st_size:,} bytes)")
+    print(f"[RPG] Wrote {len(final_rows):,} tabletop RPGs ({mapped_cnt:,} with cover art) -> {out_path} ({out_path.stat().st_size:,} bytes)")
     return len(final_rows)
 
 
+def run_sample_verification():
+    """Verify v5.2 BGG/RPGGeek compact tokens, XML parsing, P7226 parsing, and incremental cache."""
+    assert USER_AGENT == "CardShopSimCatalog/5.2", f"Unexpected User-Agent: {USER_AGENT}"
+    assert BGG_API_BASE == "https://boardgamegeek.com/xmlapi2"
+    assert RPGG_API_BASE == "https://rpggeek.com/xmlapi2"
+    assert "www." not in BGG_API_BASE and "www." not in RPGG_API_BASE
+
+    # 1. Compact gk:<path> token conversion
+    sample_url = "https://cf.geekdo-images.com/x3zxjr-Vw5iU4yDPg70Jgw__thumb/img/o18mixj3/pic3490053.jpg"
+    tok = compact_geekdo_image(sample_url)
+    assert tok == "gk:x3zxjr-Vw5iU4yDPg70Jgw__thumb/img/o18mixj3/pic3490053.jpg", tok
+    assert compact_geekdo_image(tok) == tok
+    assert compact_geekdo_image("https://example.com/other.jpg") is None
+
+    # 2. P7226 parsing
+    assert parse_rpgg_p7226("rpgitem/43795") == ("thing", "43795")
+    assert parse_rpgg_p7226("rpg/1234") == ("family", "1234")
+    assert parse_rpgg_p7226("rpgsystem/99") == ("family", "99")
+    assert parse_rpgg_p7226("") == (None, None)
+
+    # 3. XML parsing (prefers <thumbnail>, falls back to <image>)
+    sample_xml = b"""<?xml version="1.0" encoding="utf-8"?>
+    <items>
+      <item type="boardgame" id="13">
+        <thumbnail>https://cf.geekdo-images.com/W3Bsga_uLP9kO91gZ7H8yw__thumb/img/abc/pic2419375.jpg</thumbnail>
+        <image>https://cf.geekdo-images.com/W3Bsga_uLP9kO91gZ7H8yw__original/img/xyz/pic2419375.jpg</image>
+      </item>
+      <item type="rpgitem" id="43795">
+        <thumbnail></thumbnail>
+        <image>https://cf.geekdo-images.com/rpg123__original/img/cover/pic999.jpg</image>
+      </item>
+    </items>"""
+    parsed_imgs = parse_geek_xml_images(sample_xml)
+    assert parsed_imgs["13"] == "gk:W3Bsga_uLP9kO91gZ7H8yw__thumb/img/abc/pic2419375.jpg"
+    assert parsed_imgs["43795"] == "gk:rpg123__original/img/cover/pic999.jpg"
+
+    # 4. Search match scoring
+    search_xml = b"""<?xml version="1.0" encoding="utf-8"?>
+    <items>
+      <item type="rpgitem" id="99999"><name value="Cthulhu Dice"/><yearpublished value="2010"/></item>
+      <item type="rpgitem" id="144517"><name value="Call of Cthulhu 7th Edition"/><yearpublished value="2014"/></item>
+    </items>"""
+    assert pick_best_search_match(search_xml, "Call of Cthulhu 7th Edition", 2014) == "144517"
+
+    # 5. Tokenless preservation + non-mutating indices 0..12
+    sample_rows = [list(CURATED_BG[0]), list(CURATED_BG[1])]
+    fake_cache = {"by_id": {CURATED_BG[0][0]: tok}, "by_norm": {}}
+    mapped = apply_cover_tokens(sample_rows, {}, fake_cache)
+    assert mapped == 1
+    assert len(sample_rows[0]) == 14 and sample_rows[0][13] == tok
+    assert sample_rows[0][:13] == list(CURATED_BG[0])
+    assert len(sample_rows[1]) == 13
+    print("TABLETOP SAMPLE OK! All BGG/RPGGeek XML API2, P7226, and gk: cache assertions passed.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Build Card Shop Sim Board Games & TTRPGs JSON catalog")
+    parser.add_argument("--sample", action="store_true", help="Verify XML API2 parsing, gk: encoding, and cache logic without building data/")
+    args = parser.parse_args()
+    if args.sample:
+        run_sample_verification()
+        return
+
+    token = os.environ.get("BGG_API_TOKEN", "").strip()
+    geek_client = GeekApiClient(token) if token else None
+    if geek_client:
+        print(f"[GeekAPI] BGG_API_TOKEN detected; enabling incremental BGG + RPGGeek cover fetch ({BGG_RATE_DELAY_SEC}s pacing, batch={BGG_BATCH_SIZE}).")
+    else:
+        print("[GeekAPI] BGG_API_TOKEN not set; preserving any existing gk: cover tokens cleanly.")
+
+    bg_n = build_boardgames(geek_client)
+    rpg_n = build_rpgs(geek_client)
+    req_note = f" ({geek_client.request_count} Geek API requests)" if geek_client else ""
+    print(f"Done! Built {bg_n:,} Board Games + {rpg_n:,} Tabletop RPGs{req_note}.")
+
+
 if __name__ == "__main__":
-    bg_n = build_boardgames()
-    rpg_n = build_rpgs()
-    print(f"Done! Built {bg_n:,} Board Games + {rpg_n:,} Tabletop RPGs.")
+    main()

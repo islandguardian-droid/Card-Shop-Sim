@@ -2,6 +2,12 @@ name: Build Full TCG Catalog
 
 on:
   workflow_dispatch:
+    inputs:
+      include_tabletop:
+        description: "Also rebuild Board Games & TTRPGs (BGG/RPGGeek covers)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -9,6 +15,9 @@ permissions:
 jobs:
   build-catalog:
     runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      BGG_API_TOKEN: ${{ secrets.BGG_API_TOKEN }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,6 +29,14 @@ jobs:
 
       - name: Build Pokémon & MTG JSON catalog
         run: python3 scripts/build_catalog.py
+
+      - name: Build Board Games & TTRPGs JSON (if requested or missing)
+        run: |
+          if [ "${{ inputs.include_tabletop }}" = "true" ] || [ ! -f data/boardgames.json ] || [ ! -f data/rpgs.json ]; then
+            python3 scripts/build_tabletop_catalog.py
+          else
+            echo "Tabletop JSONs already present (use Build Tabletop Catalog workflow or check include_tabletop to refresh)."
+          fi
 
       - name: Commit generated data folder
         run: |
