@@ -1,6 +1,6 @@
-const CACHE_NAME = "card-shop-sim-v5.1.2";
+const CACHE_NAME = "card-shop-sim-v5.2";
 const ART_CACHE_NAME = "card-shop-sim-art-v2";
-const ART_CACHE_MAX = 150;
+const ART_CACHE_MAX = 220;
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -11,8 +11,12 @@ const PRECACHE_URLS = [
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon.png",
+  "./icons/powered-by-bgg-reversed-rgb.svg",
   "./data/sets_index.json",
-  "./data/chase_index.json",
+  "./data/chase_index.json"
+];
+
+const OPTIONAL_PRECACHE_URLS = [
   "./data/boardgames.json",
   "./data/rpgs.json"
 ];
@@ -30,7 +34,10 @@ const NETWORK_FIRST_PATHS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(PRECACHE_URLS);
+      await Promise.allSettled(OPTIONAL_PRECACHE_URLS.map((u) => cache.add(u)));
+    })
   );
 });
 
@@ -54,7 +61,13 @@ self.addEventListener("message", (event) => {
 
 function isCardArtRequest(url) {
   const h = url.hostname.toLowerCase();
-  return h === "cards.scryfall.io" || h.endsWith(".scryfall.io") || h === "assets.tcgdex.net";
+  return (
+    h === "cards.scryfall.io" ||
+    h.endsWith(".scryfall.io") ||
+    h === "assets.tcgdex.net" ||
+    h === "cf.geekdo-images.com" ||
+    h.endsWith(".geekdo-images.com")
+  );
 }
 
 async function trimArtCache(cache, maxEntries) {
@@ -88,7 +101,7 @@ self.addEventListener("fetch", (event) => {
         const cacheKey = request.url;
         const cached = await cache.match(cacheKey);
         if (cached) {
-          // Refresh recency in background so the cap retains the ~150 most recently viewed cards
+          // Refresh recency in background so the cap retains the ~220 most recently viewed cards & tabletop covers
           const touchCopy = cached.clone();
           event.waitUntil(
             cache.delete(cacheKey)
