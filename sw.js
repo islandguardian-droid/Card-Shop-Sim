@@ -1,4 +1,4 @@
-const CACHE_NAME = "card-shop-sim-v5.2.1";
+const CACHE_NAME = "card-shop-sim-v5.2.2";
 const ART_CACHE_NAME = "card-shop-sim-art-v2";
 const ART_CACHE_MAX = 220;
 const PRECACHE_URLS = [
